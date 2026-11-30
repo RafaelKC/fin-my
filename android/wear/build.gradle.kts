@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -7,6 +9,12 @@ plugins {
 
 // App do relógio (010): Wear OS, conversa só com o app do celular (Data Layer); mesmo applicationId e mesma assinatura
 // do app do celular, exigência da Data Layer.
+// Mesma assinatura do app do celular (exigência da Data Layer): android/keystore.properties (git-ignorado).
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.isFile) keystorePropsFile.inputStream().use { load(it) }
+}
+
 android {
     namespace = "br.app.finmy.wear"
     compileSdk = 36
@@ -17,6 +25,24 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("finmy.versionCode").orNull?.toInt() ?: 1
         versionName = providers.gradleProperty("finmy.versionName").orNull ?: "0.1.0"
+    }
+
+    signingConfigs {
+        if (keystorePropsFile.isFile) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
     }
 
     buildFeatures {

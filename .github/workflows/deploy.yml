@@ -82,3 +82,61 @@ jobs:
           # O servidor não executa o texto enviado: só o lê como a tag das imagens.
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             "$SSH_USER@$HOST" "$TAG"
+
+  # APKs de produção (celular e relógio, apontando para APP_URL) e a skill do Claude, publicados na Release `app-latest`
+  # (links fixos usados no Perfil). Assinados com a chave de release (secrets ANDROID_KEYSTORE_*): sempre a mesma, senão o
+  # Android recusa atualizar. versionCode = número da execução (sempre cresce).
+  apks:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      APP_URL: https://finmy.chicovis.dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Dependências do front (Capacitor)
+        working-directory: frontend
+        run: npm ci
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Chave de assinatura
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/finmy.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=finmy\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/finmy.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/keystore.properties
+      - name: APKs de release
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon :app:assembleRelease :wear:assembleRelease \
+            -Pfinmy.appUrl="$APP_URL" -Pfinmy.versionCode=${{ github.run_number }} -Pfinmy.versionName=1.0.${{ github.run_number }}
+          mkdir -p ../out
+          cp app/build/outputs/apk/release/app-release.apk ../out/fin-my.apk
+          cp wear/build/outputs/apk/release/wear-release.apk ../out/fin-my-wear.apk
+      - name: Skill do Claude (.zip)
+        run: cd integrations/claude && zip -qr ../../out/fin-my-skill.zip skill
+      - name: Publicar na Release app-latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          notes="Versão 1.0.${{ github.run_number }} (${SHA:0:7}), apontando para $APP_URL. Instale fin-my.apk no celular; fin-my-wear.apk vai no relógio por adb."
+          if gh release view app-latest >/dev/null 2>&1; then
+            gh release upload app-latest out/* --clobber
+            gh release edit app-latest --notes "$notes"
+          else
+            gh release create app-latest out/* --title "App Android (mais recente)" --notes "$notes" --latest
+          fi
