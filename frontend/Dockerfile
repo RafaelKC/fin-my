@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # Build context: ./frontend  (podman build -f frontend/Dockerfile frontend)
 
-FROM node:24-alpine AS build
+# Build na arquitetura do runner (sem emulação); o resultado é estático.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
