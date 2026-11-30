@@ -1,0 +1,78 @@
+# Produção no servidor (rkc-arm): fica em /opt/fin-my/docker-compose.yml (cópia root-owned, instalada à mão) com o
+# /opt/fin-my/.env ao lado. Rodado por deploy/deploy-fin-my.sh, que define FINMY_TAG. As imagens vêm do ghcr.io
+# (construídas no GitHub Actions); o servidor nunca compila nada.
+#
+# Só o `web` publica porta: o Nginx Proxy Manager (outra VM) aponta o domínio para <IP privado desta VM>:8095.
+# Mantenha a 8095 fechada para a internet (liberada só para o IP privado da VM do NPM).
+name: fin-my
+
+services:
+  db:
+    image: docker.io/library/postgres:17
+    container_name: fin-my-db
+    restart: always
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    image: ghcr.io/rafaelkc/fin-my-api:${FINMY_TAG:-latest}
+    container_name: fin-my-migrate
+    command: ["migrate"]
+    restart: "no"
+    environment:
+      ConnectionStrings__Default: ${ConnectionStrings__Default:?defina ConnectionStrings__Default no .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: ghcr.io/rafaelkc/fin-my-api:${FINMY_TAG:-latest}
+    container_name: fin-my-api
+    restart: always
+    mem_limit: 768m
+    environment:
+      ConnectionStrings__Default: ${ConnectionStrings__Default:?defina ConnectionStrings__Default no .env}
+      Jwt__SigningKey: ${Jwt__SigningKey:?defina Jwt__SigningKey no .env}
+      Email__Host: ${Email__Host:-}
+      Email__Port: ${Email__Port:-587}
+      Email__User: ${Email__User:-}
+      Email__Password: ${Email__Password:-}
+      Email__UseTls: ${Email__UseTls:-true}
+      Email__FromAddress: ${Email__FromAddress:-no-reply@finmy.local}
+      Email__FromName: ${Email__FromName:-Fin-My}
+      APP_URL: ${APP_URL:?defina APP_URL (https://...) no .env}
+      Mcp__AllowedRedirectUris__0: ${Mcp__AllowedRedirectUris__0:-https://claude.ai/api/mcp/auth_callback}
+      Mcp__AllowedRedirectUris__1: ${Mcp__AllowedRedirectUris__1:-https://claude.com/api/mcp/auth_callback}
+      Android__PackageName: ${Android__PackageName:-}
+      Android__CertSha256__0: ${Android__CertSha256__0:-}
+      Android__CertSha256__1: ${Android__CertSha256__1:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: ghcr.io/rafaelkc/fin-my-web:${FINMY_TAG:-latest}
+    container_name: fin-my-web
+    restart: always
+    mem_limit: 128m
+    ports:
+      - "8095:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:

@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # Build context: ./backend  (podman build -f backend/Dockerfile backend)
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Compila na arquitetura do runner (sem emulação); a saída é IL portátil e roda na imagem final de qualquer arquitetura.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Restore em camada própria: só muda quando os .csproj / pacotes mudam.

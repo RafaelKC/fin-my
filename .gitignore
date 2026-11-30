@@ -14,3 +14,6 @@ bin/
 obj/
 *.user
 TestResults/
+
+# Guia de deploy com detalhes do servidor (só local)
+docs/deploy.md

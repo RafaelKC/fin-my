@@ -210,3 +210,18 @@ podman run -d --name finmy-web --network finmy -p 127.0.0.1:8080:80 finmy-web   
 - Uma tarefa por PR, citando a issue (`Closes #N`); testes escritos junto com o código.
 - Build sem avisos, `dotnet format` e `npm run lint` sem pendências antes de abrir o PR.
 - Mudança que contraria `docs/arquitetura.md` precisa atualizá-lo (veja o §14 para os desvios da 001).
+
+## Deploy em produção
+
+Tudo que entra na `main` com o CI verde é publicado automaticamente (`.github/workflows/deploy.yml`):
+
+1. O GitHub Actions constrói as imagens `ghcr.io/rafaelkc/fin-my-api` e `fin-my-web` (arm64) e publica no ghcr.io.
+2. Entra no servidor por SSH com uma chave exclusiva, presa a um **comando forçado** (`deploy/deploy-fin-my.sh`,
+   instalado root-owned): ele só baixa a tag enviada, roda as migrações (`migrate`), reinicia e confere a saúde,
+   voltando a versão anterior se falhar. O servidor nunca compila nada e a chave não tem shell.
+3. Produção usa `deploy/docker-compose.yml` (Postgres, migrate, API e web; só o `web` publica a porta 8095, atrás do
+   Nginx Proxy Manager com HTTPS).
+
+Segredos do workflow: `FINMY_DEPLOY_HOST`, `FINMY_DEPLOY_USER`, `FINMY_DEPLOY_KEY`, `FINMY_DEPLOY_KNOWN_HOSTS` (ambiente
+`production`). Depois de editar `deploy/*`, reinstale os arquivos no servidor à mão. O passo a passo com os detalhes do
+servidor fica em `docs/deploy.md` (local, fora do git).
