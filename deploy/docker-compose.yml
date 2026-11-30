@@ -52,6 +52,9 @@ services:
       Email__FromAddress: ${Email__FromAddress:-no-reply@finmy.local}
       Email__FromName: ${Email__FromName:-Fin-My}
       APP_URL: ${APP_URL:?defina APP_URL (https://...) no .env}
+      # Cadastro restrito: só estes e-mails criam conta (ficam só no .env do servidor, nunca no repositório).
+      SignUp__AllowedEmails__0: ${SignUp__AllowedEmails__0:-}
+      SignUp__AllowedEmails__1: ${SignUp__AllowedEmails__1:-}
       Mcp__AllowedRedirectUris__0: ${Mcp__AllowedRedirectUris__0:-https://claude.ai/api/mcp/auth_callback}
       Mcp__AllowedRedirectUris__1: ${Mcp__AllowedRedirectUris__1:-https://claude.com/api/mcp/auth_callback}
       Android__PackageName: ${Android__PackageName:-}
