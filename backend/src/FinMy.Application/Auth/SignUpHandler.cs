@@ -15,7 +15,8 @@ public sealed class SignUpHandler(
     IPasswordHasher passwordHasher,
     IRefreshTokenStore refreshTokens,
     ITokenService tokens,
-    IClock clock)
+    IClock clock,
+    SignUpPolicy? policy = null)
 {
     public const string EmailAlreadyRegisteredCode = "email_already_registered";
 
@@ -26,10 +27,20 @@ public sealed class SignUpHandler(
         "Este e-mail já tem conta. Entrar ou recuperar senha?",
         DomainErrorKind.Conflict);
 
+    /// <summary>Cadastro restrito (<see cref="SignUpPolicy"/>): e-mail fora da lista.</summary>
+    public static readonly DomainError NotAllowed = new(
+        SignUpPolicy.NotAllowedCode,
+        "Este e-mail não está autorizado a criar conta.",
+        DomainErrorKind.Forbidden);
+
     public async Task<SignUpResult> HandleAsync(SignUpCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         await Validator.ValidateAndThrowAsync(command, cancellationToken);
+        if (!(policy ?? SignUpPolicy.Open).Allows(command.Email))
+        {
+            throw new DomainException(NotAllowed);
+        }
 
         var user = new User(command.Name!, command.Email!, passwordHasher.Hash(command.Password!), clock.UtcNow);
         var tenant = new Tenant(TenantNaming.DefaultName(user.Name));

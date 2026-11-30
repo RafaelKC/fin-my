@@ -37,6 +37,8 @@ public static class AuthenticationSetup
                     : JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer();
         services.AddFinMyOAuth(configuration);
+        // Cadastro restrito a uma lista de e-mails (SignUp:AllowedEmails); vazio = aberto.
+        services.AddSingleton(new FinMy.Application.Auth.SignUpPolicy(configuration.GetSection("SignUp:AllowedEmails").Get<string[]>()));
         services.AddSingleton<IConfigureOptions<JwtBearerOptions>, ConfigureJwtBearer>();
         services.AddAuthorization(options =>
         {
