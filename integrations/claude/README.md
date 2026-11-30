@@ -28,6 +28,9 @@ O conector personalizado do Claude **só aceita endereço HTTPS** público. Em `
 
 ## 2. Adicionar o conector no Claude
 
+Atalho no app: **Perfil → Conectar ao Claude** mostra o endereço do conector com botão Copiar, abre a página de
+conectores do Claude e oferece "Copiar instruções" (esta skill) e "Baixar skill (.zip)".
+
 1. No Claude, abra **Configurações → Conectores** (em planos Team/Enterprise, quem administra adiciona
    primeiro em **Configurações da organização → Conectores**).
 2. **Adicionar conector personalizado**. Nome: `Fin-My`. URL: `<APP_URL>/mcp`

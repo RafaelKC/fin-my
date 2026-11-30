@@ -1,3 +1,5 @@
+import { AppAndroid } from './app-android';
+import { ConectarClaude } from './conectar-claude';
 import { NotificacoesBanco } from './notificacoes-banco';
 import { MAX_NA_BARRA, NavegacaoService } from '../../core/navegacao/navegacao.service';
 import { ACENTOS, AcentoService, iconeDoAcento } from '../../core/tema/acento.service';
@@ -26,6 +28,8 @@ type CampoSenha = 'currentPassword' | 'newPassword';
   selector: 'app-perfil-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ConectarClaude,
+    AppAndroid,
     ZardButtonComponent,
     CampoDirective,
     ReactiveFormsModule,

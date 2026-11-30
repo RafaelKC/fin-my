@@ -40,6 +40,10 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+      # O Perfil oferece "Copiar instruções para a IA" com esta cópia da skill: tem que ser igual à original.
+      - name: Skill do Claude em sincronia
+        working-directory: .
+        run: cmp integrations/claude/skill/SKILL.md frontend/public/claude/SKILL.md
       - uses: actions/setup-node@v4
         with:
           node-version: 24
