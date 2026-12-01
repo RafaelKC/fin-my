@@ -222,7 +222,10 @@ export function resumoDosMeses(
   });
 }
 
-/** Itens de um mês: os que têm valor planejado e os demais (atrás de "Mostrar…", RD-004). */
+/**
+ * Itens de um mês: os que têm valor planejado e os demais (atrás de "Mostrar…", RD-004). Um item
+ * recém-criado e ainda vazio fica entre os visíveis, para a pessoa poder dar o valor.
+ */
 export function itensDoMes(
   linhas: readonly LinhaTabela[],
   mes: string,
@@ -231,7 +234,7 @@ export function itensDoMes(
   const semValor: LinhaTabela[] = [];
   for (const l of linhas) {
     const c = l.cells.find((x) => x.month === mes);
-    if (c && celulaPlanejada(c)) comValor.push(l);
+    if (l.nova || (c && celulaPlanejada(c))) comValor.push(l);
     else semValor.push(l);
   }
   return { comValor, semValor };

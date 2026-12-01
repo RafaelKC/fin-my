@@ -182,11 +182,19 @@ describe('planejamento-logic', () => {
       expect(marco.semValor.map((l) => l.rotulo)).toEqual(['Natal']);
       // fatura só com o total lançado (sem estimativa) não conta como planejada
       expect(itensDoMes(linhas, '2027-05').comValor).toEqual([]);
+      // item novo ainda vazio fica visível para receber valor
+      linhas[0] = { ...linhas[0], nova: true };
+      expect(itensDoMes(linhas, '2027-05').comValor.map((l) => l.rotulo)).toEqual(['Natal']);
     });
 
     it('ano vazio: sem itens nem estimativas (RD-009)', () => {
       expect(anoVazio(grade2027())).toBe(false);
-      const vazio = { ...grade2027(), incomeRows: [], expenseRows: [], invoiceRows: [faturaAzul()] };
+      const vazio = {
+        ...grade2027(),
+        incomeRows: [],
+        expenseRows: [],
+        invoiceRows: [faturaAzul()],
+      };
       expect(anoVazio(vazio)).toBe(true);
       expect(anoVazio({ ...vazio, invoiceRows: [faturaAzul({ 5: 80000 })] })).toBe(false);
     });
