@@ -1,4 +1,6 @@
 using FinMy.Api.Composition;
+using FinMy.Api.Endpoints.Auth;
+using FinMy.Application.Profile;
 using FinMy.Application.Widget;
 
 namespace FinMy.Api.Endpoints.Widget;
@@ -19,12 +21,19 @@ public sealed class WidgetEndpoints : IEndpointModule
             Results.Ok(WidgetCardsResponse.From(await handler.HandleAsync(cancellationToken))));
 
         // `?invoice=last-unpaid`: a última fatura fechada ainda não paga (sem nenhuma, a atual); padrão `current`, a aberta.
-        group.MapGet("/credit-cards/{id:guid}/current-invoice", async (Guid id, string? invoice, GetWidgetCurrentInvoiceHandler handler, CancellationToken cancellationToken) =>
-            Results.Ok(WidgetCurrentInvoiceResponse.From(await handler.HandleAsync(id, WidgetCurrentInvoiceResponse.ParseChoice(invoice), cancellationToken))));
+        // Os textos de valor seguem o separador decimal da pessoa; `preferences` leva idioma e formatos para o app.
+        group.MapGet("/credit-cards/{id:guid}/current-invoice", async (Guid id, string? invoice, GetWidgetCurrentInvoiceHandler handler, GetMeHandler me, CancellationToken cancellationToken) =>
+        {
+            var view = await handler.HandleAsync(id, WidgetCurrentInvoiceResponse.ParseChoice(invoice), cancellationToken);
+            return Results.Ok(WidgetCurrentInvoiceResponse.From(view, await PreferencesAsync(me, cancellationToken)));
+        });
 
         // Widgets "Mês atual", "Próximos vencimentos" e "Acertos" (010).
-        group.MapGet("/overview", async (GetWidgetOverviewHandler handler, CancellationToken cancellationToken) =>
-            Results.Ok(WidgetOverviewResponse.From(await handler.HandleAsync(cancellationToken))));
+        group.MapGet("/overview", async (GetWidgetOverviewHandler handler, GetMeHandler me, CancellationToken cancellationToken) =>
+        {
+            var view = await handler.HandleAsync(cancellationToken);
+            return Results.Ok(WidgetOverviewResponse.From(view, await PreferencesAsync(me, cancellationToken)));
+        });
 
         // Escritas do token do app Android (010): lançamento rápido e marcar como pago/recebido (relógio) e as sugestões das notificações.
         group.MapPost("/entries", async (WidgetCreateEntryRequest body, CreateWidgetEntryHandler handler, CancellationToken cancellationToken) =>
@@ -59,4 +68,7 @@ public sealed class WidgetEndpoints : IEndpointModule
             return Results.NoContent();
         });
     }
+
+    private static async Task<PreferencesDto> PreferencesAsync(GetMeHandler me, CancellationToken cancellationToken)
+        => UserDto.From((await me.HandleAsync(cancellationToken)).User).Preferences;
 }

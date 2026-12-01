@@ -360,6 +360,31 @@ public class WidgetApiTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Resumo_e_fatura_seguem_o_separador_decimal_da_pessoa_e_trazem_as_preferencias()
+    {
+        var (app, _, azul, verde, widget) = await NewLiaAsync();
+        await CreatedIdAsync(app, "/api/v1/entries", new { kind = "income", description = "Salário", amount = "3.000,50", date = "2026-03-05", walletId = azul, status = "settled" });
+        await PurchaseAsync(app, verde.Id, "Mercado", "1.300,00", "2026-03-18");
+
+        var padrao = await OkAsync(widget, "/api/v1/widget/overview");
+        padrao.GetProperty("actualIncome").GetProperty("text").GetString().ShouldBe("R$ 3.000,50");
+        padrao.GetProperty("preferences").GetProperty("language").GetString().ShouldBe("pt-BR");
+
+        (await app.PatchAsJsonAsync("/api/v1/me", new { language = "en", decimalSeparator = "dot" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var overview = await OkAsync(widget, "/api/v1/widget/overview");
+        overview.GetProperty("actualIncome").GetProperty("text").GetString().ShouldBe("R$ 3,000.50");
+        var prefs = overview.GetProperty("preferences");
+        prefs.GetProperty("language").GetString().ShouldBe("en");
+        prefs.GetProperty("decimalSeparator").GetString().ShouldBe("dot");
+        prefs.GetProperty("dateFormat").GetString().ShouldBe("dd/MM/yyyy");
+
+        var invoice = await OkAsync(widget, $"{CardsPath}/{verde.Id}/current-invoice");
+        invoice.GetProperty("invoice").GetProperty("totalText").GetString().ShouldBe("R$ 1,300.00");
+        invoice.GetProperty("preferences").GetProperty("language").GetString().ShouldBe("en");
+    }
+
+    [Fact]
     public async Task Proximos_vencimentos_trazem_atrasadas_primeiro_depois_por_data_com_faturas()
     {
         var (app, _, azul, verde, widget) = await NewLiaAsync();

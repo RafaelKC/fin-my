@@ -1,3 +1,4 @@
+using FinMy.Api.Endpoints.Auth;
 using FinMy.Application.Widget;
 using FinMy.Domain.Cards;
 using FinMy.Domain.Common;
@@ -45,7 +46,8 @@ public sealed record WidgetCurrentInvoiceResponse(
     string AppPath,
     IReadOnlyList<WidgetHistoryResponse> History,
     string Shown,
-    bool LastUnpaidMissing)
+    bool LastUnpaidMissing,
+    PreferencesDto Preferences)
 {
     /// <summary>Valor de <c>?invoice=</c>: vazio ou <c>current</c> = a atual; <c>last-unpaid</c> = a última não paga.</summary>
     public static WidgetInvoiceChoice ParseChoice(string? value) => value?.Trim().ToLowerInvariant() switch
@@ -56,19 +58,20 @@ public sealed record WidgetCurrentInvoiceResponse(
             "widget.invoice.invalid", "invoice", "Use invoice=current ou invoice=last-unpaid.")),
     };
 
-    public static WidgetCurrentInvoiceResponse From(WidgetInvoiceView v) => new(
+    public static WidgetCurrentInvoiceResponse From(WidgetInvoiceView v, PreferencesDto preferences) => new(
         v.Today,
         new WidgetCardRef(v.CardId, v.CardName, v.CardColor),
         new WidgetInvoiceResponse(
             v.DueMonth, v.ClosingDate, v.DueDate, v.Status,
-            v.TotalCents, FinMy.Application.Cards.InvoiceErrors.FormatBrl(v.TotalCents),
-            v.PlannedCents, FinMy.Application.Cards.InvoiceErrors.FormatBrl(v.PlannedCents),
+            v.TotalCents, FinMy.Application.Cards.InvoiceErrors.FormatBrl(v.TotalCents, preferences.DecimalSeparator),
+            v.PlannedCents, FinMy.Application.Cards.InvoiceErrors.FormatBrl(v.PlannedCents, preferences.DecimalSeparator),
             v.EstimateCents, v.PaidCents,
-            v.RemainingCents, FinMy.Application.Cards.InvoiceErrors.FormatBrl(v.RemainingCents)),
+            v.RemainingCents, FinMy.Application.Cards.InvoiceErrors.FormatBrl(v.RemainingCents, preferences.DecimalSeparator)),
         $"/cartoes/{v.CardId}/faturas/{v.DueMonth}",
         v.History.Select(h => new WidgetHistoryResponse(h.DueMonth, h.TotalCents)).ToList(),
         v.Shown == WidgetInvoiceChoice.LastUnpaid ? "last_unpaid" : "current",
-        v.LastUnpaidMissing);
+        v.LastUnpaidMissing,
+        preferences);
 }
 
 /// <summary>Resposta de <c>GET /api/v1/widget/overview</c> (010): valores em centavos e já formatados.</summary>
@@ -86,29 +89,42 @@ public sealed record WidgetOverviewResponse(
     IReadOnlyList<WidgetUpcomingResponse> Upcoming,
     IReadOnlyList<WidgetSettlementResponse> Settlements,
     string MonthPath,
-    string SettlementsPath)
+    string SettlementsPath,
+    PreferencesDto Preferences)
 {
-    public static WidgetOverviewResponse From(WidgetOverviewView v) => new(
+    public static WidgetOverviewResponse From(WidgetOverviewView v, PreferencesDto preferences)
+    {
+        ArgumentNullException.ThrowIfNull(v);
+        ArgumentNullException.ThrowIfNull(preferences);
+        WidgetMoney Of(long cents) => WidgetMoney.Of(cents, preferences.DecimalSeparator);
+        return Build(v, Of, preferences);
+    }
+
+    private static WidgetOverviewResponse Build(WidgetOverviewView v, Func<long, WidgetMoney> money, PreferencesDto preferences) => new(
         v.Today,
         v.Month,
-        WidgetMoney.Of(v.Figures.PlannedIncomeCents),
-        WidgetMoney.Of(v.Figures.PlannedExpenseCents),
-        WidgetMoney.Of(v.Figures.PlannedFinalCents),
-        WidgetMoney.Of(v.Figures.ActualIncomeCents),
-        WidgetMoney.Of(v.Figures.ActualExpenseCents),
-        WidgetMoney.Of(v.Figures.ActualFinalCents),
-        WidgetMoney.Of(v.TotalBalanceCents),
-        new WidgetPendingResponse(v.Pending.Count, WidgetMoney.Of(v.Pending.ToReceiveCents), WidgetMoney.Of(v.Pending.ToPayCents)),
-        v.Upcoming.Select(u => new WidgetUpcomingResponse(u.Kind, u.Description, u.Date, WidgetMoney.Of(u.AmountCents), u.Overdue, u.EntryId)).ToList(),
-        v.Settlements.Select(s => new WidgetSettlementResponse(s.TagId, s.Name, s.Color, WidgetMoney.Of(s.AmountCents))).ToList(),
+        money(v.Figures.PlannedIncomeCents),
+        money(v.Figures.PlannedExpenseCents),
+        money(v.Figures.PlannedFinalCents),
+        money(v.Figures.ActualIncomeCents),
+        money(v.Figures.ActualExpenseCents),
+        money(v.Figures.ActualFinalCents),
+        money(v.TotalBalanceCents),
+        new WidgetPendingResponse(v.Pending.Count, money(v.Pending.ToReceiveCents), money(v.Pending.ToPayCents)),
+        v.Upcoming.Select(u => new WidgetUpcomingResponse(u.Kind, u.Description, u.Date, money(u.AmountCents), u.Overdue, u.EntryId)).ToList(),
+        v.Settlements.Select(s => new WidgetSettlementResponse(s.TagId, s.Name, s.Color, money(s.AmountCents))).ToList(),
         $"/mes/{v.Month}",
-        $"/acertos/{v.Month}");
+        $"/acertos/{v.Month}",
+        preferences);
 }
 
-/// <summary>Valor em centavos com o texto pt-BR (o mesmo formato das telas).</summary>
+/// <summary>Valor em centavos com o texto formatado (o mesmo formato das telas, no separador decimal da pessoa).</summary>
 public sealed record WidgetMoney(long Cents, string Text)
 {
     public static WidgetMoney Of(long cents) => new(cents, FinMy.Application.Cards.InvoiceErrors.FormatBrl(cents));
+
+    public static WidgetMoney Of(long cents, string decimalSeparator) =>
+        new(cents, FinMy.Application.Cards.InvoiceErrors.FormatBrl(cents, decimalSeparator));
 }
 
 public sealed record WidgetPendingResponse(int Count, WidgetMoney ToReceive, WidgetMoney ToPay);
