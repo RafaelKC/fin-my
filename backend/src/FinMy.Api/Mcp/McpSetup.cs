@@ -10,7 +10,9 @@ public static class McpSetup
     public const string Instructions =
         "Fin-My: finanças pessoais do Espaço da pessoa conectada. Valores em reais, datas AAAA-MM-DD, meses AAAA-MM. "
         + "Use list_catalog para conhecer carteiras, cartões e tags; os nomes são comparados de forma exata. "
-        + "Toda consulta devolve `today` para interpretar \"hoje\", \"ontem\" e \"esse mês\".";
+        + "Toda consulta devolve `today` para interpretar \"hoje\", \"ontem\" e \"esse mês\". "
+        + "Para montar o Espaço ou migrar de outro app: create_wallet, create_credit_card e create_tag; depois create_entry, "
+        + "create_card_purchase (parcelamentos em andamento com `installments.mode: in_progress`) e create_transfer.";
 
     public static IServiceCollection AddFinMyMcp(this IServiceCollection services)
     {
@@ -24,7 +26,8 @@ public static class McpSetup
             .WithTools<MonthTools>()
             .WithTools<InvoiceTools>()
             .WithTools<CreationTools>()
-            .WithTools<ConfirmationTools>();
+            .WithTools<ConfirmationTools>()
+            .WithTools<SetupTools>();
 
         services.AddScoped<McpIdempotency>();
 
