@@ -1,6 +1,7 @@
 using FinMy.Application.Abstractions;
 using FinMy.Application.Months;
 using FinMy.Domain.Cards;
+using FinMy.Domain.Categories;
 using FinMy.Domain.Entries;
 using FinMy.Domain.Monetary;
 using FinMy.Domain.Months;
@@ -19,7 +20,12 @@ namespace FinMy.Infrastructure.Months;
 public sealed class MonthReader(FinMyDbContext db) : IMonthReader
 {
     public async Task<MonthData> ReadAsync(
-        YearMonth month, IReadOnlyCollection<Guid>? walletIds, IReadOnlyCollection<Guid> tagIds, DateOnly today, CancellationToken cancellationToken)
+        YearMonth month,
+        IReadOnlyCollection<Guid>? walletIds,
+        IReadOnlyCollection<Guid> tagIds,
+        IReadOnlyCollection<Guid> categoryIds,
+        DateOnly today,
+        CancellationToken cancellationToken)
     {
         var aggregates = await ReadAggregatesAsync(month, walletIds, today, cancellationToken);
         var wallets = aggregates.Wallets;
@@ -43,6 +49,20 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
                 || db.Set<EntryTag>().Any(l => l.EntryId == e.Id && tagIds.Contains(l.TagId)));
         }
 
+        var categories = categoryIds.Count > 0 ? await ReadCategoryFilterAsync(categoryIds, cancellationToken) : null;
+        if (categories is not null)
+        {
+            // Sem categoria = a padrão do tipo do lançamento.
+            var ids = categories.Ids;
+            var income = categories.DefaultIncome;
+            var expense = categories.DefaultExpense;
+            listed = listed.Where(e =>
+                (e.CategoryId != null && ids.Contains(e.CategoryId.Value))
+                || (e.CategoryId == null && ((income && e.Kind == EntryKind.Income) || (expense && e.Kind == EntryKind.Expense))));
+        }
+
+        var listFiltered = tagIds.Count > 0 || categories is not null;
+
         var entryRows = await listed
             .OrderBy(e => e.EntryDate).ThenBy(e => e.CreatedAt).ThenBy(e => e.Id)
             .Select(e => new { Entry = e, Version = EF.Property<uint>(e, "xmin") })
@@ -58,8 +78,8 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
                 r.Entry.RecurrenceId, r.Entry.RecurrenceMonth, r.Entry.RecurrenceModified, r.Entry.CategoryId))
             .ToList();
 
-        // Com filtro de tags, a visão mostra só itens com tag: sem transferências, e com as compras das faturas do mês.
-        var transferItems = tagIds.Count > 0
+        // Com filtro de tags ou de categorias, a visão mostra só os itens do filtro: sem transferências, e com as compras das faturas do mês.
+        var transferItems = listFiltered
             ? []
             : await transfers
                 .Where(t => t.TransferDate >= first && t.TransferDate <= last)
@@ -69,7 +89,7 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
                     t.CreatedAt, t.CreatedVia, EF.Property<uint>(t, "xmin")))
                 .ToListAsync(cancellationToken);
 
-        var purchaseItems = tagIds.Count > 0 ? await ReadPurchasesAsync(month, tagIds, cancellationToken) : [];
+        var purchaseItems = listFiltered ? await ReadPurchasesAsync(month, tagIds, categories, cancellationToken) : [];
 
         // Pendências (research R9) ignoram o filtro de carteiras: valem para o Espaço todo.
         var pending = await db.Set<Entry>().AsNoTracking()
@@ -85,7 +105,7 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
             invoices.Figures,
             entryItems,
             transferItems,
-            tagIds.Count > 0 ? [] : invoices.Lines,
+            listFiltered ? [] : invoices.Lines,
             new PendingSummary(
                 pending.Sum(p => p.Count),
                 pending.Where(p => p.Kind == EntryKind.Income).Sum(p => p.Cents),
@@ -142,14 +162,45 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
         return new Aggregates(wallets, entryTotals, transferTotals, invoices);
     }
 
-    /// <summary>Compras das faturas que vencem em <paramref name="month"/> com qualquer das tags, na ordem RT-12.</summary>
-    private async Task<IReadOnlyList<CardPurchaseView>> ReadPurchasesAsync(YearMonth month, IReadOnlyCollection<Guid> tagIds, CancellationToken cancellationToken)
+    /// <summary>Categorias do filtro, já do Espaço, e se ele inclui a padrão de cada tipo (que vale para quem não tem categoria).</summary>
+    private sealed record CategoryFilter(List<Guid> Ids, bool DefaultIncome, bool DefaultExpense);
+
+    private async Task<CategoryFilter> ReadCategoryFilterAsync(IReadOnlyCollection<Guid> categoryIds, CancellationToken cancellationToken)
     {
-        var rows = await db.Set<CardPurchase>().AsNoTracking()
-            .Where(p => db.Set<Invoice>().Any(i => i.Id == p.InvoiceId && i.DueMonth == month.FirstDay))
-            .Where(p =>
+        var found = await db.Set<Category>().AsNoTracking()
+            .Where(c => categoryIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Kind, c.IsDefault })
+            .ToListAsync(cancellationToken);
+        return new CategoryFilter(
+            found.Select(c => c.Id).ToList(),
+            found.Any(c => c.IsDefault && c.Kind == CategoryKind.Income),
+            found.Any(c => c.IsDefault && c.Kind == CategoryKind.Expense));
+    }
+
+    /// <summary>
+    /// Compras das faturas que vencem em <paramref name="month"/> com qualquer das tags (se houver filtro de tags) e numa das
+    /// categorias (se houver filtro de categorias; compra sem categoria = a padrão de Saída), na ordem RT-12.
+    /// </summary>
+    private async Task<IReadOnlyList<CardPurchaseView>> ReadPurchasesAsync(
+        YearMonth month, IReadOnlyCollection<Guid> tagIds, CategoryFilter? categories, CancellationToken cancellationToken)
+    {
+        var query = db.Set<CardPurchase>().AsNoTracking()
+            .Where(p => db.Set<Invoice>().Any(i => i.Id == p.InvoiceId && i.DueMonth == month.FirstDay));
+        if (tagIds.Count > 0)
+        {
+            query = query.Where(p =>
                 (p.SettlementTagId != null && tagIds.Contains(p.SettlementTagId.Value))
-                || db.Set<CardPurchaseTag>().Any(l => l.CardPurchaseId == p.Id && tagIds.Contains(l.TagId)))
+                || db.Set<CardPurchaseTag>().Any(l => l.CardPurchaseId == p.Id && tagIds.Contains(l.TagId)));
+        }
+
+        if (categories is not null)
+        {
+            var ids = categories.Ids;
+            var expense = categories.DefaultExpense;
+            query = query.Where(p => (p.CategoryId != null && ids.Contains(p.CategoryId.Value)) || (p.CategoryId == null && expense));
+        }
+
+        var rows = await query
             .OrderBy(p => p.PurchaseDate).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id)
             .Select(p => new { Purchase = p, Version = EF.Property<uint>(p, "xmin") })
             .ToListAsync(cancellationToken);

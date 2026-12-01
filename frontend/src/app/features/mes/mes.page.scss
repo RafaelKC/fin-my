@@ -5,24 +5,6 @@
   gap: 16px;
 }
 
-.filtros,
-.grupo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-// No celular os chips rolam na horizontal em vez de quebrar em várias linhas.
-@media (max-width: 1023.98px) {
-  .grupo {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -16px;
-    padding: 0 16px;
-  }
-}
-
 .cor {
   display: inline-block;
   flex: none;
@@ -133,29 +115,6 @@
   }
 }
 
-.balanco {
-  display: flex;
-  gap: 3px;
-  height: 6px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: oklch(1 0 0 / 18%);
-
-  span {
-    display: block;
-    border-radius: 999px;
-    transition: width 400ms ease-out;
-  }
-}
-
-.barra-entradas {
-  background: oklch(0.86 0.15 155);
-}
-
-.barra-saidas {
-  background: oklch(0.8 0.14 25);
-}
-
 .numeros {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -211,9 +170,7 @@
   .destaque {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    grid-template-areas:
-      'saldo numeros'
-      'balanco balanco';
+    grid-template-areas: 'saldo numeros';
     align-items: center;
     gap: 16px 24px;
     padding: 24px;
@@ -226,10 +183,6 @@
   .numeros {
     grid-area: numeros;
   }
-
-  .balanco {
-    grid-area: balanco;
-  }
 }
 
 @keyframes surgir {
@@ -239,7 +192,24 @@
   }
 }
 
-// ---------- Resumo Previsto | Realizado ----------
+// ---------- Detalhes do mês: resumo Previsto | Realizado (recolhido por padrão) ----------
+.detalhes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: -8px;
+}
+
+.detalhes-titulo {
+  margin: 0;
+  font: inherit;
+
+  .recolher {
+    font: var(--fonte-rotulo);
+    color: var(--muted-foreground);
+  }
+}
+
 .resumo {
   width: 100%;
   border-collapse: separate;
@@ -606,19 +576,6 @@
 @media (max-width: 639.98px) {
   .pagina {
     gap: 12px;
-  }
-
-  .filtros {
-    gap: 6px;
-  }
-
-  .grupo {
-    gap: 6px;
-  }
-
-  .filtros .chip {
-    min-height: 40px;
-    padding: 0 12px;
   }
 
   .destaque {

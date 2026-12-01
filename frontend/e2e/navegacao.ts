@@ -59,3 +59,22 @@ export async function mesPorTipo(page: Page): Promise<void> {
     }
   });
 }
+
+/** Abre o painel "Filtros" da visão do mês (recolhido num botão). */
+export async function abrirFiltrosDoMes(page: Page): Promise<void> {
+  await page.getByTestId('filtros-abrir').click();
+  await expect(page.getByRole('dialog', { name: 'Filtros' })).toBeVisible();
+}
+
+/** "Aplicar" no painel de filtros do mês: as escolhas só valem a partir daqui. */
+export async function aplicarFiltrosDoMes(page: Page): Promise<void> {
+  await page.getByTestId('filtros-aplicar').click();
+  await expect(page.getByRole('dialog', { name: 'Filtros' })).toHaveCount(0);
+}
+
+/** Abre "Detalhes do mês" (a tabela Previsto | Realizado fica recolhida por padrão). */
+export async function abrirDetalhesDoMes(page: Page): Promise<void> {
+  const alternar = page.getByTestId('detalhes-alternar');
+  if ((await alternar.getAttribute('aria-expanded')) !== 'true') await alternar.click();
+  await expect(page.getByTestId('resumo')).toBeVisible();
+}

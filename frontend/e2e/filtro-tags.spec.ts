@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { HOJE, TAGS, carteiraAzul, criarEspacoReal, sessao } from './tags-api';
-import { mesPorTipo } from './navegacao';
+import { abrirFiltrosDoMes, aplicarFiltrosDoMes, mesPorTipo } from './navegacao';
 
 // Estes testes usam as listas por tipo da visão do mês (o padrão é o extrato, issue #247).
 test.beforeEach(async ({ page }) => mesPorTipo(page));
@@ -191,8 +191,9 @@ test.describe('filtros por tag (US1.5) — API simulada', () => {
     await expect(page.getByTestId('lancamento')).toHaveCount(3);
     await expect(page.getByTestId('totais-filtro')).toHaveCount(0);
 
-    await abrirFiltro(page);
+    await abrirFiltrosDoMes(page);
     await escolherTag(page, 'Bruna');
+    await aplicarFiltrosDoMes(page);
 
     await expect(page).toHaveURL(/tags=t-bruna/);
     await expect(page.getByTestId('lancamento')).toHaveCount(2);
@@ -211,8 +212,8 @@ test.describe('filtros por tag (US1.5) — API simulada', () => {
     await page.reload();
     await expect(page.getByTestId('lancamento')).toHaveCount(2);
 
-    await abrirFiltro(page);
-    await page.getByTestId('filtro-tags-limpar').click();
+    await expect(page.getByTestId('filtros-ativos')).toContainText('Bruna');
+    await page.getByRole('button', { name: 'Remover filtro Bruna' }).click();
     await expect(page.getByTestId('lancamento')).toHaveCount(3);
     await expect(page.getByTestId('compra-filtro')).toHaveCount(0);
   });
@@ -269,8 +270,9 @@ test.describe('filtros por tag (US1.5) — stack real', () => {
     const resumoAntes = await page
       .locator('[data-testid="resumo-saidas"] [data-testid="previsto"]')
       .textContent();
-    await abrirFiltro(page);
+    await abrirFiltrosDoMes(page);
     await escolherTag(page, 'Bruna');
+    await aplicarFiltrosDoMes(page);
     await expect(page.getByTestId('lancamento')).toHaveCount(2);
     await expect(page.getByTestId('compra-filtro')).toHaveCount(1);
     await expect(page.getByTestId('compra-filtro')).toContainText('Ifood');
