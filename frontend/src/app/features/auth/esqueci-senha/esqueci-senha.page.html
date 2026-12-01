@@ -1,12 +1,12 @@
 <main class="pagina">
-  <h1>Esqueci minha senha</h1>
+  <h1>{{ 'Esqueci minha senha' | t }}</h1>
 
   @if (enviado()) {
     <div class="confirmacao" role="status" data-testid="link-enviado">
       <p>{{ mensagemConfirmacao }}</p>
     </div>
   } @else {
-    <p class="intro">Informe seu e-mail para receber um link de redefinição de senha.</p>
+    <p class="intro">{{ 'Informe seu e-mail para receber um link de redefinição de senha.' | t }}</p>
 
     <form class="form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
       @if (erroGeral(); as mensagem) {
@@ -14,7 +14,7 @@
       }
 
       <div class="campo">
-        <label for="email">E-mail</label>
+        <label for="email">{{ 'E-mail' | t }}</label>
         <input
           appCampo
           id="email"
@@ -31,10 +31,10 @@
       </div>
 
       <button z-button type="submit" class="enviar" [disabled]="enviando()">
-        {{ enviando() ? 'Enviando…' : 'Enviar link' }}
+        {{ enviando() ? ('Enviando…' | t) : ('Enviar link' | t) }}
       </button>
     </form>
   }
 
-  <p class="rodape"><a routerLink="/entrar">Voltar para entrar</a></p>
+  <p class="rodape"><a routerLink="/entrar">{{ 'Voltar para entrar' | t }}</a></p>
 </main>

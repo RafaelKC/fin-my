@@ -77,6 +77,7 @@ import {
   MonthReading,
 } from '../../core/prefs/device-prefs.service';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { TPipe } from '@/core/i18n';
 
 const DESKTOP = '(min-width: 1024px)';
 
@@ -109,7 +110,7 @@ interface LinhaResumo {
 @Component({
   selector: 'app-mes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     CategoriaBadge,
     ZardSkeletonComponent,
     ZardButtonComponent,

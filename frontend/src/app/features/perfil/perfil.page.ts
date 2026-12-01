@@ -16,6 +16,7 @@ import { AplicativosConectados } from './aplicativos-conectados';
 import { ExportarLancamentos } from './exportar-lancamentos';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe } from '@/core/i18n';
 
 export const NOME_MAX = 60;
 export const SENHA_MIN = 8;
@@ -27,7 +28,7 @@ type CampoSenha = 'currentPassword' | 'newPassword';
 @Component({
   selector: 'app-perfil-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     ConectarClaude,
     AppAndroid,
     ZardButtonComponent,

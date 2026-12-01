@@ -4,6 +4,7 @@ import { problemMessage } from '../../core/errors/problem-details';
 import { ordenarPorUso } from './tag-picker-logic';
 import { Tag } from './tag.models';
 import { TagsService } from './tags.service';
+import { TPipe } from '@/core/i18n';
 
 /**
  * Filtro "Tags" da visão do mês, da fatura e da busca (004 FR-004): vários ao mesmo tempo, com
@@ -12,7 +13,7 @@ import { TagsService } from './tags.service';
 @Component({
   selector: 'app-tag-filter',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone],
+  imports: [TPipe, Icone],
   templateUrl: './tag-filter.html',
   styleUrl: './tag-filter.scss',
 })

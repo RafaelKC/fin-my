@@ -36,6 +36,7 @@ import { Transfer } from '../mes/month.models';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe } from '@/core/i18n';
 
 /** Tamanho da página da busca; as demais vêm pelo cursor (research R10). */
 export const TAMANHO_PAGINA = 50;
@@ -61,7 +62,7 @@ function dataBr(iso: string): string {
 @Component({
   selector: 'app-busca-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     ZardButtonComponent,
     CampoDirective,
     ZardNativeSelectDirective,

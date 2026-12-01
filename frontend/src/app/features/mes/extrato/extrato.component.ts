@@ -35,6 +35,7 @@ import {
   rotuloDia,
   valorDaLinha,
 } from './extrato-logic';
+import { TPipe } from '@/core/i18n';
 
 const ROTULO_SITUACAO_FATURA: Record<InvoiceStatus, string> = {
   no_amount_due: 'Sem valor a pagar',
@@ -59,7 +60,7 @@ type ComprasDaFatura =
 @Component({
   selector: 'app-mes-extrato',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BrlPipe, Icone, CategoriaBadge, SeloViaClaude, SeloRecorrencia],
+  imports: [TPipe, BrlPipe, Icone, CategoriaBadge, SeloViaClaude, SeloRecorrencia],
   templateUrl: './extrato.component.html',
   styleUrl: './extrato.component.scss',
 })

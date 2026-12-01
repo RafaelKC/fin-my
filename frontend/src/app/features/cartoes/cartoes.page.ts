@@ -7,6 +7,7 @@ import { BrlPipe, monthLabel } from '../../core/money';
 import { problemMessage } from '../../core/errors/problem-details';
 import { CreditCardOverview, InvoiceSummary } from './card.models';
 import { CardsService } from './cards.service';
+import { TPipe } from '@/core/i18n';
 
 /** `2026-03` → `março`. */
 export function nomeDoMes(mes: string): string {
@@ -23,7 +24,7 @@ export function diaEMes(data: string): string {
 @Component({
   selector: 'app-cartoes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BancoLogo, ZardButtonComponent, Icone, RouterLink, BrlPipe],
+  imports: [TPipe, BancoLogo, ZardButtonComponent, Icone, RouterLink, BrlPipe],
   templateUrl: './cartoes.page.html',
   styleUrl: './cartoes.page.scss',
 })

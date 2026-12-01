@@ -1,7 +1,7 @@
 <main class="pagina">
   <header class="cabecalho">
-    <h1>Cartões</h1>
-    <a class="nova" z-button routerLink="/cartoes/novo"><app-icone nome="add" />Novo cartão</a>
+    <h1>{{ 'Cartões' | t }}</h1>
+    <a class="nova" z-button routerLink="/cartoes/novo"><app-icone nome="add" />{{ 'Novo cartão' | t }}</a>
   </header>
 
   <label class="filtro">
@@ -11,7 +11,7 @@
       (change)="alternarArquivados()"
       data-testid="filtro-arquivados"
     />
-    Arquivados
+    {{ 'Arquivados' | t }}
   </label>
 
   @if (erro(); as mensagem) {
@@ -19,15 +19,15 @@
   }
 
   @if (carregando()) {
-    <p role="status">Carregando…</p>
+    <p role="status">{{ 'Carregando…' | t }}</p>
   } @else if (cartoes().length === 0 && !erro()) {
     <div class="vazio" data-testid="lista-vazia">
       <app-icone nome="credit_card" tamanho="2rem" class="vazio-icone" />
       <p>
         {{
           arquivados()
-            ? 'Nenhum cartão arquivado.'
-            : 'Você ainda não tem cartões. Toque em "Novo cartão" para começar.'
+            ? ('Nenhum cartão arquivado.' | t)
+            : ('Você ainda não tem cartões. Toque em "Novo cartão" para começar.' | t)
         }}
       </p>
     </div>
@@ -46,11 +46,11 @@
             <h2 class="nome">
               {{ c.name }}
               @if (c.archived) {
-                <span class="selo cinza">Arquivado</span>
+                <span class="selo cinza">{{ 'Arquivado' | t }}</span>
               }
             </h2>
             <a class="editar" [routerLink]="['/cartoes', c.id, 'editar']">
-              Editar<span class="so-leitor"> cartão {{ c.name }}</span>
+              {{ 'Editar' | t }}<span class="so-leitor"> cartão {{ c.name }}</span>
             </a>
           </div>
 
@@ -79,7 +79,7 @@
           </dl>
 
           @if (c.openPastInvoices.length > 0) {
-            <ul class="abertas" aria-label="Faturas em aberto">
+            <ul class="abertas" [attr.aria-label]="'Faturas em aberto' | t">
               @for (f of c.openPastInvoices; track f.dueMonth) {
                 <li [class.vencida]="vencida(f)" data-testid="fatura-aberta">
                   <a [routerLink]="['/cartoes', c.id, 'faturas', f.dueMonth]"
@@ -107,7 +107,7 @@
               [class.negativo]="c.availableLimitCents < 0"
               data-testid="limite-disponivel"
             >
-              Limite disponível: <strong>{{ c.availableLimitCents | brl }}</strong>
+              {{ 'Limite disponível:' | t }} <strong>{{ c.availableLimitCents | brl }}</strong>
             </p>
           }
         </li>

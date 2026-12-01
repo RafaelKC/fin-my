@@ -7,12 +7,13 @@ import { BrlPipe } from '../../core/money';
 import { problemMessage } from '../../core/errors/problem-details';
 import { Wallet } from './wallet.models';
 import { WalletsService } from './wallets.service';
+import { TPipe } from '@/core/i18n';
 
 /** Tela `/carteiras` (US1): carteiras com saldo atual e cor, principal marcada, filtro Arquivadas. */
 @Component({
   selector: 'app-carteiras-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BancoLogo, RouterLink, BrlPipe, Icone, ZardButtonComponent],
+  imports: [TPipe, BancoLogo, RouterLink, BrlPipe, Icone, ZardButtonComponent],
   templateUrl: './carteiras.page.html',
   styleUrl: './carteiras.page.scss',
 })

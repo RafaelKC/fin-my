@@ -4,6 +4,7 @@ import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe } from '@/core/i18n';
 
 export interface ConfirmarData {
   titulo: string;
@@ -19,7 +20,7 @@ export type ConfirmarResultado = string | null;
 @Component({
   selector: 'app-confirmar-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     ZardButtonComponent,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
@@ -30,7 +31,7 @@ export type ConfirmarResultado = string | null;
     <div class="dialogo-corpo">
       <p>{{ data.mensagem }}</p>
       @if (data.escolherPrincipal; as opcoes) {
-        <label for="nova-principal">Nova carteira principal</label>
+        <label for="nova-principal">{{ 'Nova carteira principal' | t }}</label>
         <select
           z-native-select
           id="nova-principal"
@@ -38,7 +39,7 @@ export type ConfirmarResultado = string | null;
           [value]="escolhida()"
           (change)="escolhida.set($any($event.target).value)"
         >
-          <option value="">Escolha uma carteira</option>
+          <option value="">{{ 'Escolha uma carteira' | t }}</option>
           @for (w of opcoes; track w.id) {
             <option [value]="w.id">{{ w.name }}</option>
           }
@@ -47,7 +48,7 @@ export type ConfirmarResultado = string | null;
     </div>
     <footer z-dialog-footer>
       <button z-button zType="outline" type="button" class="botao" (click)="ref.close(null)">
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
       <button
         z-button

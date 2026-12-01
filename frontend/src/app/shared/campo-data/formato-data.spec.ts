@@ -6,6 +6,10 @@ import {
   interpretarData,
   mascararData,
 } from './formato-data';
+import { redefinirPreferenciasParaTeste } from '../../core/i18n/preferencias';
+
+// O formato de data é estado global (preferências da pessoa): volta ao padrão a cada teste.
+afterEach(() => redefinirPreferenciasParaTeste());
 
 describe('formato de data', () => {
   it('formata ISO no formato escolhido', () => {

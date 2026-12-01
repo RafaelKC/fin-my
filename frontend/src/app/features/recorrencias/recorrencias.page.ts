@@ -13,6 +13,7 @@ import {
   RecurrenceStatus,
 } from './recurrence.models';
 import { RecurrencesService } from './recurrences.service';
+import { TPipe } from '@/core/i18n';
 
 /**
  * Tela `/recorrencias` (005 US1, FR-009): ativas e encerradas com valor, dia, carteira/cartão, próxima
@@ -21,7 +22,7 @@ import { RecurrencesService } from './recurrences.service';
 @Component({
   selector: 'app-recorrencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BrlPipe],
+  imports: [TPipe, RouterLink, BrlPipe],
   templateUrl: './recorrencias.page.html',
   styleUrl: './recorrencias.page.scss',
 })

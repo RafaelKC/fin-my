@@ -1,6 +1,6 @@
 <main class="pagina" [class.embutido]="embutido()">
   @if (!embutido()) {
-    <h1>{{ edicao ? 'Carteira' : 'Nova carteira' }}</h1>
+    <h1>{{ edicao ? ('Carteira' | t) : ('Nova carteira' | t) }}</h1>
   }
 
   @if (erro(); as mensagem) {
@@ -8,18 +8,18 @@
   }
 
   @if (carregando()) {
-    <p role="status">Carregando…</p>
+    <p role="status">{{ 'Carregando…' | t }}</p>
   } @else if (!edicao || carteira()) {
     @if (carteira(); as c) {
       <p class="situacao">
         @if (c.isPrimary) {
-          <span class="selo" data-testid="principal">Principal</span>
+          <span class="selo" data-testid="principal">{{ 'Principal' | t }}</span>
         }
         @if (c.archived) {
-          <span class="selo cinza" data-testid="arquivada">Arquivada</span>
+          <span class="selo cinza" data-testid="arquivada">{{ 'Arquivada' | t }}</span>
         }
         <span
-          >Saldo atual:
+          >{{ 'Saldo atual:' | t }}
           <strong data-testid="saldo-atual">{{ c.currentBalanceCents | brl }}</strong></span
         >
       </p>
@@ -27,7 +27,7 @@
 
     <form class="form" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
       <div class="campo">
-        <label for="nome">Nome</label>
+        <label for="nome">{{ 'Nome' | t }}</label>
         <input
           appCampo
           id="nome"
@@ -43,7 +43,7 @@
       </div>
 
       <div class="campo">
-        <label for="tipo">Tipo</label>
+        <label for="tipo">{{ 'Tipo' | t }}</label>
         <select z-native-select id="tipo" formControlName="type">
           @for (t of tipos; track t.value) {
             <option [value]="t.value">{{ t.label }}</option>
@@ -58,8 +58,8 @@
       />
 
       <fieldset class="campo cores">
-        <legend>Cor</legend>
-        <div class="paleta" role="radiogroup" aria-label="Cor">
+        <legend>{{ 'Cor' | t }}</legend>
+        <div class="paleta" role="radiogroup" [attr.aria-label]="'Cor' | t">
           @for (cor of cores; track cor.value) {
             <button
               type="button"
@@ -76,7 +76,7 @@
       </fieldset>
 
       <div class="campo">
-        <label for="saldo">Saldo inicial</label>
+        <label for="saldo">{{ 'Saldo inicial' | t }}</label>
         <input
           appCampo
           id="saldo"
@@ -97,20 +97,20 @@
       </div>
 
       <div class="campo">
-        <label for="data-saldo">Data do saldo inicial</label>
+        <label for="data-saldo">{{ 'Data do saldo inicial' | t }}</label>
         <app-campo-data inputId="data-saldo" formControlName="initialBalanceDate" />
       </div>
 
       <button z-button type="submit" class="enviar" [disabled]="ocupado()">
-        {{ ocupado() ? 'Salvando…' : 'Salvar' }}
+        {{ ocupado() ? ('Salvando…' | t) : ('Salvar' | t) }}
       </button>
       @if (!embutido()) {
-        <a class="voltar" routerLink="/carteiras">Voltar</a>
+        <a class="voltar" routerLink="/carteiras">{{ 'Voltar' | t }}</a>
       }
     </form>
 
     @if (carteira(); as c) {
-      <section class="acoes" aria-label="Ações da carteira">
+      <section class="acoes" [attr.aria-label]="'Ações da carteira' | t">
         @if (!c.archived && !c.isPrimary) {
           <button
             z-button
@@ -120,7 +120,7 @@
             [disabled]="ocupado()"
             (click)="tornarPrincipal()"
           >
-            Tornar principal
+            {{ 'Tornar principal' | t }}
           </button>
         }
         @if (c.archived) {
@@ -132,7 +132,7 @@
             [disabled]="ocupado()"
             (click)="desarquivar()"
           >
-            Desarquivar
+            {{ 'Desarquivar' | t }}
           </button>
         } @else {
           <button
@@ -143,12 +143,12 @@
             [disabled]="ocupado()"
             (click)="arquivar()"
           >
-            Arquivar
+            {{ 'Arquivar' | t }}
           </button>
         }
         @if (c.hasEntries) {
           <p class="ajuda" data-testid="so-arquivar">
-            Esta carteira tem lançamentos: não pode ser excluída, apenas arquivada.
+            {{ 'Esta carteira tem lançamentos: não pode ser excluída, apenas arquivada.' | t }}
           </p>
         } @else {
           <button
@@ -159,7 +159,7 @@
             [disabled]="ocupado()"
             (click)="excluir()"
           >
-            Excluir
+            {{ 'Excluir' | t }}
           </button>
         }
       </section>

@@ -5,6 +5,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { problemMessage } from '../../../core/errors/problem-details';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe } from '@/core/i18n';
 
 export const EMAIL_MAX = 254;
 
@@ -15,7 +16,7 @@ export const MENSAGEM_LINK_ENVIADO = 'Se houver conta com este e-mail, enviaremo
 @Component({
   selector: 'app-esqueci-senha-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, CampoDirective, ReactiveFormsModule, RouterLink],
+  imports: [TPipe, ZardButtonComponent, CampoDirective, ReactiveFormsModule, RouterLink],
   templateUrl: './esqueci-senha.page.html',
   styleUrl: './esqueci-senha.page.scss',
 })

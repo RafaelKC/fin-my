@@ -14,6 +14,7 @@ import { ZardDropdownImports } from '@/shared/components/dropdown';
 import { BrlPipe } from '../../core/money';
 import { LinhaTabela, ResumoMes, itensDoMes, nomeDoMes } from './planejamento-logic';
 import { InvoiceCell, PlanningCell } from './planning.models';
+import { TPipe } from '@/core/i18n';
 
 interface Secao {
   id: 'entradas' | 'saidas' | 'faturas';
@@ -32,7 +33,7 @@ interface Secao {
 @Component({
   selector: 'app-planejamento-mes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     BrlPipe,
     Icone,
     NgTemplateOutlet,

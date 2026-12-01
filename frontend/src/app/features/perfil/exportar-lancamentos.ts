@@ -6,6 +6,7 @@ import { today } from '../../core/money';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe } from '@/core/i18n';
 
 /** Limite do intervalo exportado (research R4, igual ao do servidor). */
 export const EXPORTAR_MAX_MESES = 120;
@@ -30,7 +31,7 @@ export function nomeDoArquivo(disposition: string | null): string | null {
 @Component({
   selector: 'app-exportar-lancamentos',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, CampoDirective, ReactiveFormsModule],
+  imports: [TPipe, ZardButtonComponent, CampoDirective, ReactiveFormsModule],
   templateUrl: './exportar-lancamentos.html',
   styleUrl: './exportar-lancamentos.scss',
 })

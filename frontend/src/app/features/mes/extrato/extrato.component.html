@@ -1,8 +1,8 @@
 <section class="extrato" aria-labelledby="titulo-extrato" data-testid="extrato">
   <div class="topo">
-    <h2 id="titulo-extrato">Extrato</h2>
+    <h2 id="titulo-extrato">{{ 'Extrato' | t }}</h2>
     @if (comSaldo()) {
-      <div class="leitura" role="radiogroup" aria-label="Saldo acumulado">
+      <div class="leitura" role="radiogroup" [attr.aria-label]="'Saldo acumulado' | t">
         <button
           type="button"
           role="radio"
@@ -10,7 +10,7 @@
           [attr.aria-checked]="leitura() === 'planned'"
           (click)="leituraChange.emit('planned')"
         >
-          Previsto
+          {{ 'Previsto' | t }}
         </button>
         <button
           type="button"
@@ -19,7 +19,7 @@
           [attr.aria-checked]="leitura() === 'actual'"
           (click)="leituraChange.emit('actual')"
         >
-          Realizado
+          {{ 'Realizado' | t }}
         </button>
       </div>
     }
@@ -28,13 +28,13 @@
   <!-- Mais recente em cima, como no extrato do banco: saldo final no topo, inicial no pé. -->
   @if (comSaldo() && dias().length > 0) {
     <p class="saldo-borda" data-testid="extrato-saldo-final">
-      <span>Saldo final</span>
+      <span>{{ 'Saldo final' | t }}</span>
       <strong [class.negativo]="saldoFinal() < 0">{{ saldoFinal() | brl }}</strong>
     </p>
   }
 
   @if (dias().length === 0) {
-    <p class="vazio" data-testid="extrato-vazio">Nada neste extrato com estes filtros.</p>
+    <p class="vazio" data-testid="extrato-vazio">{{ 'Nada neste extrato com estes filtros.' | t }}</p>
   }
 
   @for (dia of dias(); track dia.data) {
@@ -50,7 +50,7 @@
         >
         @if (dia.saldoCents !== null) {
           <span class="dia-saldo" data-testid="extrato-dia-saldo">
-            Saldo
+            {{ 'Saldo' | t }}
             <strong [class.negativo]="dia.saldoCents < 0">{{ dia.saldoCents | brl }}</strong>
           </span>
         }
@@ -140,7 +140,7 @@
                     data-testid="extrato-fatura-caixinha"
                     [checked]="faturaPaga(l.fatura)"
                     [disabled]="alterandoId() === idFatura(l.fatura) || faturaSemAcao(l.fatura)"
-                    [attr.aria-label]="'Fatura ' + l.fatura.creditCardName + ': paga'"
+                    [attr.aria-label]="('Fatura ' | t) + l.fatura.creditCardName + ': paga'"
                     (change)="alternarFatura.emit(l.fatura)"
                   />
                 </label>
@@ -166,7 +166,7 @@
                       <span class="meta-texto"
                         >{{ nomeCartao(l.compra.creditCardId) }}
                         @if (l.compra.nature === 'credit') {
-                          · crédito
+                          {{ '· crédito' | t }}
                         }
                       </span>
                     </span>
@@ -203,7 +203,7 @@
                         />
                         <app-selo-via-claude [via]="l.entry.createdVia" />
                         @if (atrasada(l.entry)) {
-                          <span class="selo" data-testid="extrato-atrasada">Atrasada</span>
+                          <span class="selo" data-testid="extrato-atrasada">{{ 'Atrasada' | t }}</span>
                         }
                       </span>
                       <span class="meta">
@@ -245,7 +245,7 @@
             <li class="compras" data-testid="extrato-fatura-compras">
               @if (comprasProntas(l.fatura); as lista) {
                 @if (lista.length === 0) {
-                  <p class="nota">Nenhuma compra nesta fatura.</p>
+                  <p class="nota">{{ 'Nenhuma compra nesta fatura.' | t }}</p>
                 }
                 <ul>
                   @for (c of lista; track c.id) {
@@ -269,7 +269,7 @@
               } @else if (erroCompras(l.fatura); as mensagem) {
                 <p class="nota" role="alert">{{ mensagem }}</p>
               } @else {
-                <p class="nota" role="status">Carregando compras…</p>
+                <p class="nota" role="status">{{ 'Carregando compras…' | t }}</p>
               }
               <button
                 type="button"
@@ -277,7 +277,7 @@
                 data-testid="extrato-ver-fatura"
                 (click)="abrirFatura.emit(l.fatura)"
               >
-                Ver fatura completa
+                {{ 'Ver fatura completa' | t }}
                 <app-icone nome="chevron_right" tamanho="1rem" />
               </button>
             </li>
@@ -289,7 +289,7 @@
 
   @if (comSaldo()) {
     <p class="saldo-borda" data-testid="extrato-saldo-inicial">
-      <span>Saldo inicial</span>
+      <span>{{ 'Saldo inicial' | t }}</span>
       <strong [class.negativo]="saldoInicial() < 0">{{ saldoInicial() | brl }}</strong>
     </p>
   }

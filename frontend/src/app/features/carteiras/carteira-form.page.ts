@@ -28,6 +28,7 @@ import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe } from '@/core/i18n';
 
 const SO_ATIVA = 'Cadastre outra carteira antes de arquivar esta: ela é a única ativa.';
 const TEM_LANCAMENTOS = 'Esta carteira tem lançamentos. Você pode arquivá-la.';
@@ -41,7 +42,7 @@ export function centavosParaCampo(cents: number): string {
 @Component({
   selector: 'app-carteira-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     BancoPicker,
     ZardButtonComponent,
     CampoDirective,

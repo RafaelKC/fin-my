@@ -11,6 +11,7 @@ import {
 } from '../../shared/categorias/categoria.models';
 import { CategoriasService } from '../../shared/categorias/categorias.service';
 import { ICONES_CATEGORIA, IconeCategoria } from '../../shared/categorias/icones-categoria';
+import { TPipe } from '@/core/i18n';
 
 const CORES = [
   '#2E7D32',
@@ -40,7 +41,7 @@ interface Formulario {
 @Component({
   selector: 'app-categorias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ZardButtonComponent, CampoDirective, IconeCategoria],
+  imports: [TPipe, FormsModule, ZardButtonComponent, CampoDirective, IconeCategoria],
   templateUrl: './categorias.page.html',
   styleUrl: './categorias.page.scss',
 })

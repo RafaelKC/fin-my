@@ -13,6 +13,7 @@ import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe } from '@/core/i18n';
 
 export interface PagamentoDialogData {
   cardId: string;
@@ -30,7 +31,7 @@ export interface PagamentoDialogData {
 @Component({
   selector: 'app-pagamento-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     ZardButtonComponent,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
@@ -40,15 +41,15 @@ export interface PagamentoDialogData {
     CampoData,
   ],
   template: `
-    <h2 z-dialog-title>{{ data.pagamento ? 'Editar pagamento' : 'Pagar fatura' }}</h2>
+    <h2 z-dialog-title>{{ data.pagamento ? ('Editar pagamento' | t) : ('Pagar fatura' | t) }}</h2>
     <div class="dialogo-corpo">
       <app-amount-input
-        label="Valor"
+        [label]="'Valor' | t"
         [ngModel]="valor()"
         (ngModelChange)="valor.set($event)"
         [ngModelOptions]="{ standalone: true }"
       />
-      <label for="pagamento-data">Data</label>
+      <label for="pagamento-data">{{ 'Data' | t }}</label>
       <app-campo-data
         class="campo-data"
         inputId="pagamento-data"
@@ -56,7 +57,7 @@ export interface PagamentoDialogData {
         (ngModelChange)="dataPagamento.set($event)"
         [ngModelOptions]="{ standalone: true }"
       />
-      <label for="pagamento-carteira">Carteira</label>
+      <label for="pagamento-carteira">{{ 'Carteira' | t }}</label>
       <select
         z-native-select
         id="pagamento-carteira"
@@ -74,7 +75,7 @@ export interface PagamentoDialogData {
     </div>
     <footer z-dialog-footer>
       <button z-button zType="outline" type="button" class="botao" (click)="ref.close(false)">
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
       <button
         z-button
@@ -84,7 +85,7 @@ export interface PagamentoDialogData {
         [disabled]="ocupado()"
         (click)="salvar()"
       >
-        {{ data.pagamento ? 'Salvar' : 'Pagar' }}
+        {{ data.pagamento ? ('Salvar' | t) : ('Pagar' | t) }}
       </button>
     </footer>
   `,

@@ -4,16 +4,17 @@ import { TAG_NOME_MAX } from '../../shared/tag-picker/tag.models';
 import { TagsService } from '../../shared/tag-picker/tags.service';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe } from '@/core/i18n';
 
 /** Cadastro de uma pessoa que devolve dinheiro: cria uma Tag de acerto (004 FR-001; 006 US3.1). */
 @Component({
-  imports: [ZardButtonComponent, CampoDirective],
+  imports: [TPipe, ZardButtonComponent, CampoDirective],
   selector: 'app-pessoa-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="form" (submit)="adicionar(); $event.preventDefault()" novalidate>
       <div class="campo">
-        <label for="pessoa-nome">Nome da pessoa</label>
+        <label for="pessoa-nome">{{ 'Nome da pessoa' | t }}</label>
         <input
           appCampo
           id="pessoa-nome"
@@ -28,7 +29,7 @@ import { CampoDirective } from '@/shared/ui/campo.directive';
         }
       </div>
       <button z-button type="submit" class="enviar" [disabled]="ocupado()">
-        {{ ocupado() ? 'Salvando…' : 'Adicionar pessoa' }}
+        {{ ocupado() ? ('Salvando…' | t) : ('Adicionar pessoa' | t) }}
       </button>
     </form>
   `,

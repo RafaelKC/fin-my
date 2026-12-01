@@ -5,6 +5,7 @@ import { PlanningCellItem } from './planning.models';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
+import { TPipe } from '@/core/i18n';
 
 export interface ItensCelulaData {
   titulo: string;
@@ -20,14 +21,13 @@ const SITUACAO: Record<string, string> = { planned: 'Previsto', settled: 'Efetiv
 @Component({
   selector: 'app-itens-celula-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, ZardDialogFooterComponent, ZardDialogTitleComponent, BrlPipe],
+  imports: [TPipe, ZardButtonComponent, ZardDialogFooterComponent, ZardDialogTitleComponent, BrlPipe],
   styleUrl: './dialogos.scss',
   template: `
     <h2 z-dialog-title>{{ data.titulo }}</h2>
     <div class="dialogo-corpo">
       <p class="nota" data-testid="itens-aviso">
-        Este valor vem de mais de um lançamento ou de um lançamento já efetivado, por isso não dá
-        para mudar o total aqui. Edite cada lançamento individualmente.
+        {{ 'Este valor vem de mais de um lançamento ou de um lançamento já efetivado, por isso não dá para mudar o total aqui. Edite cada lançamento individualmente.' | t }}
       </p>
       <ul class="itens" data-testid="itens-celula">
         @for (i of data.items; track i.id) {
@@ -43,7 +43,7 @@ const SITUACAO: Record<string, string> = { planned: 'Previsto', settled: 'Efetiv
               data-testid="item-editar"
               (click)="ref.close(i.id)"
             >
-              Editar
+              {{ 'Editar' | t }}
             </button>
           </li>
         }
@@ -58,7 +58,7 @@ const SITUACAO: Record<string, string> = { planned: 'Previsto', settled: 'Efetiv
         data-testid="fechar"
         (click)="ref.close(null)"
       >
-        Fechar
+        {{ 'Fechar' | t }}
       </button>
     </footer>
   `,

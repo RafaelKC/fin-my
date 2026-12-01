@@ -1,7 +1,7 @@
 <section class="pagina">
-  <h1>Categorias</h1>
+  <h1>{{ 'Categorias' | t }}</h1>
   <p class="ajuda">
-    Cada lançamento e compra tem uma categoria. Sem escolher, vale a padrão: "Entrada" ou "Saída".
+    {{ 'Cada lançamento e compra tem uma categoria. Sem escolher, vale a padrão: "Entrada" ou "Saída".' | t }}
   </p>
 
   <label class="filtro">
@@ -11,7 +11,7 @@
       [checked]="arquivadas()"
       (change)="alternarArquivadas($any($event.target).checked)"
     />
-    Arquivadas
+    {{ 'Arquivadas' | t }}
   </label>
 
   @if (erroLista(); as mensagem) {
@@ -23,10 +23,10 @@
       <h2>
         {{
           f.categoria
-            ? 'Editar categoria'
+            ? ('Editar categoria' | t)
             : f.tipo === 'income'
-              ? 'Nova categoria de entrada'
-              : 'Nova categoria de saída'
+              ? ('Nova categoria de entrada' | t)
+              : ('Nova categoria de saída' | t)
         }}
       </h2>
 
@@ -38,16 +38,16 @@
           appCampo
           name="nome"
           data-testid="nome"
-          aria-label="Nome"
-          placeholder="Nome, ex.: Mercado"
+          [attr.aria-label]="'Nome' | t"
+          [placeholder]="'Nome, ex.: Mercado' | t"
           [maxlength]="nomeMax"
           [ngModel]="f.nome"
           (ngModelChange)="atualizar({ nome: $event })"
         />
       </div>
 
-      <p class="rotulo">Ícone</p>
-      <div class="grade-icones" role="radiogroup" aria-label="Ícone">
+      <p class="rotulo">{{ 'Ícone' | t }}</p>
+      <div class="grade-icones" role="radiogroup" [attr.aria-label]="'Ícone' | t">
         @for (i of icones; track i) {
           <button
             type="button"
@@ -64,8 +64,8 @@
         }
       </div>
 
-      <p class="rotulo">Cor</p>
-      <div class="cores" role="radiogroup" aria-label="Cor">
+      <p class="rotulo">{{ 'Cor' | t }}</p>
+      <div class="cores" role="radiogroup" [attr.aria-label]="'Cor' | t">
         @for (c of cores; track c) {
           <button
             type="button"
@@ -81,7 +81,7 @@
         <input
           type="color"
           class="cor-livre"
-          aria-label="Outra cor"
+          [attr.aria-label]="'Outra cor' | t"
           [value]="f.cor"
           (input)="atualizar({ cor: $any($event.target).value.toUpperCase() })"
         />
@@ -92,8 +92,8 @@
       }
 
       <div class="acoes">
-        <button z-button type="submit" data-testid="salvar" [disabled]="ocupado()">Salvar</button>
-        <button z-button zType="outline" type="button" (click)="fechar()">Cancelar</button>
+        <button z-button type="submit" data-testid="salvar" [disabled]="ocupado()">{{ 'Salvar' | t }}</button>
+        <button z-button zType="outline" type="button" (click)="fechar()">{{ 'Cancelar' | t }}</button>
         @if (f.categoria && !f.categoria.isDefault) {
           <button
             z-button
@@ -103,14 +103,14 @@
             data-testid="excluir"
             (click)="excluir()"
           >
-            {{ f.excluindo ? 'Confirmar exclusão' : 'Excluir' }}
+            {{ f.excluindo ? ('Confirmar exclusão' | t) : ('Excluir' | t) }}
           </button>
         }
       </div>
       @if (f.excluindo) {
         <p class="ajuda">
           Os lançamentos com esta categoria voltam para "{{
-            f.tipo === 'income' ? 'Entrada' : 'Saída'
+            f.tipo === 'income' ? ('Entrada' | t) : ('Saída' | t)
           }}".
         </p>
       }
@@ -135,7 +135,7 @@
             [attr.data-testid]="'nova-' + grupo.tipo"
             (click)="nova($any(grupo.tipo))"
           >
-            Nova
+            {{ 'Nova' | t }}
           </button>
         }
       </div>
@@ -147,11 +147,11 @@
             </span>
             <span class="nome">{{ c.name }}</span>
             @if (c.isDefault) {
-              <span class="selo">padrão</span>
+              <span class="selo">{{ 'padrão' | t }}</span>
             }
             <span class="espaco"></span>
             <button z-button zType="ghost" type="button" data-testid="editar" (click)="editar(c)">
-              Editar
+              {{ 'Editar' | t }}
             </button>
             @if (!c.isDefault) {
               <button
@@ -161,12 +161,12 @@
                 data-testid="arquivar"
                 (click)="arquivar(c)"
               >
-                {{ c.archived ? 'Desarquivar' : 'Arquivar' }}
+                {{ c.archived ? ('Desarquivar' | t) : ('Arquivar' | t) }}
               </button>
             }
           </li>
         } @empty {
-          <li class="vazio">{{ arquivadas() ? 'Nenhuma arquivada.' : 'Nenhuma ainda.' }}</li>
+          <li class="vazio">{{ arquivadas() ? ('Nenhuma arquivada.' | t) : ('Nenhuma ainda.' | t) }}</li>
         }
       </ul>
     </div>

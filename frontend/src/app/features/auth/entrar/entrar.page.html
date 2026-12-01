@@ -1,12 +1,12 @@
 <main class="pagina">
-  <h1>Entrar</h1>
-  <p class="intro">Entre para continuar de onde parou.</p>
+  <h1>{{ 'Entrar' | t }}</h1>
+  <p class="intro">{{ 'Entre para continuar de onde parou.' | t }}</p>
 
   <form class="form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
     @if (bloqueioRestante(); as restante) {
       <div class="aviso" role="alert" data-testid="bloqueio">
         <p>
-          Muitas tentativas. Tente novamente em
+          {{ 'Muitas tentativas. Tente novamente em' | t }}
           <strong>{{ formatarTempoRestante(restante) }}</strong>.
         </p>
       </div>
@@ -16,7 +16,7 @@
     }
 
     <div class="campo">
-      <label for="email">E-mail</label>
+      <label for="email">{{ 'E-mail' | t }}</label>
       <input
         appCampo
         id="email"
@@ -29,12 +29,12 @@
         [attr.aria-describedby]="obrigatorio('email') ? 'email-erro' : null"
       />
       @if (obrigatorio('email')) {
-        <span class="erro" id="email-erro">Informe seu e-mail.</span>
+        <span class="erro" id="email-erro">{{ 'Informe seu e-mail.' | t }}</span>
       }
     </div>
 
     <div class="campo">
-      <label for="senha">Senha</label>
+      <label for="senha">{{ 'Senha' | t }}</label>
       <div class="senha">
         <input
           appCampo
@@ -49,7 +49,7 @@
         <button
           type="button"
           class="mostrar"
-          [attr.aria-label]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'"
+          [attr.aria-label]="senhaVisivel() ? ('Ocultar senha' | t) : ('Mostrar senha' | t)"
           [attr.aria-pressed]="senhaVisivel()"
           (click)="alternarSenha()"
         >
@@ -57,7 +57,7 @@
         </button>
       </div>
       @if (obrigatorio('password')) {
-        <span class="erro" id="senha-erro">Informe sua senha.</span>
+        <span class="erro" id="senha-erro">{{ 'Informe sua senha.' | t }}</span>
       }
     </div>
 
@@ -67,12 +67,12 @@
       class="enviar"
       [disabled]="enviando() || bloqueioRestante() !== null"
     >
-      {{ enviando() ? 'Entrando…' : 'Entrar' }}
+      {{ enviando() ? ('Entrando…' | t) : ('Entrar' | t) }}
     </button>
   </form>
 
   <p class="rodape">
-    <a routerLink="/esqueci-senha">Esqueci minha senha</a>
-    <a routerLink="/criar-conta">Criar conta</a>
+    <a routerLink="/esqueci-senha">{{ 'Esqueci minha senha' | t }}</a>
+    <a routerLink="/criar-conta">{{ 'Criar conta' | t }}</a>
   </p>
 </main>

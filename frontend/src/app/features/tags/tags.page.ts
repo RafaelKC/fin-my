@@ -8,6 +8,7 @@ import { FiltroTagsArquivadas, TagsService } from '../../shared/tag-picker/tags.
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe } from '@/core/i18n';
 
 /** Ação em andamento sobre uma tag: edição, junção ou confirmação de exclusão. */
 export type PainelTag =
@@ -19,7 +20,7 @@ export type PainelTag =
 @Component({
   selector: 'app-tags-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, CampoDirective, ZardNativeSelectDirective, FormsModule, Icone],
+  imports: [TPipe, ZardButtonComponent, CampoDirective, ZardNativeSelectDirective, FormsModule, Icone],
   templateUrl: './tags.page.html',
   styleUrl: './tags.page.scss',
 })

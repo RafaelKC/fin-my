@@ -11,7 +11,7 @@
 >
   @if (carteiras().length > 1) {
     <fieldset class="secao">
-      <legend>Carteiras</legend>
+      <legend>{{ 'Carteiras' | t }}</legend>
       <div class="chips">
         <button
           type="button"
@@ -20,7 +20,7 @@
           [attr.aria-pressed]="rascunho().carteiras.length === 0"
           (click)="todasCarteiras()"
         >
-          Todas
+          {{ 'Todas' | t }}
         </button>
         @for (w of carteiras(); track w.id) {
           <button

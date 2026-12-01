@@ -7,6 +7,7 @@ import { ordenarPorUso } from '../tag-picker/tag-picker-logic';
 import { Tag } from '../tag-picker/tag.models';
 import { ESTILO_SECAO_FILTRO } from './estilo-secao';
 import { OpcaoFiltro } from './filtros-logic';
+import { TPipe } from '@/core/i18n';
 
 /** Grupo de escolha única do painel de filtros ("Todas", "Previstas", "Realizadas"…). */
 @Component({
@@ -51,12 +52,12 @@ export class FiltroOpcoes {
 @Component({
   selector: 'app-filtro-categorias',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconeCategoria],
+  imports: [TPipe, IconeCategoria],
   styles: [':host { display: block; min-width: 0; }', ESTILO_SECAO_FILTRO],
   template: `
     @if (grupos().length > 0) {
       <fieldset class="secao" data-testid="filtro-categorias">
-        <legend>Categorias</legend>
+        <legend>{{ 'Categorias' | t }}</legend>
         @for (grupo of grupos(); track grupo.id) {
           @if (grupos().length > 1) {
             <p class="subtitulo">{{ grupo.titulo }}</p>
@@ -111,17 +112,17 @@ export class FiltroCategorias {
 @Component({
   selector: 'app-filtro-tags',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone],
+  imports: [TPipe, Icone],
   styles: [':host { display: block; min-width: 0; }', ESTILO_SECAO_FILTRO],
   template: `
     <fieldset class="secao" data-testid="filtro-tags">
-      <legend>Tags</legend>
+      <legend>{{ 'Tags' | t }}</legend>
       @if (carregando()) {
-        <p class="ajuda" role="status">Carregando tags…</p>
+        <p class="ajuda" role="status">{{ 'Carregando tags…' | t }}</p>
       } @else if (erro(); as mensagem) {
         <p class="erro" role="alert" data-testid="erro-filtro-tags">{{ mensagem }}</p>
       } @else if (doPainel().length === 0) {
-        <p class="ajuda" data-testid="filtro-tags-vazio">Você ainda não tem tags.</p>
+        <p class="ajuda" data-testid="filtro-tags-vazio">{{ 'Você ainda não tem tags.' | t }}</p>
       } @else {
         <div class="chips">
           @for (t of doPainel(); track t.id) {
@@ -139,7 +140,7 @@ export class FiltroCategorias {
               }
               {{ t.name }}
               @if (t.archived) {
-                <small>(arquivada)</small>
+                <small>{{ '(arquivada)' | t }}</small>
               }
             </button>
           }

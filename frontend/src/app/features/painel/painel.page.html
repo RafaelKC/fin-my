@@ -3,20 +3,20 @@
     <a class="continuar-config" [routerLink]="rota" data-testid="continuar-configuracao">
       <app-icone nome="checklist" />
       <span>
-        <strong>Continuar configuração</strong>
-        <span class="nota">Faltam etapas dos primeiros passos.</span>
+        <strong>{{ 'Continuar configuração' | t }}</strong>
+        <span class="nota">{{ 'Faltam etapas dos primeiros passos.' | t }}</span>
       </span>
     </a>
   }
 
   <section class="agora" aria-labelledby="titulo-agora" data-testid="agora">
-    <h2 id="titulo-agora">Agora</h2>
+    <h2 id="titulo-agora">{{ 'Agora' | t }}</h2>
     @if (erroAgora(); as mensagem) {
       <p class="erro" role="alert" data-testid="erro-agora">{{ mensagem }}</p>
     } @else if (agora(); as a) {
       <div class="blocos">
         <section class="bloco" aria-labelledby="agora-carteiras" data-testid="agora-carteiras">
-          <h3 id="agora-carteiras">Carteiras</h3>
+          <h3 id="agora-carteiras">{{ 'Carteiras' | t }}</h3>
           <ul class="lista">
             @for (w of a.wallets; track w.id) {
               <li data-testid="agora-carteira">
@@ -29,14 +29,14 @@
             }
             @if (a.archivedWalletsBalanceCents !== 0) {
               <li data-testid="agora-arquivadas">
-                <span class="nome">Arquivadas</span>
+                <span class="nome">{{ 'Arquivadas' | t }}</span>
                 <strong [class.negativo]="a.archivedWalletsBalanceCents < 0">{{
                   a.archivedWalletsBalanceCents | brl
                 }}</strong>
               </li>
             }
             <li class="total" data-testid="agora-total">
-              <span class="nome">Total</span>
+              <span class="nome">{{ 'Total' | t }}</span>
               <strong [class.negativo]="a.totalBalanceCents < 0">{{
                 a.totalBalanceCents | brl
               }}</strong>
@@ -45,9 +45,9 @@
         </section>
 
         <section class="bloco" aria-labelledby="agora-faturas" data-testid="agora-faturas">
-          <h3 id="agora-faturas">Faturas nos próximos 30 dias</h3>
+          <h3 id="agora-faturas">{{ 'Faturas nos próximos 30 dias' | t }}</h3>
           @if (a.invoices.length === 0) {
-            <p class="vazio" data-testid="agora-sem-faturas">Nenhuma fatura a vencer.</p>
+            <p class="vazio" data-testid="agora-sem-faturas">{{ 'Nenhuma fatura a vencer.' | t }}</p>
           } @else {
             <ul class="lista">
               @for (f of a.invoices; track f.creditCardId + f.dueMonth) {
@@ -69,29 +69,29 @@
         </section>
 
         <section class="bloco" aria-labelledby="agora-pendencias" data-testid="agora-pendencias">
-          <h3 id="agora-pendencias">Pendências</h3>
+          <h3 id="agora-pendencias">{{ 'Pendências' | t }}</h3>
           @if (a.pending.count === 0) {
-            <p class="vazio">Nenhuma pendência.</p>
+            <p class="vazio">{{ 'Nenhuma pendência.' | t }}</p>
           } @else {
             <p>
               <strong data-testid="agora-pendencias-qtd">{{ a.pending.count }}</strong>
-              {{ a.pending.count === 1 ? 'pendência' : 'pendências' }}: a receber
+              {{ a.pending.count === 1 ? ('pendência' | t) : ('pendências' | t) }}: a receber
               <span data-testid="agora-pendencias-receber">{{
                 a.pending.toReceiveCents | brl
               }}</span>
-              · a pagar
+              {{ '· a pagar' | t }}
               <span data-testid="agora-pendencias-pagar">{{ a.pending.toPayCents | brl }}</span>
             </p>
             <a [routerLink]="['/mes', mesAtual()]" data-testid="agora-ver-pendencias"
-              >Ver no mês de hoje</a
+              >{{ 'Ver no mês de hoje' | t }}</a
             >
           }
         </section>
 
         <section class="bloco" aria-labelledby="agora-acertos" data-testid="agora-acertos">
-          <h3 id="agora-acertos">Acertos</h3>
+          <h3 id="agora-acertos">{{ 'Acertos' | t }}</h3>
           @if (a.settlements.length === 0) {
-            <p class="vazio">Ninguém te deve nada agora.</p>
+            <p class="vazio">{{ 'Ninguém te deve nada agora.' | t }}</p>
           } @else {
             <ul class="lista">
               @for (s of a.settlements; track s.tagId) {
@@ -108,7 +108,7 @@
         </section>
       </div>
     } @else {
-      <p role="status">Carregando…</p>
+      <p role="status">{{ 'Carregando…' | t }}</p>
     }
   </section>
 
@@ -116,7 +116,7 @@
     <button
       type="button"
       class="seta"
-      aria-label="Ano anterior"
+      [attr.aria-label]="'Ano anterior' | t"
       data-testid="painel-anterior"
       [disabled]="noMinimo()"
       (click)="ir(-1)"
@@ -127,7 +127,7 @@
     <button
       type="button"
       class="seta"
-      aria-label="Próximo ano"
+      [attr.aria-label]="'Próximo ano' | t"
       data-testid="painel-seguinte"
       [disabled]="noMaximo()"
       (click)="ir(1)"
@@ -136,7 +136,7 @@
     </button>
   </header>
 
-  <div class="leitura" role="group" aria-label="Leitura">
+  <div class="leitura" role="group" [attr.aria-label]="'Leitura' | t">
     <button
       type="button"
       class="chip"
@@ -144,7 +144,7 @@
       [attr.aria-pressed]="leitura() === 'planned'"
       (click)="trocarLeitura('planned')"
     >
-      Previsto
+      {{ 'Previsto' | t }}
     </button>
     <button
       type="button"
@@ -153,7 +153,7 @@
       [attr.aria-pressed]="leitura() === 'actual'"
       (click)="trocarLeitura('actual')"
     >
-      Realizado
+      {{ 'Realizado' | t }}
     </button>
   </div>
 
@@ -169,16 +169,16 @@
               ano()
             }}
             ({{
-              leitura() === 'planned' ? 'Previsto' : 'Realizado'
+              leitura() === 'planned' ? ('Previsto' | t) : ('Realizado' | t)
             }})
           </caption>
           <thead>
             <tr>
-              <th scope="col">Mês</th>
-              <th scope="col">Entradas</th>
-              <th scope="col">Saídas</th>
-              <th scope="col">Resultado</th>
-              <th scope="col">Saldo final</th>
+              <th scope="col">{{ 'Mês' | t }}</th>
+              <th scope="col">{{ 'Entradas' | t }}</th>
+              <th scope="col">{{ 'Saídas' | t }}</th>
+              <th scope="col">{{ 'Resultado' | t }}</th>
+              <th scope="col">{{ 'Saldo final' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -209,7 +209,7 @@
           @if (totais(); as t) {
             <tfoot>
               <tr data-testid="painel-total">
-                <th scope="row">Total</th>
+                <th scope="row">{{ 'Total' | t }}</th>
                 <td data-testid="entradas">{{ t.incomeCents | brl }}</td>
                 <td data-testid="saidas">{{ t.expenseCents | brl }}</td>
                 <td data-testid="resultado" [class.negativo]="t.resultCents < 0">
@@ -227,6 +227,6 @@
       <app-chart-anual [pontos]="pontos()" [descricao]="descricaoGrafico()" />
     </div>
   } @else {
-    <p role="status">Carregando…</p>
+    <p role="status">{{ 'Carregando…' | t }}</p>
   }
 </div>

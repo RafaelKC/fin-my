@@ -19,6 +19,7 @@ import { mensagemExclusao, rotuloRealizar, tituloAviso } from './pendencias.logi
 import { PendenciasService } from './pendencias.service';
 import { Avisos } from '@/shared/ui/avisos';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { TPipe } from '@/core/i18n';
 
 /** Tempo do "Desfazer" depois de excluir (RT-09). */
 export const DESFAZER_MS = 8000;
@@ -31,7 +32,7 @@ export const DESFAZER_MS = 8000;
 @Component({
   selector: 'app-pendencias',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, BrlPipe],
+  imports: [TPipe, ZardButtonComponent, BrlPipe],
   templateUrl: './pendencias.component.html',
   styleUrl: './pendencias.component.scss',
 })

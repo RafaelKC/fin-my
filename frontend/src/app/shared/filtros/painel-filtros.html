@@ -8,18 +8,18 @@
     [attr.aria-controls]="nome() + '-painel'"
     [attr.aria-expanded]="aberto()"
     [attr.aria-pressed]="quantos() > 0"
-    [attr.aria-label]="quantos() > 0 ? 'Filtros, ' + quantos() + ' ligados' : 'Filtros'"
+    [attr.aria-label]="quantos() > 0 ? ('Filtros, ' | t) + quantos() + ' ligados' : ('Filtros' | t)"
     (click)="abrir()"
   >
     <app-icone nome="filter" tamanho="1rem" />
-    Filtros
+    {{ 'Filtros' | t }}
     @if (quantos() > 0) {
       <span class="contador" data-testid="filtros-contador">{{ quantos() }}</span>
     }
   </button>
 
   @if (chips().length > 0) {
-    <ul class="ativos" aria-label="Filtros ligados" data-testid="filtros-ativos">
+    <ul class="ativos" [attr.aria-label]="'Filtros ligados' | t" data-testid="filtros-ativos">
       @for (c of chips(); track c.grupo + c.id) {
         <li>
           <button
@@ -46,7 +46,7 @@
             data-testid="filtros-limpar-tudo"
             (click)="limparTudo.emit()"
           >
-            Limpar
+            {{ 'Limpar' | t }}
           </button>
         </li>
       }
@@ -64,11 +64,11 @@
 >
   <div class="conteudo">
     <header class="topo">
-      <h2 [id]="nome() + '-titulo'">Filtros</h2>
+      <h2 [id]="nome() + '-titulo'">{{ 'Filtros' | t }}</h2>
       <button
         type="button"
         class="fechar"
-        aria-label="Fechar filtros"
+        [attr.aria-label]="'Fechar filtros' | t"
         data-testid="filtros-fechar"
         (click)="fechar()"
       >
@@ -90,10 +90,10 @@
           [disabled]="quantosNoRascunho() === 0"
           (click)="limparRascunho.emit()"
         >
-          Limpar
+          {{ 'Limpar' | t }}
         </button>
         <button z-button type="button" data-testid="filtros-aplicar" (click)="confirmar()">
-          Aplicar
+          {{ 'Aplicar' | t }}
         </button>
       </footer>
     }

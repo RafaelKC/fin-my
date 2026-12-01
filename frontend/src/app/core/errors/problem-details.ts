@@ -1,4 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { t } from '../i18n/traducao';
+import { mensagemPorCodigo } from './mensagens-erro';
 
 /** `application/problem+json` da API (contracts/openapi.yaml, schema `Problem`). */
 export interface Problem {
@@ -33,10 +35,22 @@ export function asProblem(error: unknown): Problem | null {
   return typeof problem.code === 'string' || typeof problem.detail === 'string' ? problem : null;
 }
 
-/** Mensagem pt-BR para mostrar ao usuário: o `detail` da API quando existir. */
+/**
+ * Mensagem para mostrar ao usuário: o `detail` da API quando existir (em pt-BR, como vem do
+ * servidor). Em inglês, usa a tradução do código conhecido ou do próprio texto; sem tradução, fica o
+ * texto do servidor.
+ */
 export function problemMessage(error: unknown): string {
-  const detail = asProblem(error)?.detail;
-  if (typeof detail === 'string' && detail.trim() !== '') return detail;
-  if (error instanceof HttpErrorResponse && error.status === 0) return MENSAGEM_SEM_CONEXAO;
-  return MENSAGEM_ERRO_GENERICO;
+  const problem = asProblem(error);
+  const detail = problem?.detail;
+  if (typeof detail === 'string' && detail.trim() !== '') {
+    return mensagemPorCodigo(problem?.code, detail) ?? t(detail);
+  }
+  if (error instanceof HttpErrorResponse && error.status === 0) return t(MENSAGEM_SEM_CONEXAO);
+  return t(MENSAGEM_ERRO_GENERICO);
+}
+
+/** Mensagem de um campo em `errors` (validação da API), traduzida quando houver tradução. */
+export function mensagemDoCampo(mensagem: string): string {
+  return t(mensagem);
 }

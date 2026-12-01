@@ -34,6 +34,7 @@ import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe } from '@/core/i18n';
 
 interface Opcao {
   id: string;
@@ -50,7 +51,7 @@ type Campo = 'description' | 'amount' | 'dayOfMonth' | 'origin' | 'startMonth' |
 @Component({
   selector: 'app-recorrencia-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     ZardButtonComponent,
     CampoDirective,
     ZardNativeSelectDirective,

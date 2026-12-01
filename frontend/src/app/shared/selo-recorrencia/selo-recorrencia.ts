@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Icone } from '@/shared/ui/icone';
+import { TPipe } from '@/core/i18n';
 
 /**
  * Marca de ocorrência de recorrência nas listas (005): ícone quando o lançamento veio de uma
@@ -8,12 +9,12 @@ import { Icone } from '@/shared/ui/icone';
 @Component({
   selector: 'app-selo-recorrencia',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone],
+  imports: [TPipe, Icone],
   template: `@if (recorrenciaId()) {
     <span class="selo-recorrencia" data-testid="selo-recorrencia">
-      <app-icone nome="repeat" rotulo="Recorrência" />
+      <app-icone nome="repeat" [rotulo]="'Recorrência' | t" />
       @if (alterada()) {
-        <span class="alterada" data-testid="selo-alterada">alterada</span>
+        <span class="alterada" data-testid="selo-alterada">{{ 'alterada' | t }}</span>
       }
     </span>
   }`,

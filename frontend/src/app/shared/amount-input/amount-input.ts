@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { formatBrl, parseValueExpression, valueExpressionMessages } from '../../core/money';
+import { TPipe } from '@/core/i18n';
 
 /** Tecla do teclado numérico: o que aparece e o que é inserido no texto (a porta TS só aceita `*` e `-`). */
 export interface AmountKey {
@@ -62,6 +63,7 @@ const MAX_LENGTH = 200;
  * sistema); no computador é um campo de texto comum. O valor do formulário é o texto digitado.
  */
 @Component({
+  imports: [TPipe],
   selector: 'app-amount-input',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './amount-input.html',

@@ -5,6 +5,7 @@ import { AmountInput } from '../../shared/amount-input/amount-input';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
+import { TPipe } from '@/core/i18n';
 
 export interface CelulaData {
   titulo: string;
@@ -21,7 +22,7 @@ export type CelulaResultado = string | null;
 @Component({
   selector: 'app-celula-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     ZardButtonComponent,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
@@ -50,7 +51,7 @@ export type CelulaResultado = string | null;
           data-testid="celula-limpar"
           (click)="ref.close('')"
         >
-          Limpar
+          {{ 'Limpar' | t }}
         </button>
       }
       <button
@@ -61,7 +62,7 @@ export type CelulaResultado = string | null;
         data-testid="cancelar"
         (click)="ref.close(null)"
       >
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
       <button
         z-button
@@ -70,7 +71,7 @@ export type CelulaResultado = string | null;
         data-testid="celula-salvar"
         (click)="salvar()"
       >
-        Salvar
+        {{ 'Salvar' | t }}
       </button>
     </footer>
   `,

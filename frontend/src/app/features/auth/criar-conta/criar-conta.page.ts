@@ -9,6 +9,7 @@ import { SessionResponse } from '../../../core/auth/session';
 import { asProblem, problemMessage } from '../../../core/errors/problem-details';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe } from '@/core/i18n';
 
 export const SENHA_MIN = 8;
 export const SENHA_MAX = 128;
@@ -21,7 +22,7 @@ type Campo = 'name' | 'email' | 'password';
 @Component({
   selector: 'app-criar-conta-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, CampoDirective, ReactiveFormsModule, RouterLink, Icone],
+  imports: [TPipe, ZardButtonComponent, CampoDirective, ReactiveFormsModule, RouterLink, Icone],
   templateUrl: './criar-conta.page.html',
   styleUrl: './criar-conta.page.scss',
 })

@@ -15,6 +15,7 @@ import { buscarTags, chipsFrequentes, tagComNome } from './tag-picker-logic';
 import { MENSAGEM_DUAS_DE_ACERTO, TAGS_MAX, TAG_NOME_MAX, Tag } from './tag.models';
 import { TagsService } from './tags.service';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe } from '@/core/i18n';
 
 /**
  * Campo Tags do formulário rápido (004 US1, FR-003; contracts/ui-rotas.md): as 8 tags mais usadas
@@ -26,7 +27,7 @@ import { CampoDirective } from '@/shared/ui/campo.directive';
 @Component({
   selector: 'app-tag-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CampoDirective, Icone],
+  imports: [TPipe, CampoDirective, Icone],
   templateUrl: './tag-picker.html',
   styleUrl: './tag-picker.scss',
 })

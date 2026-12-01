@@ -1,5 +1,5 @@
 <section class="pagina">
-  <h1>Tags</h1>
+  <h1>{{ 'Tags' | t }}</h1>
 
   <label class="filtro">
     <input
@@ -8,7 +8,7 @@
       [checked]="filtro() === 'true'"
       (change)="mostrarArquivadas($any($event.target).checked)"
     />
-    Arquivadas
+    {{ 'Arquivadas' | t }}
   </label>
 
   @if (erroLista(); as mensagem) {
@@ -18,7 +18,7 @@
   @if (tags(); as lista) {
     @if (lista.length === 0 && !erroLista()) {
       <p class="vazio" data-testid="sem-tags">
-        {{ filtro() === 'true' ? 'Nenhuma tag arquivada.' : 'Nenhuma tag ainda.' }}
+        {{ filtro() === 'true' ? ('Nenhuma tag arquivada.' | t) : ('Nenhuma tag ainda.' | t) }}
       </p>
     }
     <ul class="lista">
@@ -30,7 +30,7 @@
             @if (t.isSettlement) {
               <span class="selo" data-testid="tag-acerto">
                 <app-icone nome="person" />
-                de acerto
+                {{ 'de acerto' | t }}
               </span>
             }
             <span class="usos" data-testid="tag-usos">{{ t.uses90d }} usos em 90 dias</span>
@@ -44,7 +44,7 @@
               data-testid="editar"
               (click)="abrirEdicao(t)"
             >
-              Editar
+              {{ 'Editar' | t }}
             </button>
             <button
               z-button
@@ -54,7 +54,7 @@
               data-testid="arquivar"
               (click)="arquivar(t)"
             >
-              {{ t.archived ? 'Desarquivar' : 'Arquivar' }}
+              {{ t.archived ? ('Desarquivar' | t) : ('Arquivar' | t) }}
             </button>
             @if (!t.archived) {
               <button
@@ -65,7 +65,7 @@
                 data-testid="juntar"
                 (click)="abrirJuncao(t)"
               >
-                Juntar em…
+                {{ 'Juntar em…' | t }}
               </button>
             }
             @if (!t.inUse) {
@@ -77,7 +77,7 @@
                 data-testid="excluir"
                 (click)="abrirExclusao(t)"
               >
-                Excluir
+                {{ 'Excluir' | t }}
               </button>
             }
           </div>
@@ -87,7 +87,7 @@
               <div class="painel" role="group" data-testid="painel" [attr.aria-label]="p.tipo">
                 @switch (p.tipo) {
                   @case ('editar') {
-                    <label for="tag-nome">Nome</label>
+                    <label for="tag-nome">{{ 'Nome' | t }}</label>
                     <input
                       appCampo
                       id="tag-nome"
@@ -97,7 +97,7 @@
                       [ngModel]="p.nome"
                       (ngModelChange)="atualizarEdicao({ nome: $event })"
                     />
-                    <label for="tag-cor">Cor</label>
+                    <label for="tag-cor">{{ 'Cor' | t }}</label>
                     <input
                       id="tag-cor"
                       class="campo cor-campo"
@@ -113,7 +113,7 @@
                         [ngModel]="p.deAcerto"
                         (ngModelChange)="atualizarEdicao({ deAcerto: $event })"
                       />
-                      Tag de acerto
+                      {{ 'Tag de acerto' | t }}
                     </label>
                   }
                   @case ('juntar') {
@@ -126,7 +126,7 @@
                       [ngModel]="p.destinoId"
                       (ngModelChange)="escolherDestino($event)"
                     >
-                      <option value="">Escolha uma tag</option>
+                      <option value="">{{ 'Escolha uma tag' | t }}</option>
                       @for (d of destinos(p.tag); track d.id) {
                         <option [value]="d.id">{{ d.name }}</option>
                       }
@@ -159,7 +159,7 @@
 
                 <div class="acoes">
                   <button z-button zType="outline" type="button" class="botao" (click)="fechar()">
-                    Cancelar
+                    {{ 'Cancelar' | t }}
                   </button>
                   @switch (p.tipo) {
                     @case ('editar') {
@@ -171,7 +171,7 @@
                         [disabled]="ocupado()"
                         (click)="salvarEdicao()"
                       >
-                        Salvar
+                        {{ 'Salvar' | t }}
                       </button>
                     }
                     @case ('juntar') {
@@ -184,7 +184,7 @@
                           [disabled]="ocupado()"
                           (click)="confirmarJuncao()"
                         >
-                          Juntar
+                          {{ 'Juntar' | t }}
                         </button>
                       } @else {
                         <button
@@ -195,7 +195,7 @@
                           [disabled]="p.destinoId === ''"
                           (click)="pedirConfirmacaoJuncao()"
                         >
-                          Continuar
+                          {{ 'Continuar' | t }}
                         </button>
                       }
                     }
@@ -208,7 +208,7 @@
                         [disabled]="ocupado()"
                         (click)="confirmarExclusao()"
                       >
-                        Excluir
+                        {{ 'Excluir' | t }}
                       </button>
                     }
                   }

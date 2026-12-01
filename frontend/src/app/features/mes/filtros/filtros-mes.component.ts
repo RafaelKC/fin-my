@@ -30,6 +30,7 @@ import {
   contarFiltros,
   semChip,
 } from './filtros-mes-logic';
+import { TPipe } from '@/core/i18n';
 
 const OPCOES_SITUACAO: readonly OpcaoFiltro[] = [
   { valor: null, rotulo: 'Todas', testid: 'filtro-situacao-todas' },
@@ -44,7 +45,7 @@ const OPCOES_SITUACAO: readonly OpcaoFiltro[] = [
 @Component({
   selector: 'app-filtros-mes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PainelFiltros, FiltroOpcoes, FiltroCategorias, FiltroTags],
+  imports: [TPipe, PainelFiltros, FiltroOpcoes, FiltroCategorias, FiltroTags],
   templateUrl: './filtros-mes.component.html',
   styleUrl: './filtros-mes.component.scss',
   styles: [ESTILO_SECAO_FILTRO],

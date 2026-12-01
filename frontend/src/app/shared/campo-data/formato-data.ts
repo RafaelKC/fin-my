@@ -1,16 +1,23 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable } from '@angular/core';
+import {
+  FormatoData,
+  aplicarPreferencias,
+  formatoDataAtual,
+  idiomaAtual,
+} from '../../core/i18n/preferencias';
 
 /**
- * Formatos de exibição de data aceitos pelo `CampoData`. O valor do formulário é sempre ISO
- * (`AAAA-MM-DD`); o formato só muda o que a pessoa vê e digita.
+ * Formatos de exibição de data aceitos pelo `CampoData` (o tipo mora nas preferências). O valor do
+ * formulário é sempre ISO (`AAAA-MM-DD`); o formato só muda o que a pessoa vê e digita.
  */
-export type FormatoData = 'dd/MM/yyyy' | 'MM/dd/yyyy' | 'yyyy-MM-dd';
+export type { FormatoData };
 
 export const FORMATO_DATA_PADRAO: FormatoData = 'dd/MM/yyyy';
 
-/** Texto de ajuda do formato (ex.: `dd/mm/aaaa`), para placeholder e mensagens. */
+/** Texto de ajuda do formato (ex.: `dd/mm/aaaa`; em inglês `dd/mm/yyyy`), para placeholder e mensagens. */
 export function dicaFormato(formato: FormatoData): string {
-  return formato.replace('MM', 'mm').replace('yyyy', 'aaaa');
+  const comMes = formato.replace('MM', 'mm');
+  return idiomaAtual() === 'en' ? comMes : comMes.replace('yyyy', 'aaaa');
 }
 
 interface Partes {
@@ -114,15 +121,14 @@ export function mascararData(texto: string, formato: FormatoData): string {
 }
 
 /**
- * Formato de exibição das datas no app (padrão `dd/MM/yyyy`). Um futuro ajuste de idioma por
- * preferência da pessoa chama `definir`; os campos de data acompanham na hora.
+ * Formato de exibição das datas no app (padrão `dd/MM/yyyy`), escolhido no Perfil e guardado nas
+ * preferências da pessoa; os campos de data acompanham na hora.
  */
 @Injectable({ providedIn: 'root' })
 export class FormatoDataService {
-  private readonly atual = signal<FormatoData>(FORMATO_DATA_PADRAO);
-  readonly formato = this.atual.asReadonly();
+  readonly formato = formatoDataAtual;
 
   definir(formato: FormatoData): void {
-    this.atual.set(formato);
+    aplicarPreferencias({ dateFormat: formato });
   }
 }

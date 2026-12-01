@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ApiClient } from '../../core/api/api-client';
 import { problemMessage } from '../../core/errors/problem-details';
+import { TPipe } from '@/core/i18n';
 
 /** Aplicativo conectado (`GET /me/connected-apps`, 008 FR-003). `id` é o da autorização. */
 export interface AplicativoConectado {
@@ -17,6 +18,7 @@ export function formatarDataHora(iso: string): string {
 
 /** Seção "Aplicativos conectados" do `/perfil` (008 US1.2): quem está conectado, desde quando, último uso, e Desconectar. */
 @Component({
+  imports: [TPipe],
   selector: 'app-aplicativos-conectados',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './aplicativos-conectados.html',

@@ -1,16 +1,17 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { BancoLogo } from './banco-logo';
 import { BANCOS, Banco } from './bancos';
+import { TPipe } from '@/core/i18n';
 
 /** Escolha do banco da carteira/cartão: grade de logos com "Nenhum". Escolher um banco também sugere nome e cor. */
 @Component({
   selector: 'app-banco-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BancoLogo],
+  imports: [TPipe, BancoLogo],
   template: `
     <fieldset class="bancos">
-      <legend>Banco</legend>
-      <div class="grade" role="radiogroup" aria-label="Banco">
+      <legend>{{ 'Banco' | t }}</legend>
+      <div class="grade" role="radiogroup" [attr.aria-label]="'Banco' | t">
         <button
           type="button"
           role="radio"
@@ -19,7 +20,7 @@ import { BANCOS, Banco } from './bancos';
           [class.escolhido]="!valor()"
           (click)="escolher.emit(null)"
         >
-          Nenhum
+          {{ 'Nenhum' | t }}
         </button>
         @for (b of bancos; track b.codigo) {
           <button

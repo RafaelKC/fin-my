@@ -8,6 +8,7 @@ import { SessionResponse } from '../../../core/auth/session';
 import { asProblem, problemMessage } from '../../../core/errors/problem-details';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe } from '@/core/i18n';
 
 export const EMAIL_MAX = 254;
 export const SENHA_MAX = 128;
@@ -29,7 +30,7 @@ export function formatarTempoRestante(segundos: number): string {
 @Component({
   selector: 'app-entrar-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, CampoDirective, ReactiveFormsModule, RouterLink, Icone],
+  imports: [TPipe, ZardButtonComponent, CampoDirective, ReactiveFormsModule, RouterLink, Icone],
   templateUrl: './entrar.page.html',
   styleUrl: './entrar.page.scss',
 })

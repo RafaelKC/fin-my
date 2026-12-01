@@ -1,6 +1,6 @@
 <main class="pagina" [class.embutido]="embutido()">
   @if (!embutido()) {
-    <h1>{{ edicao ? 'Recorrência' : 'Nova recorrência' }}</h1>
+    <h1>{{ edicao ? ('Recorrência' | t) : ('Nova recorrência' | t) }}</h1>
   }
 
   @if (erro(); as mensagem) {
@@ -11,20 +11,20 @@
   }
 
   @if (carregando()) {
-    <p role="status">Carregando…</p>
+    <p role="status">{{ 'Carregando…' | t }}</p>
   } @else if (!edicao || recorrencia()) {
     @if (recorrencia(); as r) {
       <p class="situacao">
         <span class="selo" [class.cinza]="r.status === 'ended'" data-testid="situacao">{{
-          r.status === 'ended' ? 'Encerrada' : r.endMonth ? 'Ativa até ' + r.endMonth : 'Ativa'
+          r.status === 'ended' ? ('Encerrada' | t) : r.endMonth ? ('Ativa até ' | t) + r.endMonth : ('Ativa' | t)
         }}</span>
         @if (r.needsReview) {
           <span class="revisar" data-testid="revisar">{{
             r.reviewReason === 'card_archived'
-              ? 'Revise: cartão arquivado'
+              ? ('Revise: cartão arquivado' | t)
               : r.reviewReason === 'tag_archived'
-                ? 'Revise: tag arquivada'
-                : 'Revise: carteira arquivada'
+                ? ('Revise: tag arquivada' | t)
+                : ('Revise: carteira arquivada' | t)
           }}</span>
         }
       </p>
@@ -32,8 +32,8 @@
 
     <form class="form" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
       <fieldset class="campo">
-        <legend>Tipo</legend>
-        <div class="opcoes" role="radiogroup" aria-label="Tipo">
+        <legend>{{ 'Tipo' | t }}</legend>
+        <div class="opcoes" role="radiogroup" [attr.aria-label]="'Tipo' | t">
           @for (t of tipos; track t.value) {
             <button
               type="button"
@@ -49,12 +49,12 @@
           }
         </div>
         @if (edicao) {
-          <span class="ajuda">O tipo não muda depois de criada.</span>
+          <span class="ajuda">{{ 'O tipo não muda depois de criada.' | t }}</span>
         }
       </fieldset>
 
       <div class="campo">
-        <label for="descricao">Descrição</label>
+        <label for="descricao">{{ 'Descrição' | t }}</label>
         <input
           appCampo
           id="descricao"
@@ -77,7 +77,7 @@
       </div>
 
       <div class="campo">
-        <label for="dia">Dia do mês</label>
+        <label for="dia">{{ 'Dia do mês' | t }}</label>
         <input
           appCampo
           id="dia"
@@ -88,7 +88,7 @@
           formControlName="dayOfMonth"
           [attr.aria-invalid]="erros().dayOfMonth ? 'true' : null"
         />
-        <span class="ajuda">Em meses mais curtos vale o último dia do mês.</span>
+        <span class="ajuda">{{ 'Em meses mais curtos vale o último dia do mês.' | t }}</span>
         @if (erros().dayOfMonth; as mensagem) {
           <span class="erro" data-testid="erro-dia">{{ mensagem }}</span>
         }
@@ -96,9 +96,9 @@
 
       @if (kind() === 'card_purchase') {
         <div class="campo">
-          <label for="cartao">Cartão</label>
+          <label for="cartao">{{ 'Cartão' | t }}</label>
           <select z-native-select id="cartao" (change)="escolherCartao($any($event.target).value)">
-            <option value="">Escolha um cartão</option>
+            <option value="">{{ 'Escolha um cartão' | t }}</option>
             @for (c of cartoes(); track c.id) {
               <option [value]="c.id" [selected]="c.id === creditCardId()">{{ c.name }}</option>
             }
@@ -109,13 +109,13 @@
         </div>
       } @else {
         <div class="campo">
-          <label for="carteira">Carteira</label>
+          <label for="carteira">{{ 'Carteira' | t }}</label>
           <select
             z-native-select
             id="carteira"
             (change)="escolherCarteira($any($event.target).value)"
           >
-            <option value="">Escolha uma carteira</option>
+            <option value="">{{ 'Escolha uma carteira' | t }}</option>
             @for (w of carteiras(); track w.id) {
               <option [value]="w.id" [selected]="w.id === walletId()">{{ w.name }}</option>
             }
@@ -126,7 +126,7 @@
         </div>
 
         <div class="campo">
-          <label for="regra">Mês de referência</label>
+          <label for="regra">{{ 'Mês de referência' | t }}</label>
           <select z-native-select id="regra" (change)="escolherRegra($any($event.target).value)">
             @for (r of regras; track r.value) {
               <option [value]="r.value" [selected]="r.value === referenceMonthRule()">
@@ -140,7 +140,7 @@
       <app-tag-picker [(ids)]="tagIds" />
 
       <div class="campo">
-        <label for="mes-inicial">Mês inicial</label>
+        <label for="mes-inicial">{{ 'Mês inicial' | t }}</label>
         <input
           appCampo
           id="mes-inicial"
@@ -150,7 +150,7 @@
           [attr.aria-invalid]="erros().startMonth ? 'true' : null"
         />
         @if (edicao) {
-          <span class="ajuda">O mês inicial não muda depois de criada.</span>
+          <span class="ajuda">{{ 'O mês inicial não muda depois de criada.' | t }}</span>
         }
         @if (erros().startMonth; as mensagem) {
           <span class="erro" data-testid="erro-mes-inicial">{{ mensagem }}</span>
@@ -158,8 +158,8 @@
       </div>
 
       <fieldset class="campo">
-        <legend>Término</legend>
-        <div class="opcoes" role="radiogroup" aria-label="Término">
+        <legend>{{ 'Término' | t }}</legend>
+        <div class="opcoes" role="radiogroup" [attr.aria-label]="'Término' | t">
           @for (t of terminos; track t.value) {
             <button
               type="button"
@@ -174,10 +174,10 @@
           }
         </div>
         @if (endType() === 'until_month') {
-          <label for="mes-final">Último mês</label>
+          <label for="mes-final">{{ 'Último mês' | t }}</label>
           <input appCampo id="mes-final" type="month" formControlName="endMonth" />
         } @else if (endType() === 'after_count') {
-          <label for="ocorrencias">Número de ocorrências</label>
+          <label for="ocorrencias">{{ 'Número de ocorrências' | t }}</label>
           <input
             appCampo
             id="ocorrencias"
@@ -194,15 +194,15 @@
       </fieldset>
 
       <button z-button type="submit" class="enviar" [disabled]="ocupado()">
-        {{ ocupado() ? 'Salvando…' : 'Salvar' }}
+        {{ ocupado() ? ('Salvando…' | t) : ('Salvar' | t) }}
       </button>
       @if (!embutido()) {
-        <a class="voltar" routerLink="/recorrencias">Voltar</a>
+        <a class="voltar" routerLink="/recorrencias">{{ 'Voltar' | t }}</a>
       }
     </form>
 
     @if (recorrencia(); as r) {
-      <section class="acoes" aria-label="Ações da recorrência">
+      <section class="acoes" [attr.aria-label]="'Ações da recorrência' | t">
         @if (r.status === 'active') {
           <button
             z-button
@@ -212,7 +212,7 @@
             [disabled]="ocupado()"
             (click)="encerrar()"
           >
-            Encerrar
+            {{ 'Encerrar' | t }}
           </button>
         }
         <button
@@ -223,7 +223,7 @@
           [disabled]="ocupado()"
           (click)="excluir()"
         >
-          Excluir
+          {{ 'Excluir' | t }}
         </button>
       </section>
     }

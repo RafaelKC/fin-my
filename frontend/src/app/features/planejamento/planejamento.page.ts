@@ -52,6 +52,7 @@ import { PlanningService } from './planning.service';
 import { PreencherData, PreencherDialog, PreencherResultado } from './preencher.dialog';
 import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { TPipe } from '@/core/i18n';
 
 /** Largura a partir da qual a visão "Planilha" fica disponível (011 RD-010). */
 const DESKTOP = '(min-width: 1024px)';
@@ -67,7 +68,7 @@ export type Visao = 'meses' | 'planilha';
 @Component({
   selector: 'app-planejamento-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, Icone, RouterLink, GradeAnual, MesPlanejamento, ResumoMeses],
+  imports: [TPipe, ZardButtonComponent, Icone, RouterLink, GradeAnual, MesPlanejamento, ResumoMeses],
   templateUrl: './planejamento.page.html',
   styleUrl: './planejamento.page.scss',
 })

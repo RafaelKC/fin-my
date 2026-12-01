@@ -31,7 +31,7 @@
   </p>
 
   @if (keypad()) {
-    <div class="keypad" role="group" aria-label="Teclado numérico">
+    <div class="keypad" role="group" [attr.aria-label]="'Teclado numérico' | t">
       @for (k of keys; track k.label) {
         <button
           type="button"

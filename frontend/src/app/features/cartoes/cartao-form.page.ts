@@ -18,6 +18,7 @@ import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe } from '@/core/i18n';
 
 const TEM_COMPRAS = 'Este cartão tem compras ou pagamentos. Você pode arquivá-lo.';
 
@@ -25,7 +26,7 @@ const TEM_COMPRAS = 'Este cartão tem compras ou pagamentos. Você pode arquivá
 @Component({
   selector: 'app-cartao-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     BancoPicker,
     ZardButtonComponent,
     CampoDirective,

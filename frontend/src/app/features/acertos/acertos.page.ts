@@ -33,6 +33,7 @@ import {
 import { SettlementItem, SettlementRow } from './settlement.models';
 import { SettlementsService } from './settlements.service';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { TPipe } from '@/core/i18n';
 
 const ROTULO_NUMERO: Record<NumeroDetalhavel, string> = {
   spent: 'Gasto',
@@ -55,7 +56,7 @@ interface Aberto {
 @Component({
   selector: 'app-acertos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, BrlPipe, Icone, RouterLink, ...ZardChartImports],
+  imports: [TPipe, ZardButtonComponent, BrlPipe, Icone, RouterLink, ...ZardChartImports],
   templateUrl: './acertos.page.html',
   styleUrl: './acertos.page.scss',
 })

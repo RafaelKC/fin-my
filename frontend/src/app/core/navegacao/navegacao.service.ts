@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { NomeIcone } from '@/shared/ui/icone';
+import { traduzivel } from '@/core/i18n';
 
 export interface ItemDeMenu {
   id: string;
@@ -10,22 +11,22 @@ export interface ItemDeMenu {
 
 /** Telas que podem ir para a barra ou para o "Mais" (o Perfil fica sempre no fim do "Mais"). */
 export const ITENS_DE_MENU: readonly ItemDeMenu[] = [
-  { id: 'mes', rotulo: 'Mês', icone: 'calendar_month', rota: '/mes' },
-  { id: 'cartoes', rotulo: 'Cartões', icone: 'credit_card', rota: '/cartoes' },
-  { id: 'acertos', rotulo: 'Acertos', icone: 'handshake', rota: '/acertos' },
-  { id: 'painel', rotulo: 'Painel', icone: 'dashboard', rota: '/painel' },
-  { id: 'planejamento', rotulo: 'Planejamento', icone: 'event_note', rota: '/planejamento' },
-  { id: 'carteiras', rotulo: 'Carteiras', icone: 'account_balance_wallet', rota: '/carteiras' },
-  { id: 'recorrencias', rotulo: 'Recorrências', icone: 'repeat', rota: '/recorrencias' },
-  { id: 'busca', rotulo: 'Busca', icone: 'search', rota: '/busca' },
-  { id: 'categorias', rotulo: 'Categorias', icone: 'shapes', rota: '/categorias' },
-  { id: 'tags', rotulo: 'Tags', icone: 'sell', rota: '/tags' },
-  { id: 'sugestoes', rotulo: 'Sugestões', icone: 'inbox', rota: '/sugestoes' },
+  { id: 'mes', rotulo: traduzivel('Mês'), icone: 'calendar_month', rota: '/mes' },
+  { id: 'cartoes', rotulo: traduzivel('Cartões'), icone: 'credit_card', rota: '/cartoes' },
+  { id: 'acertos', rotulo: traduzivel('Acertos'), icone: 'handshake', rota: '/acertos' },
+  { id: 'painel', rotulo: traduzivel('Painel'), icone: 'dashboard', rota: '/painel' },
+  { id: 'planejamento', rotulo: traduzivel('Planejamento'), icone: 'event_note', rota: '/planejamento' },
+  { id: 'carteiras', rotulo: traduzivel('Carteiras'), icone: 'account_balance_wallet', rota: '/carteiras' },
+  { id: 'recorrencias', rotulo: traduzivel('Recorrências'), icone: 'repeat', rota: '/recorrencias' },
+  { id: 'busca', rotulo: traduzivel('Busca'), icone: 'search', rota: '/busca' },
+  { id: 'categorias', rotulo: traduzivel('Categorias'), icone: 'shapes', rota: '/categorias' },
+  { id: 'tags', rotulo: traduzivel('Tags'), icone: 'sell', rota: '/tags' },
+  { id: 'sugestoes', rotulo: traduzivel('Sugestões'), icone: 'inbox', rota: '/sugestoes' },
 ];
 
 export const PERFIL: ItemDeMenu = {
   id: 'perfil',
-  rotulo: 'Perfil',
+  rotulo: traduzivel('Perfil'),
   icone: 'person',
   rota: '/perfil',
 };

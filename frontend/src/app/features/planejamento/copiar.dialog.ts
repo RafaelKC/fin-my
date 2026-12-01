@@ -6,6 +6,7 @@ import { PlanningService } from './planning.service';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
+import { TPipe } from '@/core/i18n';
 
 export interface CopiarData {
   /** Ano de destino; a origem é o ano anterior. */
@@ -23,7 +24,7 @@ export type CopiarResultado = PlanningCopyResult | null;
 @Component({
   selector: 'app-copiar-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, ZardDialogFooterComponent, ZardDialogTitleComponent],
+  imports: [TPipe, ZardButtonComponent, ZardDialogFooterComponent, ZardDialogTitleComponent],
   styleUrl: './dialogos.scss',
   template: `
     <h2 z-dialog-title>Copiar de {{ data.ano - 1 }} para {{ data.ano }}</h2>
@@ -34,7 +35,7 @@ export type CopiarResultado = PlanningCopyResult | null;
         aparecem aqui porque já se repetem sozinhas. Depois é só ajustar.
       </p>
       @if (carregando()) {
-        <p role="status">Carregando…</p>
+        <p role="status">{{ 'Carregando…' | t }}</p>
       } @else if (candidatos(); as c) {
         @if (c.rows.length === 0 && c.estimates.length === 0) {
           <p data-testid="copiar-vazio">Não há nada para copiar de {{ data.ano - 1 }}.</p>
@@ -51,7 +52,7 @@ export type CopiarResultado = PlanningCopyResult | null;
                     (change)="alternar(l.key)"
                   />
                   <span class="copiar-nome">
-                    {{ l.kind === 'income' ? 'Entrada' : 'Saída' }} · {{ l.description }}
+                    {{ l.kind === 'income' ? ('Entrada' | t) : ('Saída' | t) }} · {{ l.description }}
                     @if (l.settlementTagName) {
                       <span class="copiar-tag">({{ l.settlementTagName }})</span>
                     }
@@ -88,7 +89,7 @@ export type CopiarResultado = PlanningCopyResult | null;
         data-testid="cancelar"
         (click)="ref.close(null)"
       >
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
       <button
         z-button
@@ -98,7 +99,7 @@ export type CopiarResultado = PlanningCopyResult | null;
         [disabled]="!podeConfirmar()"
         (click)="confirmar()"
       >
-        Copiar
+        {{ 'Copiar' | t }}
       </button>
     </footer>
   `,

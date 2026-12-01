@@ -3,6 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CampoData } from './campo-data';
 import { FormatoDataService } from './formato-data';
+import { redefinirPreferenciasParaTeste } from '../../core/i18n/preferencias';
+
+// O formato de data é estado global (preferências da pessoa): volta ao padrão a cada teste.
+afterEach(() => redefinirPreferenciasParaTeste());
 
 @Component({
   imports: [ReactiveFormsModule, CampoData],

@@ -1,10 +1,10 @@
 <main class="pagina">
-  <a class="voltar" routerLink="/cartoes">‹ Cartões</a>
+  <a class="voltar" routerLink="/cartoes">{{ '‹ Cartões' | t }}</a>
 
   @if (erro(); as mensagem) {
     <div class="aviso" role="alert" data-testid="erro-fatura">{{ mensagem }}</div>
   } @else if (carregando() || fatura() === null) {
-    <p role="status">Carregando…</p>
+    <p role="status">{{ 'Carregando…' | t }}</p>
   } @else {
     @let f = fatura()!;
     <header class="cabecalho">
@@ -13,7 +13,7 @@
         data-testid="fatura-anterior"
         [routerLink]="['/cartoes', cardId(), 'faturas', f.previousMonth]"
         queryParamsHandling="preserve"
-        aria-label="Fatura anterior"
+        [attr.aria-label]="'Fatura anterior' | t"
         >‹</a
       >
       <div class="titulo">
@@ -30,7 +30,7 @@
         data-testid="fatura-seguinte"
         [routerLink]="['/cartoes', cardId(), 'faturas', f.nextMonth]"
         queryParamsHandling="preserve"
-        aria-label="Próxima fatura"
+        [attr.aria-label]="'Próxima fatura' | t"
         >›</a
       >
     </header>
@@ -44,18 +44,18 @@
       }}</span>
     </p>
 
-    <section class="resumo" aria-label="Resumo da fatura">
+    <section class="resumo" [attr.aria-label]="'Resumo da fatura' | t">
       <dl class="totais">
         <div>
-          <dt>Total</dt>
+          <dt>{{ 'Total' | t }}</dt>
           <dd data-testid="total">{{ f.totalCents | brl }}</dd>
         </div>
         <div>
-          <dt>Pago</dt>
+          <dt>{{ 'Pago' | t }}</dt>
           <dd data-testid="pago">{{ f.paidCents | brl }}</dd>
         </div>
         <div>
-          <dt>Restante</dt>
+          <dt>{{ 'Restante' | t }}</dt>
           <dd data-testid="restante">{{ f.remainingCents | brl }}</dd>
         </div>
       </dl>
@@ -65,12 +65,12 @@
 
       <section class="estimativa" aria-labelledby="titulo-estimativa" data-testid="estimativa">
         <div class="estimativa-texto">
-          <h2 id="titulo-estimativa">Estimativa</h2>
+          <h2 id="titulo-estimativa">{{ 'Estimativa' | t }}</h2>
           @if (f.estimateCents) {
             <p data-testid="estimativa-texto">
               Estimado {{ f.estimateCents | brl }}
               @if (!f.estimateActive) {
-                <span class="ajuda">· já fechou: vale só como referência</span>
+                <span class="ajuda">{{ '· já fechou: vale só como referência' | t }}</span>
               }
             </p>
             @if (f.estimateActive) {
@@ -79,7 +79,7 @@
               </p>
             }
           } @else {
-            <p class="ajuda">Sem estimativa para esta fatura.</p>
+            <p class="ajuda">{{ 'Sem estimativa para esta fatura.' | t }}</p>
           }
         </div>
         <div class="botoes">
@@ -93,7 +93,7 @@
             [disabled]="ocupado()"
             (click)="editarEstimativa()"
           >
-            {{ f.estimateCents ? 'Alterar estimativa' : 'Definir estimativa' }}
+            {{ f.estimateCents ? ('Alterar estimativa' | t) : ('Definir estimativa' | t) }}
           </button>
           @if (f.estimateCents) {
             <button
@@ -106,7 +106,7 @@
               [disabled]="ocupado()"
               (click)="removerEstimativa()"
             >
-              Remover estimativa
+              {{ 'Remover estimativa' | t }}
             </button>
           }
         </div>
@@ -115,7 +115,7 @@
 
     @if (porPessoa().length > 0) {
       <section class="por-pessoa" aria-labelledby="titulo-por-pessoa" data-testid="por-pessoa">
-        <h2 id="titulo-por-pessoa">Por pessoa</h2>
+        <h2 id="titulo-por-pessoa">{{ 'Por pessoa' | t }}</h2>
         <ul>
           @for (p of porPessoa(); track p.rotulo) {
             <li data-testid="subtotal-pessoa">
@@ -145,7 +145,7 @@
           data-testid="pagar"
           (click)="pagar()"
         >
-          Pagar
+          {{ 'Pagar' | t }}
         </button>
       }
       @if (f.canCarryOver) {
@@ -158,17 +158,17 @@
           [disabled]="ocupado()"
           (click)="levarRestante()"
         >
-          Levar restante para a próxima fatura
+          {{ 'Levar restante para a próxima fatura' | t }}
         </button>
       }
     </div>
 
     <section aria-labelledby="titulo-compras">
-      <h2 id="titulo-compras">Compras</h2>
+      <h2 id="titulo-compras">{{ 'Compras' | t }}</h2>
       <app-filtros-fatura [filtros]="filtros()" (filtrosChange)="aoMudarFiltros($event)" />
       @if (temFiltro() && f.filteredTotalCents !== null && f.filteredTotalCents !== undefined) {
         <p class="total-filtro" data-testid="total-filtrado">
-          Total das compras filtradas:
+          {{ 'Total das compras filtradas:' | t }}
           <strong>{{ f.filteredTotalCents | brl }}</strong>
         </p>
       }
@@ -176,8 +176,8 @@
         <p class="vazio" data-testid="sem-compras">
           {{
             temFiltro()
-              ? 'Nenhuma compra com estes filtros nesta fatura.'
-              : 'Nenhuma compra nesta fatura.'
+              ? ('Nenhuma compra com estes filtros nesta fatura.' | t)
+              : ('Nenhuma compra nesta fatura.' | t)
           }}
         </p>
       } @else {
@@ -189,7 +189,7 @@
                   type="button"
                   class="linha"
                   data-testid="editar-compra"
-                  [attr.title]="'Editar ' + c.displayDescription"
+                  [attr.title]="('Editar ' | t) + c.displayDescription"
                   (click)="editar(c)"
                 >
                   <ng-container *ngTemplateOutlet="conteudoCompra; context: { $implicit: c }" />
@@ -203,7 +203,7 @@
                 type="button"
                 class="item-menu"
                 data-testid="compra-menu"
-                [attr.aria-label]="'Mais ações de ' + c.displayDescription"
+                [attr.aria-label]="('Mais ações de ' | t) + c.displayDescription"
                 [zDisabled]="ocupado()"
                 z-dropdown
                 [zDropdownMenu]="menuCompra"
@@ -215,29 +215,29 @@
                   z-dropdown-menu-item
                   type="button"
                   data-testid="mover-anterior"
-                  [attr.aria-label]="'Mover para a fatura anterior: ' + c.displayDescription"
+                  [attr.aria-label]="('Mover para a fatura anterior: ' | t) + c.displayDescription"
                   (click)="mover(c, 'previous')"
                 >
-                  <app-icone nome="chevron_left" tamanho="1rem" />Mover para a fatura anterior
+                  <app-icone nome="chevron_left" tamanho="1rem" />{{ 'Mover para a fatura anterior' | t }}
                 </button>
                 <button
                   z-dropdown-menu-item
                   type="button"
                   data-testid="mover-seguinte"
-                  [attr.aria-label]="'Mover para a próxima fatura: ' + c.displayDescription"
+                  [attr.aria-label]="('Mover para a próxima fatura: ' | t) + c.displayDescription"
                   (click)="mover(c, 'next')"
                 >
-                  <app-icone nome="chevron_right" tamanho="1rem" />Mover para a próxima fatura
+                  <app-icone nome="chevron_right" tamanho="1rem" />{{ 'Mover para a próxima fatura' | t }}
                 </button>
                 <button
                   z-dropdown-menu-item
                   zType="destructive"
                   type="button"
                   data-testid="excluir-compra"
-                  [attr.aria-label]="'Excluir ' + c.displayDescription"
+                  [attr.aria-label]="('Excluir ' | t) + c.displayDescription"
                   (click)="excluir(c)"
                 >
-                  <app-icone nome="delete" tamanho="1rem" />Excluir
+                  <app-icone nome="delete" tamanho="1rem" />{{ 'Excluir' | t }}
                 </button>
               </z-dropdown-menu-content>
               <label class="caixinha">
@@ -247,7 +247,7 @@
                   data-testid="conferida"
                   [checked]="c.reconciled"
                   [disabled]="ocupado()"
-                  [attr.aria-label]="'Conferida: ' + c.displayDescription"
+                  [attr.aria-label]="('Conferida: ' | t) + c.displayDescription"
                   (change)="conferir(c, $any($event.target).checked)"
                 />
               </label>
@@ -287,10 +287,10 @@
               · <span data-testid="selo-divisao">Dividida em {{ c.splitCount }}</span>
             }
             @if (c.nature === 'credit') {
-              · crédito
+              {{ '· crédito' | t }}
             }
             @if (c.manuallyMoved) {
-              · movida manualmente
+              {{ '· movida manualmente' | t }}
             }
           </span>
         </span>
@@ -301,9 +301,9 @@
     </ng-template>
 
     <section aria-labelledby="titulo-pagamentos">
-      <h2 id="titulo-pagamentos">Pagamentos</h2>
+      <h2 id="titulo-pagamentos">{{ 'Pagamentos' | t }}</h2>
       @if (f.payments.length === 0) {
-        <p class="vazio" data-testid="sem-pagamentos">Nenhum pagamento registrado.</p>
+        <p class="vazio" data-testid="sem-pagamentos">{{ 'Nenhum pagamento registrado.' | t }}</p>
       } @else {
         <ul class="lista" data-testid="lista-pagamentos">
           @for (p of f.payments; track p.id) {
@@ -312,7 +312,7 @@
                 type="button"
                 class="linha"
                 data-testid="editar-pagamento"
-                [attr.title]="'Editar pagamento de ' + diaEMes(p.date)"
+                [attr.title]="('Editar pagamento de ' | t) + diaEMes(p.date)"
                 (click)="editarPagamento(p)"
               >
                 <span class="marca pagamento" aria-hidden="true">
@@ -333,7 +333,7 @@
                 class="item-menu perigo"
                 data-testid="excluir-pagamento"
                 [disabled]="ocupado()"
-                [attr.aria-label]="'Excluir pagamento de ' + diaEMes(p.date)"
+                [attr.aria-label]="('Excluir pagamento de ' | t) + diaEMes(p.date)"
                 (click)="excluirPagamento(p)"
               >
                 <app-icone nome="delete" tamanho="1.125rem" />

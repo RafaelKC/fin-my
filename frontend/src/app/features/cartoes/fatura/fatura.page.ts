@@ -46,6 +46,7 @@ import { Avisos } from '@/shared/ui/avisos';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDropdownImports } from '@/shared/components/dropdown';
 import { NgTemplateOutlet } from '@angular/common';
+import { TPipe } from '@/core/i18n';
 
 const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
   no_amount_due: 'Sem valor a pagar',
@@ -63,7 +64,7 @@ const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
 @Component({
   selector: 'app-fatura-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [TPipe, 
     CategoriaBadge,
     ZardButtonComponent,
     RouterLink,

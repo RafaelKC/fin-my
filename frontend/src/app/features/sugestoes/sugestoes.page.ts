@@ -5,6 +5,7 @@ import { Icone } from '@/shared/ui/icone';
 import { BancoLogo } from '../../shared/bancos/banco-logo';
 import { LancamentoLauncher } from '../lancamento/lancamento.launcher';
 import { Sugestao, SugestoesService } from './sugestoes.service';
+import { TPipe } from '@/core/i18n';
 
 /** Data local AAAA-MM-DD de um instante ISO. */
 function dataLocal(iso: string): string {
@@ -21,7 +22,7 @@ function dataLocal(iso: string): string {
 @Component({
   selector: 'app-sugestoes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone, BancoLogo],
+  imports: [TPipe, Icone, BancoLogo],
   templateUrl: './sugestoes.page.html',
   styleUrl: './sugestoes.page.scss',
 })

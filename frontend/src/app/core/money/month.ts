@@ -1,20 +1,8 @@
+import { idiomaAtual } from '../i18n/preferencias';
+import { nomeDoMesNumero } from '../i18n/formatos';
+
 /** Mês de referência no formato `AAAA-MM`. */
 export type YearMonth = string;
-
-const NAMES = [
-  'Janeiro',
-  'Fevereiro',
-  'Março',
-  'Abril',
-  'Maio',
-  'Junho',
-  'Julho',
-  'Agosto',
-  'Setembro',
-  'Outubro',
-  'Novembro',
-  'Dezembro',
-];
 
 const MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -35,16 +23,18 @@ function join(year: number, month: number): YearMonth {
   return `${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}`;
 }
 
-/** `2026-03` → `Março de 2026`. */
+/** `2026-03` → `Março de 2026` (pt) / `March 2026` (en). */
 export function monthLabel(month: YearMonth): string {
   const { year, month: m } = split(month);
-  return `${NAMES[m - 1]} de ${year}`;
+  return idiomaAtual() === 'en'
+    ? `${nomeDoMesNumero(m)} ${year}`
+    : `${nomeDoMesNumero(m)} de ${year}`;
 }
 
-/** `2026-03` → `MAR/26`. */
+/** `2026-03` → `MAR/26` (en: `FEB/26` para fevereiro). */
 export function monthShortLabel(month: YearMonth): string {
   const { year, month: m } = split(month);
-  return `${NAMES[m - 1].slice(0, 3).toUpperCase()}/${(year % 100).toString().padStart(2, '0')}`;
+  return `${nomeDoMesNumero(m).slice(0, 3).toUpperCase()}/${(year % 100).toString().padStart(2, '0')}`;
 }
 
 /** Mês anterior: `2026-01` → `2025-12`. */

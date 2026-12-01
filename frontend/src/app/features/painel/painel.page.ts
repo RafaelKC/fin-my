@@ -23,6 +23,7 @@ import {
 } from './painel-logic';
 import { NowView, YearPanel } from './panel.models';
 import { PanelService } from './panel.service';
+import { TPipe } from '@/core/i18n';
 
 /**
  * Tela `/painel/:ano` (006 US1, US2; FR-001 a FR-005): "Agora" no topo (saldos, faturas próximas,
@@ -32,7 +33,7 @@ import { PanelService } from './panel.service';
 @Component({
   selector: 'app-painel-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BrlPipe, ChartAnual, Icone, RouterLink],
+  imports: [TPipe, BrlPipe, ChartAnual, Icone, RouterLink],
   templateUrl: './painel.page.html',
   styleUrl: './painel.page.scss',
 })

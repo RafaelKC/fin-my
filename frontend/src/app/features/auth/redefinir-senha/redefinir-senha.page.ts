@@ -6,6 +6,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { asProblem, problemMessage } from '../../../core/errors/problem-details';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe } from '@/core/i18n';
 
 export const SENHA_MIN = 8;
 export const SENHA_MAX = 128;
@@ -14,7 +15,7 @@ export const SENHA_MAX = 128;
 @Component({
   selector: 'app-redefinir-senha-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, CampoDirective, ReactiveFormsModule, RouterLink, Icone],
+  imports: [TPipe, ZardButtonComponent, CampoDirective, ReactiveFormsModule, RouterLink, Icone],
   templateUrl: './redefinir-senha.page.html',
   styleUrl: './redefinir-senha.page.scss',
 })

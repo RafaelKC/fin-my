@@ -1,7 +1,7 @@
 @if (offline()) {
   <div class="sem-conexao" role="status" data-testid="sem-conexao">
     <app-icone nome="wifi_off" tamanho="1rem" />
-    Sem conexão. Os dados voltam a atualizar quando a internet voltar.
+    {{ 'Sem conexão. Os dados voltam a atualizar quando a internet voltar.' | t }}
   </div>
 }
 <router-outlet />

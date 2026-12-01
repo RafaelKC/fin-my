@@ -1,14 +1,14 @@
 <main class="pagina">
-  <h1>Criar conta</h1>
-  <p class="intro">Crie sua conta e comece a controlar suas finanças.</p>
+  <h1>{{ 'Criar conta' | t }}</h1>
+  <p class="intro">{{ 'Crie sua conta e comece a controlar suas finanças.' | t }}</p>
 
   <form class="form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
     @if (emailJaCadastrado()) {
       <div class="aviso" role="alert" data-testid="email-ja-cadastrado">
-        <p>Este e-mail já tem conta. Entrar ou recuperar senha?</p>
+        <p>{{ 'Este e-mail já tem conta. Entrar ou recuperar senha?' | t }}</p>
         <p class="atalhos">
-          <a routerLink="/entrar">Entrar</a>
-          <a routerLink="/esqueci-senha">Recuperar senha</a>
+          <a routerLink="/entrar">{{ 'Entrar' | t }}</a>
+          <a routerLink="/esqueci-senha">{{ 'Recuperar senha' | t }}</a>
         </p>
       </div>
     }
@@ -17,7 +17,7 @@
     }
 
     <div class="campo">
-      <label for="nome">Nome</label>
+      <label for="nome">{{ 'Nome' | t }}</label>
       <input
         appCampo
         id="nome"
@@ -34,7 +34,7 @@
     </div>
 
     <div class="campo">
-      <label for="email">E-mail</label>
+      <label for="email">{{ 'E-mail' | t }}</label>
       <input
         appCampo
         id="email"
@@ -51,7 +51,7 @@
     </div>
 
     <div class="campo">
-      <label for="senha">Senha</label>
+      <label for="senha">{{ 'Senha' | t }}</label>
       <div class="senha">
         <input
           appCampo
@@ -66,7 +66,7 @@
         <button
           type="button"
           class="mostrar"
-          [attr.aria-label]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'"
+          [attr.aria-label]="senhaVisivel() ? ('Ocultar senha' | t) : ('Mostrar senha' | t)"
           [attr.aria-pressed]="senhaVisivel()"
           (click)="alternarSenha()"
         >
@@ -80,9 +80,9 @@
     </div>
 
     <button z-button type="submit" class="enviar" [disabled]="enviando()">
-      {{ enviando() ? 'Criando…' : 'Criar conta' }}
+      {{ enviando() ? ('Criando…' | t) : ('Criar conta' | t) }}
     </button>
   </form>
 
-  <p class="rodape">Já tem conta? <a routerLink="/entrar">Entrar</a></p>
+  <p class="rodape">{{ 'Já tem conta?' | t }} <a routerLink="/entrar">{{ 'Entrar' | t }}</a></p>
 </main>

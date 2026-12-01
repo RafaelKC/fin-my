@@ -1,3 +1,7 @@
+import { formatBrl } from './brl';
+import { paraExpressaoCanonica } from '../i18n/formatos';
+import { t } from '../i18n/traducao';
+
 /** Códigos estáveis de erro do campo de valor (iguais aos da API e dos vetores compartilhados). */
 export const ValueExpressionErrors = {
   invalidExpression: 'amount.invalid_expression',
@@ -23,6 +27,28 @@ export const valueExpressionMessages: Readonly<Record<ValueExpressionError, stri
 
 /** Maior valor aceito: R$ 9.999.999,99 (em módulo). */
 export const MAX_CENTS = 999_999_999;
+
+/** Mensagem do código de erro no idioma e no separador decimal escolhidos. */
+export function valueExpressionMessage(error: ValueExpressionError): string {
+  if (error === ValueExpressionErrors.tooLarge) {
+    return t('O valor máximo é {valor}', { valor: formatBrl(MAX_CENTS) });
+  }
+  if (error === ValueExpressionErrors.invalidExpression) {
+    return t('Valor inválido. Use números e + − × ÷ ( )');
+  }
+  return t(valueExpressionMessages[error]);
+}
+
+/**
+ * Texto digitado num campo de valor, no separador escolhido no Perfil → centavos. Converte para a
+ * forma canônica (vírgula decimal) e usa `parseValueExpression`.
+ */
+export function parseTypedValue(
+  text: string | null | undefined,
+  allowNonPositive = false,
+): ValueParseResult {
+  return parseValueExpression(paraExpressaoCanonica(text ?? ''), allowNonPositive);
+}
 
 const MAX_LENGTH = 200;
 const MAX_DEPTH = 32;

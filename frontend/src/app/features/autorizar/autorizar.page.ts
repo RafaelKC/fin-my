@@ -4,6 +4,7 @@ import { ApiClient } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemMessage } from '../../core/errors/problem-details';
 import { PageNavigator } from '../../core/navigation/page-navigator';
+import { TPipe } from '@/core/i18n';
 
 /** Parâmetros que só o Fin-My acrescenta; nunca são repassados do pedido original. */
 const PARAMETROS_PROPRIOS = ['consent_ticket', 'consent_denied'];
@@ -42,6 +43,7 @@ export function textoDoCliente(clientId: string | null): TextoDeConsentimento {
  * navegação de página inteira para `/oauth/authorize`, que devolve a pessoa ao Claude.
  */
 @Component({
+  imports: [TPipe],
   selector: 'app-autorizar-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './autorizar.page.html',
