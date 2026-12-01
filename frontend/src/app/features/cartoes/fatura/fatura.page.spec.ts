@@ -193,7 +193,8 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
         compra({ id: 'p3', displayDescription: 'Mercado' }),
       ],
     });
-    const linhas = [...el.querySelectorAll('[data-testid="compra"]')];
+    // Mais recente em cima: a tela mostra a lista do servidor invertida.
+    const linhas = [...el.querySelectorAll('[data-testid="compra"]')].reverse();
     expect(linhas[0].querySelector('[data-testid="selo-recorrencia"]')).not.toBeNull();
     expect(linhas[0].querySelector('[data-testid="selo-alterada"]')).toBeNull();
     expect(linhas[1].querySelector('[data-testid="selo-alterada"]')).not.toBeNull();
@@ -265,8 +266,11 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
     const valores = Array.from(el.querySelectorAll('[data-testid="valor"]')).map((v) =>
       v.textContent?.trim().replace(/\s/g, ' '),
     );
-    expect(valores).toEqual(['R$ 12,95', '-R$ 99,90']);
-    expect(el.querySelector<HTMLInputElement>('[data-testid="conferida"]')!.checked).toBe(true);
+    expect(valores).toEqual(['-R$ 99,90', 'R$ 12,95']);
+    // A compra conferida (Uber) é a mais antiga: fica embaixo.
+    expect(
+      [...el.querySelectorAll<HTMLInputElement>('[data-testid="conferida"]')].map((c) => c.checked),
+    ).toEqual([false, true]);
   });
 
   it('navega para a fatura anterior e a seguinte pelos meses vizinhos', async () => {
@@ -336,7 +340,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
         ],
       }),
     );
-    await noMenu('mover-seguinte', 0);
+    await noMenu('mover-seguinte', 1); // a compra à vista ('a') fica embaixo: é a mais antiga
     const req = http.expectOne('/api/v1/card-purchases/a/move');
     expect(req.request.body).toEqual({ direction: 'next', scope: 'this' });
     req.flush([]);
@@ -435,6 +439,20 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
     await clicar('excluir-pagamento');
     http.expectOne('/api/v1/invoice-payments/pg1').flush({ deletionBatchId: 'lote-3' });
     http.expectOne(BASE).flush(faturaDetalhada());
+  });
+
+  it('pagamentos: o mais recente em cima', async () => {
+    await abrir(
+      faturaDetalhada({
+        payments: [
+          pagamento({ id: 'pg1', date: '2026-03-10' }),
+          pagamento({ id: 'pg2', date: '2026-03-20' }),
+        ],
+      }),
+    );
+    const linhas = el.querySelectorAll('[data-testid="pagamento"]');
+    expect(linhas[0].textContent).toContain('20/03');
+    expect(linhas[1].textContent).toContain('10/03');
   });
 
   it('"Pagar" abre o diálogo com o restante e a carteira de pagamento do cartão (US5.1)', async () => {
@@ -537,7 +555,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
     expect(texto('aviso-fatura')).toBe('Não foi possível mover.');
   });
 
-  it('mostra a data da compra original na linha da parcela', async () => {
+  it('mostra a data da compra original na linha da parcela, a mais recente em cima', async () => {
     await abrir(
       faturaDetalhada({
         purchases: [
@@ -558,7 +576,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
     const datas = [...el.querySelectorAll('[data-testid="data-compra"]')].map((d) =>
       d.textContent?.trim(),
     );
-    expect(datas).toEqual(['12/01', '10/03']);
+    expect(datas).toEqual(['10/03', '12/01']);
     expect(texto('parcela')).toBe('3/10');
   });
 

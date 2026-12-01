@@ -52,6 +52,7 @@ import {
   lerCategorias,
   lerSituacao,
   lerTags,
+  maisRecentesPrimeiro,
   montarQuery,
   ordenar,
 } from './mes-logic';
@@ -196,7 +197,7 @@ export class MesPage {
   protected readonly saidas = computed(() => this.lista('expense'));
   /** Transferências são sempre efetivadas: somem no filtro "Previstas". */
   protected readonly transferencias = computed(() =>
-    this.situacao() === 'planned' ? [] : (this.visao()?.transfers ?? []),
+    this.situacao() === 'planned' ? [] : maisRecentesPrimeiro(this.visao()?.transfers ?? []),
   );
   /**
    * Faturas com vencimento no mês, na lista de Saídas (FR-021). Sem sentido de "prevista" para uma
@@ -213,8 +214,8 @@ export class MesPage {
     () => this.tagsSelecionadas().length > 0 || this.categoriasSelecionadas().length > 0,
   );
   /** Com filtro de tags ou categorias: compras das faturas do mês que passam nele (research R6). */
-  protected readonly comprasFiltradas = computed<CardPurchase[]>(
-    () => this.visao()?.purchases ?? [],
+  protected readonly comprasFiltradas = computed<CardPurchase[]>(() =>
+    maisRecentesPrimeiro(this.visao()?.purchases ?? []),
   );
   protected readonly totaisFiltro = computed(() => this.visao()?.filterTotals ?? null);
   protected readonly mesVazio = computed(() => {
@@ -617,8 +618,9 @@ export class MesPage {
 
   private lista(kind: Entry['kind']): Entry[] {
     const todas = this.visao()?.entries ?? [];
+    // Mais recente primeiro; a ordenação por coluna (estável) mantém isso nos empates.
     const filtradas = filtrarPorSituacao(
-      todas.filter((e) => e.kind === kind),
+      maisRecentesPrimeiro(todas.filter((e) => e.kind === kind)),
       this.situacao(),
     );
     return this.desktop()

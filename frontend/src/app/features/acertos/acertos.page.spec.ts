@@ -146,8 +146,8 @@ describe('AcertosPage', () => {
     el.querySelector<HTMLElement>('[data-testid="numero-spent"]')!.click();
     http.expectOne('/api/v1/settlements/2026-03/tags/t-bruna/items').flush(itens);
     fixture.detectChanges();
-    expect(descricoes()).toEqual(['Ifood', 'Estorno']);
-    expect(el.querySelector('[data-testid="item"]')!.textContent).toContain('156,81');
+    expect(descricoes()).toEqual(['Estorno', 'Ifood']);
+    expect(el.querySelectorAll('[data-testid="item"]')[1].textContent).toContain('156,81');
 
     el.querySelector<HTMLElement>('[data-testid="numero-received"]')!.click();
     fixture.detectChanges();
@@ -155,7 +155,7 @@ describe('AcertosPage', () => {
 
     el.querySelector<HTMLElement>('[data-testid="numero-charged"]')!.click();
     fixture.detectChanges();
-    expect(descricoes()).toEqual(['Bruna', 'Bruna Pix']);
+    expect(descricoes()).toEqual(['Bruna Pix', 'Bruna']);
 
     // tocar de novo no mesmo número fecha a lista
     el.querySelector<HTMLElement>('[data-testid="numero-charged"]')!.click();

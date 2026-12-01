@@ -1,7 +1,7 @@
 import type { MonthReading } from '../../../core/prefs/device-prefs.service';
 import type { CardPurchase } from '../../lancamento/card-purchase.models';
 import type { Entry } from '../../lancamento/entry.models';
-import type { FiltroSituacao } from '../mes-logic';
+import { type FiltroSituacao, maisRecentesPrimeiro } from '../mes-logic';
 import type { MonthInvoiceLine, MonthTimelineItem, MonthView, Transfer } from '../month.models';
 
 /** Tipos do filtro do extrato (query `tipo`): Entradas, Saídas, Transferências, Faturas e Compras. */
@@ -106,8 +106,10 @@ export function passaNaSituacao(linha: LinhaExtrato, situacao: FiltroSituacao): 
 }
 
 /**
- * Agrupa o extrato por dia (na ordem do servidor). O subtotal soma só o que passou nos filtros; o
- * saldo do dia é o acumulado depois da última linha do dia, filtrada ou não (é o saldo das carteiras).
+ * Agrupa o extrato por dia. O servidor manda o `timeline` em ordem cronológica, com o saldo
+ * acumulado de cada linha; o agrupamento percorre nessa ordem (o saldo do dia é o acumulado depois
+ * da última linha do dia, filtrada ou não: é o saldo das carteiras) e só no fim inverte a exibição,
+ * dias e linhas do dia, para o mais recente ficar em cima. O subtotal soma só o que passou nos filtros.
  */
 export function agruparPorDia(
   linhas: readonly LinhaExtrato[],
@@ -128,7 +130,11 @@ export function agruparPorDia(
       atual.subtotalCents += valorNaLeitura(linha.item, leitura);
     }
   }
-  return dias.filter((d) => d.linhas.length > 0);
+  return maisRecentesPrimeiro(
+    dias
+      .filter((d) => d.linhas.length > 0)
+      .map((d) => ({ ...d, linhas: maisRecentesPrimeiro(d.linhas) })),
+  );
 }
 
 /** Tipos presentes no extrato, para mostrar só os filtros que fazem sentido. */

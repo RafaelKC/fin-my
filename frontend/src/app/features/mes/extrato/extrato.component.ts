@@ -23,7 +23,7 @@ import { InvoicesService } from '../../cartoes/fatura/invoices.service';
 import type { Wallet } from '../../carteiras/wallet.models';
 import type { CardPurchase } from '../../lancamento/card-purchase.models';
 import type { Entry } from '../../lancamento/entry.models';
-import { FiltroSituacao, estaAtrasada, formatarData } from '../mes-logic';
+import { FiltroSituacao, estaAtrasada, formatarData, maisRecentesPrimeiro } from '../mes-logic';
 import type { MonthInvoiceLine, MonthView, Transfer } from '../month.models';
 import {
   DiaExtrato,
@@ -247,7 +247,10 @@ export class ExtratoComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (fatura) =>
-          this.definirCompras(chave, { estado: 'pronto', compras: fatura.purchases }),
+          this.definirCompras(chave, {
+            estado: 'pronto',
+            compras: maisRecentesPrimeiro(fatura.purchases),
+          }),
         error: (error: unknown) =>
           this.definirCompras(chave, { estado: 'erro', mensagem: problemMessage(error) }),
       });
