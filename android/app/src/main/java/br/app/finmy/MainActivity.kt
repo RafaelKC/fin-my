@@ -3,6 +3,7 @@ package br.app.finmy
 import android.content.Intent
 import android.os.Bundle
 import android.webkit.WebView
+import com.capacitorjs.plugins.app.AppPlugin
 import com.getcapacitor.BridgeActivity
 import com.getcapacitor.WebViewListener
 
@@ -19,6 +20,8 @@ class MainActivity : BridgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(WidgetBridgePlugin::class.java)
+        // Voltar do Android (botão/gesto): o front fecha o diálogo aberto e só sai do app na primeira tela.
+        registerPlugin(AppPlugin::class.java)
         super.onCreate(savedInstanceState)
         pedirPermissaoDeNotificacao()
         pendingLink = linkOf(intent)

@@ -12,12 +12,19 @@ object Fixtures {
         {"id":"$CARD_ID","name":"Azul","color":"#3b82f6","closingDay":10,"dueDay":25},
         {"id":"22222222-2222-2222-2222-222222222222","name":"Verde","color":"#22c55e","closingDay":5,"dueDay":15}]}"""
 
-    fun invoiceJson(status: String = "open", remaining: String = "R$ 300,00", remainingCents: Long = 30000) = """{
+    fun invoiceJson(
+        status: String = "open",
+        remaining: String = "R$ 300,00",
+        remainingCents: Long = 30000,
+        shown: String? = null,
+        lastUnpaidMissing: Boolean = false,
+    ) = """{
         "today":"2026-11-25",
         "card":{"id":"$CARD_ID","name":"Azul","color":"#3b82f6"},
         "invoice":{"dueMonth":"2026-12","closingDate":"2026-12-10","dueDate":"2026-12-25","status":"$status",
           "totalCents":30000,"totalText":"R${'$'} 300,00","plannedCents":80000,"plannedText":"R${'$'} 800,00","estimateCents":80000,
           "paidCents":0,"remainingCents":$remainingCents,"remainingText":"$remaining"},
+        ${shown?.let { "\"shown\":\"$it\",\"lastUnpaidMissing\":$lastUnpaidMissing," } ?: ""}
         "appPath":"/cartoes/$CARD_ID/faturas/2026-12"}"""
 
     fun tokenJson(access: String = "acesso-2", refresh: String? = "refresh-2", expiresIn: Long = 3600) =

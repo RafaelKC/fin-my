@@ -11,9 +11,16 @@ public interface IMonthReader
     /// (<c>null</c> = todas, ativas e arquivadas; ids que não são de Carteiras do Espaço são ignorados).
     /// <paramref name="tagIds"/> não vazio filtra só as listas (Entradas e Saídas com qualquer das tags; as transferências saem; entram as
     /// compras das faturas do mês com qualquer das tags): resumo e pendências não mudam (004 research R6).
+    /// <paramref name="categoryIds"/> não vazio recorta as listas do mesmo jeito, por categoria (lançamento ou compra sem categoria
+    /// conta como a padrão do seu tipo); com os dois filtros, o item precisa passar em ambos.
     /// </summary>
     Task<MonthData> ReadAsync(
-        YearMonth month, IReadOnlyCollection<Guid>? walletIds, IReadOnlyCollection<Guid> tagIds, DateOnly today, CancellationToken cancellationToken);
+        YearMonth month,
+        IReadOnlyCollection<Guid>? walletIds,
+        IReadOnlyCollection<Guid> tagIds,
+        IReadOnlyCollection<Guid> categoryIds,
+        DateOnly today,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Agregados do painel do ano (006 research R1): carteiras, lançamentos, transferências e faturas até dezembro de

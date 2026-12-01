@@ -148,7 +148,7 @@ Os `POST` de criação aceitam `Idempotency-Key`:
 | Cartões | `GET/POST /credit-cards`, `GET/PUT/DELETE /credit-cards/{id}`, `POST /credit-cards/{id}/archive`, `/unarchive`, `GET /credit-cards/{id}/invoice-for?date=` |
 | Faturas | `GET /credit-cards/{id}/invoices/{yyyy-MM}`, `POST/DELETE .../payments`, `POST .../carry-over`, `PUT/DELETE /invoice-payments/{id}` |
 | Compras no cartão | `POST /card-purchases`, `GET/PUT/DELETE /card-purchases/{id}`, `PATCH /card-purchases/{id}/reconciled`, `POST /card-purchases/{id}/move`, `PUT /installment-plans/{id}` |
-| Mês | `GET /months/{yyyy-MM}?walletIds=&tagIds=` (inclui as faturas com vencimento no mês) |
+| Mês | `GET /months/{yyyy-MM}?walletIds=&tagIds=&categoryIds=` (inclui as faturas com vencimento no mês) |
 | Tags | `GET/POST /tags`, `PUT/DELETE /tags/{id}`, `POST /tags/{id}/archive`, `/unarchive`, `/merge` |
 | Acertos | `GET /settlements/{yyyy-MM}`, `GET /settlements/{yyyy-MM}/tags/{tagId}/items` |
 | Dividir | `POST /entries/split`, `POST /card-purchases/split` |

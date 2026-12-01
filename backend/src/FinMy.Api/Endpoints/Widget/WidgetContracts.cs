@@ -1,5 +1,6 @@
 using FinMy.Application.Widget;
 using FinMy.Domain.Cards;
+using FinMy.Domain.Common;
 
 namespace FinMy.Api.Endpoints.Widget;
 
@@ -32,10 +33,29 @@ public sealed record WidgetInvoiceResponse(
 /// <summary>Total de uma fatura no gráfico do widget.</summary>
 public sealed record WidgetHistoryResponse(string DueMonth, long TotalCents);
 
-/// <summary>Resposta de <c>GET /api/v1/widget/credit-cards/{id}/current-invoice</c>; <c>History</c> = as últimas faturas até a atual.</summary>
+/// <summary>
+/// Resposta de <c>GET /api/v1/widget/credit-cards/{id}/current-invoice[?invoice=current|last-unpaid]</c>; <c>History</c> = as
+/// últimas faturas até a atual; <c>Shown</c> = a fatura mostrada (<c>current</c> ou <c>last_unpaid</c>);
+/// <c>LastUnpaidMissing</c> = pediu a última não paga, mas não há fatura fechada em aberto (veio a atual).
+/// </summary>
 public sealed record WidgetCurrentInvoiceResponse(
-    DateOnly Today, WidgetCardRef Card, WidgetInvoiceResponse Invoice, string AppPath, IReadOnlyList<WidgetHistoryResponse> History)
+    DateOnly Today,
+    WidgetCardRef Card,
+    WidgetInvoiceResponse Invoice,
+    string AppPath,
+    IReadOnlyList<WidgetHistoryResponse> History,
+    string Shown,
+    bool LastUnpaidMissing)
 {
+    /// <summary>Valor de <c>?invoice=</c>: vazio ou <c>current</c> = a atual; <c>last-unpaid</c> = a última não paga.</summary>
+    public static WidgetInvoiceChoice ParseChoice(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        null or "" or "current" => WidgetInvoiceChoice.Current,
+        "last-unpaid" or "last_unpaid" => WidgetInvoiceChoice.LastUnpaid,
+        _ => throw new DomainException(FinMy.Application.Cards.InvoiceErrors.Field(
+            "widget.invoice.invalid", "invoice", "Use invoice=current ou invoice=last-unpaid.")),
+    };
+
     public static WidgetCurrentInvoiceResponse From(WidgetInvoiceView v) => new(
         v.Today,
         new WidgetCardRef(v.CardId, v.CardName, v.CardColor),
@@ -46,7 +66,9 @@ public sealed record WidgetCurrentInvoiceResponse(
             v.EstimateCents, v.PaidCents,
             v.RemainingCents, FinMy.Application.Cards.InvoiceErrors.FormatBrl(v.RemainingCents)),
         $"/cartoes/{v.CardId}/faturas/{v.DueMonth}",
-        v.History.Select(h => new WidgetHistoryResponse(h.DueMonth, h.TotalCents)).ToList());
+        v.History.Select(h => new WidgetHistoryResponse(h.DueMonth, h.TotalCents)).ToList(),
+        v.Shown == WidgetInvoiceChoice.LastUnpaid ? "last_unpaid" : "current",
+        v.LastUnpaidMissing);
 }
 
 /// <summary>Resposta de <c>GET /api/v1/widget/overview</c> (010): valores em centavos e já formatados.</summary>

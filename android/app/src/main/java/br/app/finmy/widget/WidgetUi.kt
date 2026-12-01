@@ -31,9 +31,17 @@ sealed interface WidgetUi {
         val statusCode: String = "open",
         /** Barras do gráfico: as últimas faturas até a atual. */
         val chart: List<ChartBar> = emptyList(),
+        /** Rótulo acima do valor: "Fatura atual" ou "Última não paga". */
+        val heading: String = HEADING_CURRENT,
+        /** Aviso abaixo do rótulo (pediu a última não paga e não há fatura fechada em aberto). */
+        val note: String? = null,
     ) : WidgetUi
 
     companion object {
+        const val HEADING_CURRENT = "Fatura atual"
+        const val HEADING_LAST_UNPAID = "Última não paga"
+        const val NOTE_NO_UNPAID = "sem fatura fechada em aberto"
+
         fun progress(totalCents: Long, plannedCents: Long): Float = when {
             plannedCents <= 0 -> if (totalCents > 0) 1f else 0f
             else -> (totalCents.toFloat() / plannedCents).coerceIn(0f, 1f)
@@ -64,6 +72,8 @@ sealed interface WidgetUi {
                         progress = progress(invoice.totalCents, invoice.plannedCents),
                         statusCode = invoice.status,
                         chart = data.history.map { ChartBar(PtBr.monthShort(it.dueMonth), it.totalCents, it.dueMonth == invoice.dueMonth) },
+                        heading = if (data.shown == "last_unpaid") HEADING_LAST_UNPAID else HEADING_CURRENT,
+                        note = if (data.lastUnpaidMissing) NOTE_NO_UNPAID else null,
                     )
                 }
             }

@@ -100,6 +100,13 @@ class WidgetConfigActivityTest {
         assertEquals("/api/v1/widget/credit-cards", server.takeRequest().path)
 
         list.performItemClick(null, 0, 0)
+        // Segundo passo: qual fatura mostrar (a atual é a primeira opção).
+        assertEquals(context.getString(R.string.widget_config_pick_invoice), activity.findViewById<TextView>(R.id.message).text.toString())
+        assertEquals(
+            listOf(context.getString(R.string.widget_invoice_current), context.getString(R.string.widget_invoice_last_unpaid)),
+            (0 until list.adapter.count).map { list.adapter.getItem(it) },
+        )
+        list.performItemClick(null, 0, 0)
         settle { activity.isFinishing }
 
         assertTrue(activity.isFinishing)
@@ -107,6 +114,30 @@ class WidgetConfigActivityTest {
         assertEquals(widgetId, shadowOf(activity).resultIntent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
         // Busca já a fatura do cartão escolhido, para o widget nascer preenchido.
         assertEquals("/api/v1/widget/credit-cards/${Fixtures.CARD_ID}/current-invoice", server.takeRequest().path)
+    }
+
+    @Test
+    fun `escolher a ultima fatura nao paga grava a escolha no widget`() {
+        rig.store.tokens = TestRig.valid()
+        server.enqueue(MockResponse().setBody(Fixtures.cardsJson()))
+        server.enqueue(MockResponse().setBody(Fixtures.invoiceJson("closed", shown = "last_unpaid")))
+
+        val activity = launch().get()
+        val list = activity.findViewById<ListView>(R.id.cards)
+        settle { list.visibility == View.VISIBLE }
+        server.takeRequest()
+
+        list.performItemClick(null, 0, 0)
+        list.performItemClick(null, 1, 0)
+        settle { activity.isFinishing }
+
+        assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
+        assertEquals("/api/v1/widget/credit-cards/${Fixtures.CARD_ID}/current-invoice?invoice=last-unpaid", server.takeRequest().path)
+        val glanceId = runBlocking {
+            val manager = androidx.glance.appwidget.GlanceAppWidgetManager(context)
+            manager.getGlanceIds(FaturaWidget::class.java).first { manager.getAppWidgetId(it) == widgetId }
+        }
+        assertEquals(InvoiceChoice.LAST_UNPAID, runBlocking { WidgetState.read(context, glanceId) }?.choice)
     }
 
     @Test

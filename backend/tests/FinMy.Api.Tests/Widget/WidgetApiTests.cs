@@ -230,6 +230,90 @@ public class WidgetApiTests(PostgresFixture postgres) : ApiTestBase(postgres)
         history.Sum(h => h.GetProperty("totalCents").GetInt64()).ShouldBe(30000 + 4590 + 8000);
     }
 
+    // ---- Escolha da fatura: atual (aberta) ou última não paga ----
+
+    [Fact]
+    public async Task Sem_escolha_mostra_a_atual_e_diz_que_e_a_atual()
+    {
+        var (app, _, _, verde, widget) = await NewLiaAsync();
+        await PurchaseAsync(app, verde.Id, "Cinema", "60,00", "2026-03-05"); // fatura de março, fechada e não paga
+
+        foreach (var path in new[] { $"{CardsPath}/{verde.Id}/current-invoice", $"{CardsPath}/{verde.Id}/current-invoice?invoice=current" })
+        {
+            var body = await OkAsync(widget, path);
+            body.GetProperty("invoice").GetProperty("dueMonth").GetString().ShouldBe("2026-04", path);
+            body.GetProperty("shown").GetString().ShouldBe("current", path);
+            body.GetProperty("lastUnpaidMissing").GetBoolean().ShouldBeFalse(path);
+        }
+    }
+
+    [Fact]
+    public async Task Ultima_nao_paga_mostra_a_fatura_fechada_em_aberto_com_os_valores_da_rota_da_fatura()
+    {
+        var (app, _, _, verde, widget) = await NewLiaAsync();
+        await PurchaseAsync(app, verde.Id, "Mercado", "300,00", "2026-03-20"); // fatura atual (abril)
+        await PurchaseAsync(app, verde.Id, "Cinema", "60,00", "2026-03-05"); // março: fechou dia 18, vence dia 25
+
+        var body = await OkAsync(widget, $"{CardsPath}/{verde.Id}/current-invoice?invoice=last-unpaid");
+
+        body.GetProperty("shown").GetString().ShouldBe("last_unpaid");
+        body.GetProperty("lastUnpaidMissing").GetBoolean().ShouldBeFalse();
+        var invoice = body.GetProperty("invoice");
+        invoice.GetProperty("dueMonth").GetString().ShouldBe("2026-03");
+        invoice.GetProperty("status").GetString().ShouldBe("closed");
+        invoice.GetProperty("totalCents").GetInt64().ShouldBe(6000);
+        invoice.GetProperty("remainingText").GetString().ShouldBe("R$ 60,00");
+        body.GetProperty("appPath").GetString().ShouldBe($"/cartoes/{verde.Id}/faturas/2026-03");
+        var screen = await app.GetFromJsonAsync<JsonElement>($"/api/v1/credit-cards/{verde.Id}/invoices/2026-03");
+        invoice.GetProperty("remainingCents").GetInt64().ShouldBe(screen.GetProperty("remainingCents").GetInt64());
+        // O gráfico continua indo até a fatura atual.
+        body.GetProperty("history").EnumerateArray().Last().GetProperty("dueMonth").GetString().ShouldBe("2026-04");
+    }
+
+    [Fact]
+    public async Task Ultima_nao_paga_e_a_mais_recente_e_paga_a_fatura_passa_para_a_anterior_atrasada()
+    {
+        var (app, _, _, verde, widget) = await NewLiaAsync();
+        await PurchaseAsync(app, verde.Id, "Livro", "80,00", "2026-02-05"); // fevereiro: venceu 25/02 sem pagar
+        await PurchaseAsync(app, verde.Id, "Cinema", "60,00", "2026-03-05"); // março: fechada, vence 25/03
+        var path = $"{CardsPath}/{verde.Id}/current-invoice?invoice=last-unpaid";
+
+        (await OkAsync(widget, path)).GetProperty("invoice").GetProperty("dueMonth").GetString().ShouldBe("2026-03");
+
+        var payment = await app.PostAsJsonAsync($"/api/v1/credit-cards/{verde.Id}/invoices/2026-03/payments", new { amount = "60,00", date = "2026-03-20" });
+        payment.StatusCode.ShouldBe(HttpStatusCode.Created, await payment.Content.ReadAsStringAsync());
+
+        var invoice = (await OkAsync(widget, path)).GetProperty("invoice");
+        invoice.GetProperty("dueMonth").GetString().ShouldBe("2026-02");
+        invoice.GetProperty("status").GetString().ShouldBe("overdue");
+        invoice.GetProperty("remainingCents").GetInt64().ShouldBe(8000);
+    }
+
+    [Fact]
+    public async Task Ultima_nao_paga_sem_fatura_fechada_em_aberto_mostra_a_atual_e_avisa()
+    {
+        var (app, _, _, verde, widget) = await NewLiaAsync();
+        await PurchaseAsync(app, verde.Id, "Mercado", "300,00", "2026-03-20");
+
+        var body = await OkAsync(widget, $"{CardsPath}/{verde.Id}/current-invoice?invoice=last-unpaid");
+
+        body.GetProperty("shown").GetString().ShouldBe("current");
+        body.GetProperty("lastUnpaidMissing").GetBoolean().ShouldBeTrue();
+        body.GetProperty("invoice").GetProperty("dueMonth").GetString().ShouldBe("2026-04");
+        body.GetProperty("invoice").GetProperty("status").GetString().ShouldBe("open");
+    }
+
+    [Fact]
+    public async Task Escolha_de_fatura_desconhecida_e_422()
+    {
+        var (_, _, _, verde, widget) = await NewLiaAsync();
+
+        var response = await GetAsync(widget, $"{CardsPath}/{verde.Id}/current-invoice?invoice=proxima");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await CodeOfAsync(response)).ShouldBe("widget.invoice.invalid");
+    }
+
     // ---- Resumo para os widgets (010) ----
 
     private static async Task<Guid> CreatedIdAsync(HttpClient app, string url, object body)

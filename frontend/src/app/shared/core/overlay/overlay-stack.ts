@@ -32,6 +32,11 @@ export function isTopmostOverlay(ref: object): boolean {
   return stack.length > 0 && stack[stack.length - 1] === ref;
 }
 
+/** Fin-My: o overlay do topo (o que o Esc e o Voltar do Android fecham), ou `undefined`. */
+export function topmostOverlay(): object | undefined {
+  return stack[stack.length - 1];
+}
+
 /** How many overlays are open. Exposed for tests. */
 export function openOverlayCount(): number {
   return stack.length;
