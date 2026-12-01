@@ -39,6 +39,32 @@
   gap: 12px;
 }
 
+// Alternância Extrato | Por tipo (issue #247).
+.layout {
+  display: flex;
+  align-self: flex-start;
+  padding: 3px;
+  background: var(--muted);
+  border-radius: 999px;
+
+  button {
+    min-height: 36px;
+    padding: 0 16px;
+    font: var(--fonte-rotulo);
+    color: var(--muted-foreground);
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  button[aria-checked='true'] {
+    color: var(--foreground);
+    background: var(--card);
+    box-shadow: var(--sombra-cartao);
+  }
+}
+
 // ---------- Destaque: saldo + entradas/saídas ----------
 .destaque {
   position: relative;

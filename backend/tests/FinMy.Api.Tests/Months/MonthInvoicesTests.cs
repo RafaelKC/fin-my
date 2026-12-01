@@ -160,6 +160,28 @@ public class MonthInvoicesTests(PostgresFixture postgres) : ApiTestBase(postgres
     }
 
     [Fact]
+    public async Task Extrato_traz_a_fatura_no_vencimento_com_o_recorte_da_carteira_e_fecha_no_saldo_final()
+    {
+        var space = await SpaceAsync();
+        await PayAsync(space, new { amount = "100", walletId = space.Azul.Id });
+        await PayAsync(space, new { amount = "50", walletId = space.Verde.Id });
+
+        foreach (var month in new[] { await MonthAsync(space), await MonthAsync(space, "2026-03", space.Azul.Id) })
+        {
+            var line = Invoices(month).EnumerateArray().Single();
+            var item = month.GetProperty("timeline").EnumerateArray().Single(i => i.GetProperty("kind").GetString() == "invoice");
+            item.GetProperty("refId").GetGuid().ShouldBe(space.Card.Id);
+            item.GetProperty("date").GetString().ShouldBe("2026-03-25");
+            item.GetProperty("plannedCents").GetInt64().ShouldBe(-line.GetProperty("plannedCents").GetInt64());
+            item.GetProperty("actualCents").GetInt64().ShouldBe(-line.GetProperty("actualCents").GetInt64());
+
+            var last = month.GetProperty("timeline").EnumerateArray().Last();
+            last.GetProperty("plannedBalanceCents").GetInt64().ShouldBe(Cents(month, "planned", "finalBalanceCents"));
+            last.GetProperty("actualBalanceCents").GetInt64().ShouldBe(Cents(month, "actual", "finalBalanceCents"));
+        }
+    }
+
+    [Fact]
     public async Task Filtro_por_carteira_sem_relacao_com_a_fatura_nao_traz_a_linha_nem_valor()
     {
         var space = await SpaceAsync();

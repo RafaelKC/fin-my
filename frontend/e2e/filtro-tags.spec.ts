@@ -1,5 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { HOJE, TAGS, carteiraAzul, criarEspacoReal, sessao } from './tags-api';
+import { mesPorTipo } from './navegacao';
+
+// Estes testes usam as listas por tipo da visão do mês (o padrão é o extrato, issue #247).
+test.beforeEach(async ({ page }) => mesPorTipo(page));
 
 // 004 T004 — filtros por tag na visão do mês, na fatura e na busca (US1.5; FR-004; research R6).
 // A API simulada responde conforme `tagIds`; a stack real confere o filtro e os totais no servidor.

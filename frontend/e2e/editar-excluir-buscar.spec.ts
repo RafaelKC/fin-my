@@ -1,6 +1,9 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { dispensarGuiaSeAberto } from './espaco-novo';
-import { comecarEmSaida } from './navegacao';
+import { comecarEmSaida, mesPorTipo } from './navegacao';
+
+// Estes testes usam as listas por tipo da visão do mês (o padrão é o extrato, issue #247).
+test.beforeEach(async ({ page }) => mesPorTipo(page));
 
 // US6.1–US6.5 contra a stack real: editar (RT-04), excluir com Desfazer (RT-09), duplicar (FR-024)
 // e buscar (FR-025). Rodam nos dois viewports. Precisam do compose no ar e de `E2E_BASE_URL`.

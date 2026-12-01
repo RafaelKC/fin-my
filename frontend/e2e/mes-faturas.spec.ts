@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mesPorTipo } from './navegacao';
+
+// Estes testes usam as listas por tipo da visão do mês (o padrão é o extrato, issue #247).
+test.beforeEach(async ({ page }) => mesPorTipo(page));
 
 // 003 T011 — linhas "Fatura <Cartão>" na visão do mês (US5.1, US5.6; FR-019, FR-021) e o escopo de
 // parcela no formulário rápido (US3.4, US3.5). A API simulada guarda o estado em memória; a stack

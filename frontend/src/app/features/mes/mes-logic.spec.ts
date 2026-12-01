@@ -41,6 +41,11 @@ describe('mes-logic', () => {
       situacao: null,
       tags: 't1,t2',
     });
+    expect(montarQuery([], 'planned', [], 'invoice')).toEqual({
+      carteiras: null,
+      situacao: 'planned',
+      tipo: 'invoice',
+    });
     expect(lerTags('t1, t2,t1,')).toEqual(['t1', 't2']);
     expect(lerTags(null)).toEqual([]);
   });
