@@ -36,6 +36,8 @@ import { PagamentoDialog, PagamentoDialogData } from './pagamento.dialog';
 import { Dialogo } from '@/shared/ui/dialogo';
 import { Avisos } from '@/shared/ui/avisos';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { ZardDropdownImports } from '@/shared/components/dropdown';
+import { NgTemplateOutlet } from '@angular/common';
 
 const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
   no_amount_due: 'Sem valor a pagar',
@@ -62,6 +64,8 @@ const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
     SeloViaClaude,
     SeloRecorrencia,
     Icone,
+    NgTemplateOutlet,
+    ...ZardDropdownImports,
   ],
   templateUrl: './fatura.page.html',
   styleUrl: './fatura.page.scss',
@@ -153,6 +157,20 @@ export class FaturaPage {
 
   protected ehParcela(c: CardPurchase): boolean {
     return c.installmentPlanId != null && (c.installmentTotal ?? 1) > 1;
+  }
+
+  /** Descrição sem o "n/t" da parcela, que vai na linha de detalhes. */
+  protected descricaoCurta(c: CardPurchase): string {
+    if (!this.ehParcela(c)) return c.displayDescription;
+    const sufixo = ` ${c.installmentNumber}/${c.installmentTotal}`;
+    return c.displayDescription.endsWith(sufixo)
+      ? c.displayDescription.slice(0, -sufixo.length)
+      : c.displayDescription;
+  }
+
+  /** Nome da Tag de acerto (a pessoa) da compra, quando houver. */
+  protected pessoa(c: CardPurchase): string | null {
+    return c.settlementTagId ? (this.nomesDeTags().get(c.settlementTagId)?.name ?? null) : null;
   }
 
   protected podeEditar(c: CardPurchase): boolean {
@@ -393,9 +411,14 @@ export class FaturaPage {
     });
   }
 
-  /** Só pede as tags quando a fatura tem subtotal de alguma Tag de acerto (arquivadas incluídas). */
+  /**
+   * Só pede as tags quando a fatura tem subtotal ou compra com Tag de acerto (arquivadas incluídas).
+   */
   private carregarNomesDasTags(f: Invoice): void {
-    const ids = (f.settlementSubtotals ?? []).flatMap((s) => (s.tagId === null ? [] : [s.tagId]));
+    const ids = [
+      ...(f.settlementSubtotals ?? []).map((s) => s.tagId),
+      ...f.purchases.map((c) => c.settlementTagId),
+    ].filter((id): id is string => !!id);
     if (ids.every((id) => this.nomesDeTags().has(id))) return;
     this.tags.list('all').subscribe({
       next: (lista) => this.nomesDeTags.set(new Map(lista.map((t) => [t.id, t]))),

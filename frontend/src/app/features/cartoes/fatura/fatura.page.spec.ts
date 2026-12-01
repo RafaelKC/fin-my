@@ -11,6 +11,7 @@ import { FaturaPage } from './fatura.page';
 import { compra, faturaDetalhada, pagamento } from './testing';
 import { Dialogo } from '@/shared/ui/dialogo';
 import { Avisos } from '@/shared/ui/avisos';
+import { provideZard } from '@/shared/core/provider/providezard';
 
 const BASE = '/api/v1/credit-cards/c-azul/invoices/2026-03';
 
@@ -41,6 +42,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
           useValue: { paramMap: of(convertToParamMap({ id: 'c-azul', mes })) },
         },
         { provide: LancamentoLauncher, useValue: launcher },
+        provideZard(),
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -64,6 +66,14 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
   const texto = (id: string) => el.querySelector(`[data-testid="${id}"]`)?.textContent?.trim();
   const clicar = async (id: string, indice = 0) => {
     el.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)[indice].click();
+    await atualizar();
+  };
+  /** Abre o menu ⋮ da compra e escolhe a ação (o menu vai para o overlay, fora de `el`). */
+  const noMenu = async (id: string, indice = 0) => {
+    el.querySelectorAll<HTMLElement>('[data-testid="compra-menu"]')[indice].click();
+    await atualizar();
+    document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!.click();
+    await new Promise((r) => setTimeout(r));
     await atualizar();
   };
   const respondeDialogo = (valor: unknown) =>
@@ -145,6 +155,41 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
     expect(linhas[0].querySelector('[data-testid="selo-alterada"]')).toBeNull();
     expect(linhas[1].querySelector('[data-testid="selo-alterada"]')).not.toBeNull();
     expect(linhas[2].querySelector('[data-testid="selo-recorrencia"]')).toBeNull();
+  });
+
+  it('linha da compra: ícone, descrição e detalhes, valor, menu ⋮ e a caixinha por último', async () => {
+    const f = faturaDetalhada();
+    await abrir({
+      ...f,
+      purchases: [
+        compra({
+          id: 'p1',
+          description: 'Casa China',
+          displayDescription: 'Casa China 3/10',
+          date: '2026-03-05',
+          installmentPlanId: 'plano',
+          installmentNumber: 3,
+          installmentTotal: 10,
+          settlementTagId: 't-bruna',
+        }),
+      ],
+    });
+    http.match('/api/v1/tags?archived=all').forEach((r) => r.flush([bruna, ifood]));
+    await atualizar();
+    const linha = el.querySelector('[data-testid="compra"]')!;
+    const filhos = [...linha.children].map((c) => c.getAttribute('data-testid') ?? c.className);
+    expect(filhos[0]).toBe('editar-compra');
+    expect(filhos).toContain('compra-menu');
+    expect(filhos.at(-1)).toContain('caixinha');
+    const botao = linha.querySelector('[data-testid="editar-compra"]')!;
+    expect(botao.firstElementChild!.tagName).toBe('APP-CATEGORIA-BADGE');
+    expect(botao.lastElementChild!.getAttribute('data-testid')).toBe('valor');
+    expect(linha.querySelector('[data-testid="descricao"]')!.textContent!.trim()).toBe(
+      'Casa China',
+    );
+    expect(linha.querySelector('.meta')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      '05/03 · 3/10 · Bruna',
+    );
   });
 
   it('sem subtotais o bloco "Por pessoa" não aparece', async () => {
@@ -248,7 +293,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
         ],
       }),
     );
-    await clicar('mover-seguinte', 0);
+    await noMenu('mover-seguinte', 0);
     const req = http.expectOne('/api/v1/card-purchases/a/move');
     expect(req.request.body).toEqual({ direction: 'next', scope: 'this' });
     req.flush([]);
@@ -271,7 +316,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
       }),
     );
     respondeDialogo('this_and_following');
-    await clicar('mover-seguinte');
+    await noMenu('mover-seguinte');
     const req = http.expectOne('/api/v1/card-purchases/b/move');
     expect(req.request.body).toEqual({ direction: 'next', scope: 'this_and_following' });
     req.flush([]);
@@ -292,13 +337,13 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
       }),
     );
     respondeDialogo(null);
-    await clicar('excluir-compra');
+    await noMenu('excluir-compra');
     expect(dialog).toHaveBeenCalled();
   });
 
   it('exclui compra à vista com Desfazer (RT-09)', async () => {
     await abrir(faturaDetalhada({ purchases: [compra()] }));
-    await clicar('excluir-compra');
+    await noMenu('excluir-compra');
     const req = http.expectOne('/api/v1/card-purchases/p1?scope=this');
     req.flush({ deletionBatchId: 'lote-1' });
     http.expectOne(BASE).flush(faturaDetalhada());
@@ -324,7 +369,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
       }),
     );
     respondeDialogo('all');
-    await clicar('excluir-compra');
+    await noMenu('excluir-compra');
     http.expectOne('/api/v1/card-purchases/b?scope=all').flush({ deletionBatchId: 'lote-2' });
     http.expectOne(BASE).flush(faturaDetalhada());
   });
@@ -441,7 +486,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
 
   it('erro da API na ação aparece no aviso da tela', async () => {
     await abrir(faturaDetalhada({ purchases: [compra()] }));
-    await clicar('mover-anterior');
+    await noMenu('mover-anterior');
     http
       .expectOne('/api/v1/card-purchases/p1/move')
       .flush({ code: 'x', detail: 'Não foi possível mover.' }, { status: 422, statusText: 'x' });

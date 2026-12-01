@@ -39,6 +39,15 @@ import { Icone } from '@/shared/ui/icone';
       background: var(--accent);
       color: var(--accent-foreground);
     }
+    /* Listas enxutas no celular (class="compacta"): fica só o ícone; o rótulo some. */
+    @media (max-width: 639.98px) {
+      :host(.compacta) .selo-recorrencia {
+        margin-left: 0;
+      }
+      :host(.compacta) .alterada {
+        display: none;
+      }
+    }
   `,
 })
 export class SeloRecorrencia {
