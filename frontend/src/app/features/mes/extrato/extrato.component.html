@@ -65,23 +65,74 @@
           >
             @switch (l.tipo) {
               @case ('transfer') {
-                <span class="marca transferencia" aria-hidden="true">
-                  <app-icone nome="swap" tamanho="1rem" />
-                </span>
                 <div class="linha estatica">
-                  <span class="descricao">
-                    {{ l.transfer.description }}
-                    <app-selo-via-claude [via]="l.transfer.createdVia" />
+                  <span class="marca transferencia" aria-hidden="true">
+                    <app-icone nome="swap" tamanho="1rem" />
+                  </span>
+                  <span class="texto">
+                    <span class="descricao">
+                      <span class="descricao-texto">{{ l.transfer.description }}</span>
+                      <app-selo-via-claude [via]="l.transfer.createdVia" />
+                    </span>
+                    <span class="meta">
+                      <span class="meta-texto"
+                        >{{ rotuloTransferencia(l.transfer) }} ·
+                        {{ nomeCarteira(l.transfer.fromWalletId) }} →
+                        {{ nomeCarteira(l.transfer.toWalletId) }}</span
+                      >
+                    </span>
                   </span>
                   <span class="valor-item" data-testid="extrato-valor">{{ valor(l) | brl }}</span>
-                  <span class="meta">
-                    {{ rotuloTransferencia(l.transfer) }} ·
-                    {{ nomeCarteira(l.transfer.fromWalletId) }} →
-                    {{ nomeCarteira(l.transfer.toWalletId) }}
-                  </span>
                 </div>
+                <span class="caixinha vazia" aria-hidden="true"></span>
               }
               @case ('invoice') {
+                <button
+                  type="button"
+                  class="linha"
+                  data-testid="extrato-fatura-expandir"
+                  [attr.aria-expanded]="aberta(l.fatura)"
+                  (click)="alternarCompras(l.fatura)"
+                >
+                  <span
+                    class="marca cartao"
+                    [style.--cor-cartao]="corCartao(l.fatura.creditCardId)"
+                    aria-hidden="true"
+                  >
+                    <app-icone nome="credit_card" tamanho="1rem" />
+                  </span>
+                  <span class="texto">
+                    <span class="descricao">
+                      <span class="descricao-texto">Fatura {{ l.fatura.creditCardName }}</span>
+                      <app-icone
+                        class="seta-fatura"
+                        [nome]="aberta(l.fatura) ? 'expand_less' : 'expand_more'"
+                        tamanho="1rem"
+                      />
+                    </span>
+                    <span class="meta">
+                      <span class="estado" [attr.data-situacao]="l.fatura.status">{{
+                        rotuloFatura(l.fatura)
+                      }}</span>
+                      <span class="meta-texto">
+                        @if (carteiraDaFatura(l.fatura); as carteira) {
+                          {{ carteira }} ·
+                        }
+                        <span class="so-largo"
+                          >Total {{ l.fatura.totalCents | brl }} · Pago
+                          {{ l.fatura.paidCents | brl }} ·</span
+                        >
+                        Restante {{ l.fatura.remainingCents | brl }}
+                        @if (l.fatura.estimateCents) {
+                          · {{ textoEstimativa(l.fatura) }}
+                        }
+                      </span>
+                    </span>
+                  </span>
+                  <span class="valor-item saida" data-testid="extrato-valor">{{
+                    valor(l) | brl
+                  }}</span>
+                </button>
                 <label class="caixinha">
                   <input
                     type="checkbox"
@@ -92,64 +143,32 @@
                     (change)="alternarFatura.emit(l.fatura)"
                   />
                 </label>
-                <button
-                  type="button"
-                  class="linha"
-                  data-testid="extrato-fatura-expandir"
-                  [attr.aria-expanded]="aberta(l.fatura)"
-                  (click)="alternarCompras(l.fatura)"
-                >
-                  <span class="descricao">
-                    <span
-                      class="marca cartao"
-                      [style.--cor-cartao]="corCartao(l.fatura.creditCardId)"
-                      aria-hidden="true"
-                    >
-                      <app-icone nome="credit_card" tamanho="1rem" />
-                    </span>
-                    Fatura {{ l.fatura.creditCardName }}
-                    <app-icone
-                      class="seta"
-                      [nome]="aberta(l.fatura) ? 'expand_less' : 'expand_more'"
-                      tamanho="1rem"
-                    />
-                  </span>
-                  <span class="valor-item saida" data-testid="extrato-valor">{{
-                    valor(l) | brl
-                  }}</span>
-                  <span class="meta">
-                    <span class="estado" [attr.data-situacao]="l.fatura.status">{{
-                      rotuloFatura(l.fatura)
-                    }}</span>
-                    @if (carteiraDaFatura(l.fatura); as carteira) {
-                      · {{ carteira }}
-                    }
-                    · Total {{ l.fatura.totalCents | brl }} · Pago {{ l.fatura.paidCents | brl }} ·
-                    Restante {{ l.fatura.remainingCents | brl }}
-                    @if (l.fatura.estimateCents) {
-                      · {{ textoEstimativa(l.fatura) }}
-                    }
-                  </span>
-                </button>
               }
               @case ('purchase') {
-                <span
-                  class="marca cartao"
-                  [style.--cor-cartao]="corCartao(l.compra.creditCardId)"
-                  aria-hidden="true"
-                >
-                  <app-icone nome="credit_card" tamanho="1rem" />
-                </span>
                 <button
                   type="button"
                   class="linha"
                   data-testid="extrato-compra"
                   (click)="editarCompra.emit(l.compra)"
                 >
-                  <span class="descricao">
-                    <app-categoria-badge [categoryId]="l.compra.categoryId" />
-                    {{ l.compra.displayDescription }}
-                    <app-selo-via-claude [via]="l.compra.createdVia" />
+                  <app-categoria-badge class="marca" [categoryId]="l.compra.categoryId" />
+                  <span class="texto">
+                    <span class="descricao">
+                      <span class="descricao-texto">{{ l.compra.displayDescription }}</span>
+                      <app-selo-via-claude [via]="l.compra.createdVia" />
+                    </span>
+                    <span class="meta">
+                      <span
+                        class="cor"
+                        [style.background]="corCartao(l.compra.creditCardId)"
+                      ></span>
+                      <span class="meta-texto"
+                        >{{ nomeCartao(l.compra.creditCardId) }}
+                        @if (l.compra.nature === 'credit') {
+                          · crédito
+                        }
+                      </span>
+                    </span>
                   </span>
                   <span
                     class="valor-item"
@@ -158,16 +177,55 @@
                     [class.saida]="l.compra.nature !== 'credit'"
                     >{{ valor(l) | brl }}</span
                   >
-                  <span class="meta">
-                    {{ nomeCartao(l.compra.creditCardId) }}
-                    @if (l.compra.nature === 'credit') {
-                      · crédito
-                    }
-                  </span>
                 </button>
+                <span class="caixinha vazia" aria-hidden="true"></span>
               }
               @default {
                 @if (l.tipo === 'income' || l.tipo === 'expense') {
+                  <button
+                    type="button"
+                    class="linha"
+                    data-testid="extrato-lancamento"
+                    (click)="editar.emit(l.entry)"
+                  >
+                    <app-categoria-badge
+                      class="marca"
+                      [categoryId]="l.entry.categoryId"
+                      [tipo]="l.entry.kind"
+                    />
+                    <span class="texto">
+                      <span class="descricao">
+                        <span class="descricao-texto">{{ l.entry.description }}</span>
+                        <app-selo-recorrencia
+                          [recorrenciaId]="l.entry.recurrenceId"
+                          [alterada]="l.entry.recurrenceModified"
+                        />
+                        <app-selo-via-claude [via]="l.entry.createdVia" />
+                        @if (atrasada(l.entry)) {
+                          <span class="selo" data-testid="extrato-atrasada">Atrasada</span>
+                        }
+                      </span>
+                      <span class="meta">
+                        <span class="cor" [style.background]="corCarteira(l.entry.walletId)"></span>
+                        <span class="meta-texto"
+                          >{{ nomeCarteira(l.entry.walletId) }}
+                          @if (l.entry.date !== dia.data) {
+                            · {{ data(l.entry.date) }}
+                          }
+                        </span>
+                        <span class="estado" [class.previsto]="l.entry.status !== 'settled'">{{
+                          rotuloSituacao(l.entry)
+                        }}</span>
+                      </span>
+                    </span>
+                    <span
+                      class="valor-item"
+                      data-testid="extrato-valor"
+                      [class.entrada]="l.tipo === 'income'"
+                      [class.saida]="l.tipo === 'expense'"
+                      >{{ valor(l) | brl }}</span
+                    >
+                  </button>
                   <label class="caixinha">
                     <input
                       type="checkbox"
@@ -178,45 +236,6 @@
                       (change)="alternarSituacao.emit(l.entry)"
                     />
                   </label>
-                  <button
-                    type="button"
-                    class="linha"
-                    data-testid="extrato-lancamento"
-                    (click)="editar.emit(l.entry)"
-                  >
-                    <span class="descricao">
-                      <app-categoria-badge
-                        [categoryId]="l.entry.categoryId"
-                        [tipo]="l.entry.kind"
-                      />
-                      {{ l.entry.description }}
-                      <app-selo-via-claude [via]="l.entry.createdVia" />
-                      <app-selo-recorrencia
-                        [recorrenciaId]="l.entry.recurrenceId"
-                        [alterada]="l.entry.recurrenceModified"
-                      />
-                      @if (atrasada(l.entry)) {
-                        <span class="selo" data-testid="extrato-atrasada">Atrasada</span>
-                      }
-                    </span>
-                    <span
-                      class="valor-item"
-                      data-testid="extrato-valor"
-                      [class.entrada]="l.tipo === 'income'"
-                      [class.saida]="l.tipo === 'expense'"
-                      >{{ valor(l) | brl }}</span
-                    >
-                    <span class="meta">
-                      <span class="cor" [style.background]="corCarteira(l.entry.walletId)"></span>
-                      {{ nomeCarteira(l.entry.walletId) }} ·
-                      <span class="estado" [class.previsto]="l.entry.status !== 'settled'">{{
-                        rotuloSituacao(l.entry)
-                      }}</span>
-                      @if (l.entry.date !== dia.data) {
-                        · {{ data(l.entry.date) }}
-                      }
-                    </span>
-                  </button>
                 }
               }
             }
