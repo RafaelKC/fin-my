@@ -313,6 +313,9 @@ erDiagram
 | email_normalized | varchar(254) | não | **UNIQUE**; minúsculas + trim (001 FR-003) |
 | password_hash | text | não | `PasswordHasher` |
 | security_stamp | uuid | não | trocado ao mudar senha |
+| language | varchar(5) | não | `pt-BR` (padrão) ou `en`; CHECK |
+| date_format | varchar(10) | não | `dd/MM/yyyy` (padrão), `MM/dd/yyyy` ou `yyyy-MM-dd`; CHECK |
+| decimal_separator | varchar(5) | não | `comma` (padrão, `1.234,56`) ou `dot` (`1,234.56`); CHECK |
 | created_at / updated_at | timestamptz | não | |
 
 ### `tenants` — Espaço, 001 / 006

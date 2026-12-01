@@ -148,7 +148,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
     patch:
       tags: [me]
-      summary: Alterar nome do usuário (US5, FR-013)
+      summary: Alterar nome e/ou preferências de exibição do usuário (US5, FR-013)
+      description: Campo ausente mantém o valor atual; sem nenhuma preferência, `name` é obrigatório.
       security: [{ bearer: [] }]
       requestBody:
         required: true
@@ -156,9 +157,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [name]
               properties:
                 name: { type: string, minLength: 1, maxLength: 60 }
+                language: { type: string, enum: [pt-BR, en] }
+                dateFormat: { type: string, enum: [dd/MM/yyyy, MM/dd/yyyy, yyyy-MM-dd] }
+                decimalSeparator: { type: string, enum: [comma, dot] }
       responses:
         '200':
           content:
@@ -287,11 +290,20 @@ components:
         tenant: { $ref: '#/components/schemas/TenantDto' }
     UserDto:
       type: object
-      required: [id, name, email]
+      required: [id, name, email, preferences]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         email: { type: string }
+        preferences: { $ref: '#/components/schemas/PreferencesDto' }
+    PreferencesDto:
+      type: object
+      description: Preferências de exibição da pessoa (valem em todos os aparelhos). A moeda é sempre BRL.
+      required: [language, dateFormat, decimalSeparator]
+      properties:
+        language: { type: string, enum: [pt-BR, en], default: pt-BR }
+        dateFormat: { type: string, enum: [dd/MM/yyyy, MM/dd/yyyy, yyyy-MM-dd], default: dd/MM/yyyy }
+        decimalSeparator: { type: string, enum: [comma, dot], default: comma, description: '`comma` = 1.234,56; `dot` = 1,234.56' }
     TenantDto:
       type: object
       required: [id, name, role]

@@ -6,8 +6,15 @@ namespace FinMy.Application.Auth;
 /// <param name="DeviceLabel">Rótulo do aparelho (ex.: User-Agent) guardado na sessão; opcional.</param>
 public sealed record SignUpCommand(string? Name, string? Email, string? Password, string? DeviceLabel = null);
 
-/// <summary>Usuário criado, como o cliente o vê.</summary>
-public sealed record UserSummary(Guid Id, string Name, string Email);
+/// <summary>Usuário, como o cliente o vê (com as preferências de exibição).</summary>
+public sealed record UserSummary(Guid Id, string Name, string Email, UserPreferences Preferences)
+{
+    public static UserSummary From(User user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return new(user.Id, user.Name, user.Email, user.Preferences);
+    }
+}
 
 /// <summary>Espaço criado e o papel da pessoa nele.</summary>
 public sealed record TenantSummary(Guid Id, string Name, TenantMemberRole Role);

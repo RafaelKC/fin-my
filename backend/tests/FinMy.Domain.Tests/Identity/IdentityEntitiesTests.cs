@@ -15,6 +15,40 @@ public class IdentityEntitiesTests
     }
 
     [Fact]
+    public void Usuario_novo_tem_as_preferencias_padrao_pt_br_dd_mm_aaaa_e_virgula()
+    {
+        var user = new User("Maria", "maria@exemplo.com", "hash", Now);
+
+        user.Preferences.ShouldBe(new UserPreferences("pt-BR", "dd/MM/yyyy", "comma"));
+        user.Preferences.ShouldBe(UserPreferences.Default);
+    }
+
+    [Fact]
+    public void Trocar_as_preferencias_grava_os_valores_e_atualiza_a_data()
+    {
+        var user = new User("Maria", "maria@exemplo.com", "hash", Now);
+
+        user.ChangePreferences(new UserPreferences("en", "yyyy-MM-dd", "dot"), Now.AddDays(1));
+
+        user.Language.ShouldBe("en");
+        user.DateFormat.ShouldBe("yyyy-MM-dd");
+        user.DecimalSeparator.ShouldBe("dot");
+        user.UpdatedAt.ShouldBe(Now.AddDays(1));
+    }
+
+    [Theory]
+    [InlineData("es", "dd/MM/yyyy", "comma")]
+    [InlineData("pt-BR", "dd-MM-yyyy", "comma")]
+    [InlineData("pt-BR", "dd/MM/yyyy", "space")]
+    public void Preferencias_fora_da_lista_sao_recusadas(string language, string dateFormat, string separator)
+    {
+        var user = new User("Maria", "maria@exemplo.com", "hash", Now);
+
+        Should.Throw<ArgumentException>(() => user.ChangePreferences(new UserPreferences(language, dateFormat, separator), Now));
+        user.Preferences.ShouldBe(UserPreferences.Default);
+    }
+
+    [Fact]
     public void Trocar_a_senha_guarda_o_novo_hash_renova_o_stamp_e_atualiza_a_data()
     {
         var user = new User("Maria", "maria@exemplo.com", "hash-antigo", Now);

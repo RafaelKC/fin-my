@@ -83,6 +83,63 @@ public class ProfileEndpointsTests(PostgresFixture postgres) : ApiTestBase(postg
     }
 
     [Fact]
+    public async Task Preferencias_comecam_no_padrao_e_alterar_so_o_idioma_mantem_o_nome_e_o_resto()
+    {
+        var (client, account) = await SignedInAsync();
+        account.Session.User.Preferences.ShouldBe(new PreferencesDto("pt-BR", "dd/MM/yyyy", "comma"));
+
+        var response = await client.PatchAsJsonAsync(Me, new { language = "en" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var user = (await ReadAsync(response)).GetProperty("user");
+        user.GetProperty("name").GetString().ShouldBe("Maria Teste");
+        var prefs = user.GetProperty("preferences");
+        prefs.GetProperty("language").GetString().ShouldBe("en");
+        prefs.GetProperty("dateFormat").GetString().ShouldBe("dd/MM/yyyy");
+        prefs.GetProperty("decimalSeparator").GetString().ShouldBe("comma");
+    }
+
+    [Fact]
+    public async Task Preferencias_gravadas_voltam_no_get_me_e_no_login_de_outro_aparelho()
+    {
+        var (client, account) = await SignedInAsync();
+
+        var response = await client.PatchAsJsonAsync(Me, new { language = "en", dateFormat = "MM/dd/yyyy", decimalSeparator = "dot" });
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var me = await ReadAsync(await client.GetAsync(Me));
+        var prefs = me.GetProperty("user").GetProperty("preferences");
+        prefs.GetProperty("language").GetString().ShouldBe("en");
+        prefs.GetProperty("dateFormat").GetString().ShouldBe("MM/dd/yyyy");
+        prefs.GetProperty("decimalSeparator").GetString().ShouldBe("dot");
+
+        using var otherDevice = Factory.CreateClient();
+        var login = await otherDevice.PostAsJsonAsync("/api/v1/auth/login", new { email = account.Email, password = account.Password });
+        login.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var session = await login.Content.ReadFromJsonAsync<SessionResponse>(Json);
+        session!.User.Preferences.ShouldBe(new PreferencesDto("en", "MM/dd/yyyy", "dot"));
+
+        var stored = await InDbAsync(db => db.Set<User>().SingleAsync(u => u.Id == account.Session.User.Id));
+        stored.Preferences.ShouldBe(new UserPreferences("en", "MM/dd/yyyy", "dot"));
+    }
+
+    [Theory]
+    [InlineData("language", "es")]
+    [InlineData("dateFormat", "dd-MM-yyyy")]
+    [InlineData("decimalSeparator", "space")]
+    public async Task Preferencia_invalida_e_422_no_campo(string field, string value)
+    {
+        var (client, _) = await SignedInAsync();
+
+        var response = await client.PatchAsJsonAsync(Me, new Dictionary<string, string> { [field] = value });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        var problem = await ReadAsync(response);
+        problem.GetProperty("code").GetString().ShouldBe("validation_failed");
+        problem.GetProperty("errors").TryGetProperty(field, out _).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Alterar_o_nome_com_mais_de_60_caracteres_e_422()
     {
         var (client, _) = await SignedInAsync();

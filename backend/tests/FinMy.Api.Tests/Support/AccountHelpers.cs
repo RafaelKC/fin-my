@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 
 namespace FinMy.Api.Tests.Support;
 
-public sealed record UserDto(Guid Id, string Name, string Email);
+public sealed record UserDto(Guid Id, string Name, string Email, PreferencesDto? Preferences = null);
+
+public sealed record PreferencesDto(string Language, string DateFormat, string DecimalSeparator);
 
 public sealed record TenantDto(Guid Id, string Name, string Role);
 

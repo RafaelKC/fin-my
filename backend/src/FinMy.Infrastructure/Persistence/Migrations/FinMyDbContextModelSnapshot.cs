@@ -1316,6 +1316,22 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("DateFormat")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("dd/MM/yyyy")
+                        .HasColumnName("date_format");
+
+                    b.Property<string>("DecimalSeparator")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasDefaultValue("comma")
+                        .HasColumnName("decimal_separator");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(254)
@@ -1327,6 +1343,14 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email_normalized");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasDefaultValue("pt-BR")
+                        .HasColumnName("language");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1354,7 +1378,14 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_users_email_normalized");
 
-                    b.ToTable("users", (string)null);
+                    b.ToTable("users", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_users_date_format", "date_format IN ('dd/MM/yyyy', 'MM/dd/yyyy', 'yyyy-MM-dd')");
+
+                            t.HasCheckConstraint("ck_users_decimal_separator", "decimal_separator IN ('comma', 'dot')");
+
+                            t.HasCheckConstraint("ck_users_language", "language IN ('pt-BR', 'en')");
+                        });
                 });
 
             modelBuilder.Entity("FinMy.Domain.Recurrences.Recurrence", b =>
