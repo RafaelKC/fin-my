@@ -27,9 +27,11 @@ public static class McpSetup
             .WithTools<InvoiceTools>()
             .WithTools<CreationTools>()
             .WithTools<ConfirmationTools>()
-            .WithTools<SetupTools>();
+            .WithTools<SetupTools>()
+            .WithTools<ApiTools>();
 
         services.AddScoped<McpIdempotency>();
+        services.AddHttpContextAccessor();
 
         return services;
     }
