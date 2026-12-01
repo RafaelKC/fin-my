@@ -157,7 +157,7 @@ test.describe('primeiros passos (US3) — API simulada', () => {
     await expect(page.getByTestId('etapa-explicacao')).toContainText(
       'informe o saldo que está na conta hoje',
     );
-    await expect(page.getByLabel('Data do saldo inicial')).toHaveValue('2026-03-10');
+    await expect(page.getByLabel('Data do saldo inicial')).toHaveValue('10/03/2026');
 
     await page.getByLabel('Nome', { exact: true }).fill('Azul');
     await page.getByLabel('Saldo inicial', { exact: true }).fill('1800,00');

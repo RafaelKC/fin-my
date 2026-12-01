@@ -1,3 +1,4 @@
+import { formatarData } from '../../shared/campo-data/formato-data';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -108,7 +109,9 @@ describe('LancamentoSheet', () => {
   it('abre com Saída, hoje, carteira principal e situação pela data (FR-009, FR-010, FR-012)', async () => {
     await abrir();
     expect(selecionada('Saída')).toBe(true);
-    expect(el.querySelector<HTMLInputElement>('#lancamento-data')!.value).toBe(today());
+    expect(el.querySelector<HTMLInputElement>('#lancamento-data')!.value).toBe(
+      formatarData(today(), 'dd/MM/yyyy'),
+    );
     expect(carteiraEscolhida()).toBe('w-azul');
     expect(selecionada('Paga')).toBe(true);
   });
@@ -312,6 +315,64 @@ describe('LancamentoSheet', () => {
     expect(fechar).not.toHaveBeenCalled();
   });
 
+  it('bloqueia o formulário inteiro enquanto salva e evita envio duplo', async () => {
+    await abrir();
+    await preencher();
+    await digitar('#lancamento-data', '05/03/2026');
+    await clicar('[data-testid="salvar"]');
+
+    const desabilitado = (seletor: string) =>
+      el.querySelector<HTMLElement>(seletor)!.matches(':disabled');
+    expect(el.querySelector<HTMLFieldSetElement>('[data-testid="bloqueio"]')!.disabled).toBe(true);
+    for (const seletor of [
+      '#amount-field',
+      '#lancamento-descricao',
+      '#lancamento-data',
+      '#lancamento-carteira',
+      'button[aria-label="Abrir calendário"]',
+      '[data-testid="salvar"]',
+      '[data-testid="salvar-outro"]',
+      'button[aria-label="Fechar"]',
+    ]) {
+      expect(desabilitado(seletor), seletor).toBe(true);
+    }
+    expect(radio('Entrada').matches(':disabled')).toBe(true);
+    expect(el.querySelector('[data-testid="salvar"]')!.textContent).toContain('Salvando…');
+    expect(el.querySelector('[data-testid="salvando"]')!.textContent).toContain('Salvando…');
+    expect(el.querySelector('.folha')!.getAttribute('aria-busy')).toBe('true');
+
+    // Toque duplo e "Salvar e lançar outro" não mandam um segundo pedido.
+    await clicar('[data-testid="salvar"]');
+    await clicar('[data-testid="salvar-outro"]');
+    const req = criacao();
+    expect(req.request.body.date).toBe('2026-03-05');
+    req.flush(
+      { code: 'validation_failed', detail: 'A descrição é inválida.' },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await atualizar();
+
+    // Erro: libera o formulário mantendo o que foi digitado.
+    expect(desabilitado('#lancamento-descricao')).toBe(false);
+    expect(desabilitado('[data-testid="salvar"]')).toBe(false);
+    expect(el.querySelector('[data-testid="salvar"]')!.textContent!.trim()).toBe('Salvar');
+    expect(el.querySelector<HTMLInputElement>('#lancamento-descricao')!.value).toBe('Tim');
+    expect(el.querySelector<HTMLInputElement>('#amount-field')!.value).toBe('44,99');
+    expect(el.querySelector<HTMLInputElement>('#lancamento-data')!.value).toBe('05/03/2026');
+    expect(fechar).not.toHaveBeenCalled();
+  });
+
+  it('o X não fecha durante o salvamento', async () => {
+    await abrir();
+    await preencher();
+    await clicar('[data-testid="salvar"]');
+    await clicar('button[aria-label="Fechar"]');
+    expect(fechar).not.toHaveBeenCalled();
+    criacao().flush(entrada());
+    await atualizar();
+    expect(fechar).toHaveBeenCalledTimes(1);
+  });
+
   it('"Salvar e lançar outro" limpa, mantém tipo, data e carteira, e troca a chave (FR-013)', async () => {
     await abrir();
     radio('Entrada').click();
@@ -319,7 +380,7 @@ describe('LancamentoSheet', () => {
     const select = el.querySelector<HTMLSelectElement>('#lancamento-carteira')!;
     select.value = 'w-verde';
     select.dispatchEvent(new Event('change'));
-    await digitar('#lancamento-data', '2020-02-02');
+    await digitar('#lancamento-data', '02/02/2020');
     await preencher('1500', 'Salário');
     await clicar('[data-testid="salvar-outro"]');
     const primeira = criacao();
@@ -331,7 +392,7 @@ describe('LancamentoSheet', () => {
     expect(el.querySelector<HTMLInputElement>('#lancamento-descricao')!.value).toBe('');
     expect(selecionada('Entrada')).toBe(true);
     expect(carteiraEscolhida()).toBe('w-verde');
-    expect(el.querySelector<HTMLInputElement>('#lancamento-data')!.value).toBe('2020-02-02');
+    expect(el.querySelector<HTMLInputElement>('#lancamento-data')!.value).toBe('02/02/2020');
 
     await preencher('20', 'Duda');
     await clicar('[data-testid="salvar"]');
@@ -412,7 +473,9 @@ describe('LancamentoSheet', () => {
       }),
     );
     await abrir();
-    expect(el.querySelector<HTMLInputElement>('#lancamento-data')!.value).toBe(today());
+    expect(el.querySelector<HTMLInputElement>('#lancamento-data')!.value).toBe(
+      formatarData(today(), 'dd/MM/yyyy'),
+    );
     expect(el.querySelector<HTMLInputElement>('#lancamento-descricao')!.value).toBe('Velho');
   });
 });

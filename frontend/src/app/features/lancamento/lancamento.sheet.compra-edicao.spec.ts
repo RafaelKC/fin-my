@@ -73,7 +73,7 @@ describe('LancamentoSheet — editar compra no cartão (003 T009, FR-015)', () =
     expect(el.querySelector('[role="radiogroup"]:not([aria-label="Categoria"])')).toBeNull();
     expect(el.querySelector<HTMLInputElement>('#amount-field')!.value).toBe('12,95');
     expect(el.querySelector<HTMLInputElement>('#lancamento-descricao')!.value).toBe('Uber');
-    expect(el.querySelector<HTMLInputElement>('#lancamento-data')!.value).toBe('2026-03-10');
+    expect(el.querySelector<HTMLInputElement>('#lancamento-data')!.value).toBe('10/03/2026');
     expect(el.querySelector<HTMLSelectElement>('#lancamento-cartao')!.value).toBe('c-azul');
     expect(el.querySelector('#lancamento-parcelas')).toBeNull();
     expect(el.querySelector('[data-testid="duplicar"]')).toBeNull();

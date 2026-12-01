@@ -1,3 +1,4 @@
+import { formatarData } from '../../shared/campo-data/formato-data';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
@@ -76,7 +77,9 @@ describe('PrimeirosPassosPage', () => {
     expect(texto('etapa-titulo')).toBe('Carteiras');
     expect(texto('etapa-explicacao')).toContain('informe o saldo que está na conta hoje');
     // formulário de carteira reaproveitado, com a data de hoje sugerida
-    expect(el.querySelector<HTMLInputElement>('#data-saldo')!.value).toBe(today());
+    expect(el.querySelector<HTMLInputElement>('#data-saldo')!.value).toBe(
+      formatarData(today(), 'dd/MM/yyyy'),
+    );
     expect(el.querySelector('h1')?.textContent).toBe('Primeiros passos');
   });
 

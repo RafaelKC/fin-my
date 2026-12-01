@@ -165,7 +165,7 @@ test.describe('transferências (US5) — API simulada', () => {
 
     await abrirTransferencia(page);
     await page.getByLabel('Valor', { exact: true }).fill('20');
-    await page.getByLabel('Data').fill('2026-06-29');
+    await page.getByLabel('Data').fill('29/06/2026');
     await page.getByTestId('salvar').click();
 
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -200,7 +200,7 @@ test.describe('transferências (US5) — API simulada', () => {
     await page.goto('/mes/2026-06');
     await abrirTransferencia(page);
     await page.getByLabel('Valor', { exact: true }).fill('20');
-    await page.getByLabel('Data').fill('2026-06-29');
+    await page.getByLabel('Data').fill('29/06/2026');
     await page.getByTestId('salvar').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 

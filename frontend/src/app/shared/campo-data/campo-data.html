@@ -1,0 +1,41 @@
+<div class="campo-data">
+  <input
+    appCampo
+    class="campo-data__texto"
+    type="text"
+    inputmode="numeric"
+    autocomplete="off"
+    spellcheck="false"
+    enterkeyhint="done"
+    maxlength="10"
+    [id]="inputId()"
+    [value]="texto()"
+    [disabled]="disabled()"
+    [attr.placeholder]="dica()"
+    [attr.aria-invalid]="tocado() && invalido()"
+    [attr.aria-describedby]="tocado() && invalido() ? erroId() : null"
+    (input)="aoDigitar($event)"
+    (blur)="aoSair()"
+  />
+  <button
+    type="button"
+    class="campo-data__calendario"
+    [attr.aria-label]="rotuloCalendario()"
+    [disabled]="disabled()"
+    (click)="abrirCalendario()"
+  >
+    <app-icone nome="calendar" tamanho="1.25rem" />
+  </button>
+  <input
+    #nativo
+    class="campo-data__nativo"
+    type="date"
+    tabindex="-1"
+    aria-hidden="true"
+    [disabled]="disabled()"
+    (change)="aoEscolher($event)"
+  />
+</div>
+@if (tocado() && invalido()) {
+  <p class="erro campo-data__erro" role="alert" [id]="erroId()">Data inválida. Use {{ dica() }}.</p>
+}

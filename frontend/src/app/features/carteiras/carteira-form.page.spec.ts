@@ -1,3 +1,4 @@
+import { formatarData } from '../../shared/campo-data/formato-data';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -75,7 +76,9 @@ describe('CarteiraFormPage', () => {
   it('nova: 10 cores, saldo e data padrão, prévia da expressão (RT-05)', () => {
     abrir(null);
     expect(el.querySelectorAll('.amostra').length).toBe(10);
-    expect(el.querySelector<HTMLInputElement>('#data-saldo')!.value).toBe(today());
+    expect(el.querySelector<HTMLInputElement>('#data-saldo')!.value).toBe(
+      formatarData(today(), 'dd/MM/yyyy'),
+    );
     preencher('#saldo', '400+100,50');
     expect(el.querySelector('[data-testid="saldo-previa"]')!.textContent).toBe('= R$ 500,50');
     preencher('#saldo', '-150');

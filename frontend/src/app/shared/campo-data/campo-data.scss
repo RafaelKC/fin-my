@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+.campo-data {
+  position: relative;
+}
+
+.campo-data__texto {
+  padding-right: 48px;
+  font-variant-numeric: tabular-nums;
+}
+
+.campo-data__calendario {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--muted-foreground);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+}
+
+// Seletor nativo escondido sob o botão: só abre o calendário (showPicker), nunca é exibido.
+.campo-data__nativo {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.campo-data__erro {
+  margin-top: 4px;
+}

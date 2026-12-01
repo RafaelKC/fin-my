@@ -82,7 +82,7 @@ describe('LancamentoSheet — Entrada pré-preenchida (Gerar cobrança)', () => 
     await abrir();
     expect(campo('#lancamento-descricao').value).toBe('Bruna — acerto 03/2026');
     expect(campo('#amount-field').value).toContain('20,00');
-    expect(campo('#lancamento-data').value).toBe('2026-03-20');
+    expect(campo('#lancamento-data').value).toBe('20/03/2026');
     expect(campo('#lancamento-carteira').value).toBe('w-azul');
     expect(el.querySelector('[data-testid="tag-chip"][data-tag="Bruna"]')).not.toBeNull();
     // não carrega o rascunho de outro lançamento

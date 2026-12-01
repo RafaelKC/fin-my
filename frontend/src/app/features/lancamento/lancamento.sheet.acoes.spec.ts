@@ -120,7 +120,7 @@ describe('LancamentoSheet: editar, duplicar e excluir (US6)', () => {
     clicar('duplicar');
     tela().detectChanges();
     const campo = el.querySelector<HTMLInputElement>('#lancamento-data-duplicada')!;
-    campo.value = '2026-04-10';
+    campo.value = '10/04/2026';
     campo.dispatchEvent(new Event('input'));
     clicar('duplicar-confirmar');
 
@@ -150,6 +150,30 @@ describe('LancamentoSheet: editar, duplicar e excluir (US6)', () => {
     expect(el.querySelector('[data-testid="erro-duplicar"]')?.textContent).toContain(
       'A carteira está arquivada.',
     );
+    expect(fechar).not.toHaveBeenCalled();
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
+    http.verify();
+  });
+
+  it('Excluir bloqueia o formulário até a resposta e libera no erro', async () => {
+    await abrir();
+    clicar('excluir');
+    tela().detectChanges();
+    const botao = (testid: string) =>
+      el.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!;
+    expect(botao('excluir').textContent).toContain('Excluindo…');
+    for (const testid of ['excluir', 'salvar', 'duplicar', 'repetir']) {
+      expect(botao(testid).matches(':disabled'), testid).toBe(true);
+    }
+    expect(el.querySelector('#lancamento-descricao')!.matches(':disabled')).toBe(true);
+    clicar('excluir');
+    http
+      .expectOne('/api/v1/entries/e1')
+      .flush({ code: 'internal', detail: 'Falhou.' }, { status: 500, statusText: 'Erro' });
+    tela().detectChanges();
+    expect(botao('excluir').matches(':disabled')).toBe(false);
+    expect(botao('excluir').textContent!.trim()).toBe('Excluir');
+    expect(el.querySelector<HTMLInputElement>('#lancamento-descricao')!.value).toBe('Tim');
     expect(fechar).not.toHaveBeenCalled();
     http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();

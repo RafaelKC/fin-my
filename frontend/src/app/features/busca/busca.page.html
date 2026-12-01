@@ -71,22 +71,20 @@
       </div>
       <div class="campo">
         <label for="busca-de">De</label>
-        <input
-          appCampo
-          id="busca-de"
-          type="date"
-          [value]="from()"
-          (input)="escolherPeriodo('from', $any($event.target).value)"
+        <app-campo-data
+          inputId="busca-de"
+          [ngModel]="from()"
+          (ngModelChange)="escolherPeriodo('from', $event)"
+          [ngModelOptions]="{ standalone: true }"
         />
       </div>
       <div class="campo">
         <label for="busca-ate">Até</label>
-        <input
-          appCampo
-          id="busca-ate"
-          type="date"
-          [value]="to()"
-          (input)="escolherPeriodo('to', $any($event.target).value)"
+        <app-campo-data
+          inputId="busca-ate"
+          [ngModel]="to()"
+          (ngModelChange)="escolherPeriodo('to', $event)"
+          [ngModelOptions]="{ standalone: true }"
         />
       </div>
     </div>

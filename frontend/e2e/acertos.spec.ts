@@ -188,7 +188,7 @@ test.describe('acertos (US2, US3) — API simulada', () => {
     // hoje é 10/03/2026 (mês dos acertos): data = hoje
     await expect(page.locator('#lancamento-descricao')).toHaveValue('Bruna — acerto 03/2026');
     await expect(page.locator('#amount-field')).toHaveValue(/20,00/);
-    await expect(page.locator('#lancamento-data')).toHaveValue('2026-03-10');
+    await expect(page.locator('#lancamento-data')).toHaveValue('10/03/2026');
     await expect(page.locator('#lancamento-carteira')).toHaveValue('w-azul');
     expect(envios).toHaveLength(0); // nada é salvo sem "Salvar"
 
@@ -275,7 +275,7 @@ test.describe('acertos (US2, US3, FR-011) — stack real', () => {
     await b.getByTestId('gerar-cobranca').click();
     await expect(page.locator('#lancamento-descricao')).toHaveValue('Bruna — acerto 03/2026');
     await expect(page.locator('#amount-field')).toHaveValue(/20,00/);
-    await expect(page.locator('#lancamento-data')).toHaveValue('2026-03-01');
+    await expect(page.locator('#lancamento-data')).toHaveValue('01/03/2026');
     await page.getByTestId('salvar').click();
     await expect(b.getByTestId('a-cobrar')).toContainText('0,00');
     await expect(b.getByTestId('gerar-cobranca')).toHaveCount(0);

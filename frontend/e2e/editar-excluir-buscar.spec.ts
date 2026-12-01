@@ -89,7 +89,7 @@ test.describe('editar, excluir, duplicar e buscar (US6)', () => {
 
     await page.goto('/mes/2026-03');
     await abrirLancamento(page, 'Tim');
-    await page.getByLabel('Data').fill('2026-04-05');
+    await page.getByLabel('Data').fill('05/04/2026');
     await page.getByTestId('salvar').click();
     await expect(page.getByRole('heading', { name: 'Editar lançamento' })).toBeHidden();
 
@@ -112,7 +112,7 @@ test.describe('editar, excluir, duplicar e buscar (US6)', () => {
 
     await page.goto('/mes/2026-03');
     await abrirLancamento(page, 'Luz');
-    await page.getByLabel('Data').fill('2026-02-26');
+    await page.getByLabel('Data').fill('26/02/2026');
     await page.getByTestId('salvar').click();
     await expect(page.getByRole('heading', { name: 'Editar lançamento' })).toBeHidden();
 
@@ -210,14 +210,14 @@ test.describe('editar, excluir, duplicar e buscar (US6)', () => {
     await page.goto('/mes/2026-03');
     await abrirLancamento(page, 'Tim');
     await page.getByTestId('duplicar').click();
-    await page.getByLabel('Nova data').fill('2026-04-10');
+    await page.getByLabel('Nova data').fill('10/04/2026');
     await page.getByTestId('duplicar-confirmar').click();
     await expect(page.getByRole('heading', { name: 'Editar lançamento' })).toBeHidden();
 
     await page.goto('/mes/2026-04');
     await expect(page.getByRole('button', { name: 'Tim' })).toBeVisible();
     await abrirLancamento(page, 'Tim');
-    await expect(page.getByLabel('Data')).toHaveValue('2026-04-10');
+    await expect(page.getByLabel('Data')).toHaveValue('10/04/2026');
     await expect(page.getByLabel('Descrição')).toHaveValue('Tim');
     // Original continua em março.
     await page.goto('/mes/2026-03');
