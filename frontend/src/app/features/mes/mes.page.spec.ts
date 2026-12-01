@@ -203,6 +203,16 @@ describe('MesPage', () => {
     expect(transf[1].querySelector('[data-testid="selo-via-claude"]')).toBeNull();
   });
 
+  it('lista por tipo: ícone de categoria primeiro, caixinha por último', async () => {
+    await abrir();
+    const linha = el.querySelector('[data-testid="lancamento"]')!;
+    expect(linha.querySelector('.linha')?.firstElementChild?.tagName).toBe('APP-CATEGORIA-BADGE');
+    const caixinha = linha.lastElementChild?.querySelector<HTMLInputElement>(
+      '[data-testid="situacao"]',
+    );
+    expect(caixinha?.getAttribute('aria-label')).toBe('Salário: Recebida');
+  });
+
   it('destaca negativos em vermelho (US3.4)', async () => {
     await abrir(
       '/mes/2026-03',
@@ -753,6 +763,20 @@ describe('MesPage', () => {
       // badge de categoria nos lançamentos
       expect(
         el.querySelector('[data-testid="extrato-lancamento"] app-categoria-badge'),
+      ).not.toBeNull();
+    });
+
+    it('linha: ícone de categoria primeiro, caixinha de situação por último', async () => {
+      await abrir('/mes/2026-03', comExtrato());
+      const linha = el.querySelector('[data-testid="extrato-linha"][data-tipo="income"]')!;
+      const botao = linha.querySelector('[data-testid="extrato-lancamento"]')!;
+      expect(botao.firstElementChild?.tagName).toBe('APP-CATEGORIA-BADGE');
+      expect(
+        linha.lastElementChild?.querySelector('[data-testid="extrato-situacao"]'),
+      ).not.toBeNull();
+      const fatura = el.querySelector('[data-testid="extrato-linha"][data-tipo="invoice"]')!;
+      expect(
+        fatura.lastElementChild?.querySelector('[data-testid="extrato-fatura-caixinha"]'),
       ).not.toBeNull();
     });
 

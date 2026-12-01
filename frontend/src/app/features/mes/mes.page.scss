@@ -362,11 +362,12 @@
   overflow: hidden;
 }
 
+// Linha: ícone (categoria, cartão ou transferência) · descrição e detalhes · valor · caixinha.
 .item {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 8px 0 4px;
+  min-width: 0;
+  padding: 0 4px 0 0;
   border-bottom: 1px solid var(--border);
   transition: background-color 120ms;
 
@@ -378,41 +379,69 @@
     background: var(--muted);
   }
 
-  &.sem-caixinha {
-    padding-left: 12px;
+  .excluir {
+    flex: none;
+    margin-left: 4px;
   }
 }
 
 .caixinha {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   min-width: 44px;
   min-height: 44px;
   justify-content: center;
   cursor: pointer;
+
+  &.vazia {
+    cursor: default;
+  }
+}
+
+.marca {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+
+  &.cartao {
+    color: var(--cor-cartao, var(--muted-foreground));
+  }
+
+  &.transferencia {
+    color: var(--muted-foreground);
+  }
 }
 
 .linha {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 12px;
-  row-gap: 2px;
-  padding: 10px 4px;
+  column-gap: 10px;
+  padding: 8px 4px 8px 12px;
   text-align: left;
   font: var(--fonte-corpo);
   background: transparent;
   border: 0;
   color: inherit;
-  min-height: 56px;
+  min-height: 52px;
   cursor: pointer;
 
   &.estatica {
     cursor: default;
   }
+}
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
 .descricao {
@@ -437,13 +466,19 @@
 }
 
 .meta {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 4px;
+  min-width: 0;
   color: var(--muted-foreground);
   font: var(--fonte-corpo-p);
+}
+
+.itens .cor {
+  width: 8px;
+  height: 8px;
+  margin-right: 2px;
 }
 
 // ---------- Tabelas (computador) ----------
@@ -561,5 +596,98 @@
   &[data-situacao='no_amount_due'] {
     color: var(--muted-foreground);
     background: var(--muted);
+  }
+}
+
+// ---------- Celular ----------
+// Menos respiro para caber mais linhas; descrição e detalhes numa linha cada, cortados com
+// reticências; sem o selo "via Claude" e sem o rótulo de situação do lançamento (a caixinha já
+// mostra).
+@media (max-width: 639.98px) {
+  .pagina {
+    gap: 12px;
+  }
+
+  .filtros {
+    gap: 6px;
+  }
+
+  .grupo {
+    gap: 6px;
+  }
+
+  .filtros .chip {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+
+  .destaque {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .numeros {
+    gap: 6px;
+  }
+
+  .numero {
+    padding: 6px 8px;
+  }
+
+  .resumo {
+    th,
+    td {
+      padding: 6px 10px;
+    }
+  }
+
+  .totais-filtro div {
+    padding: 6px 10px;
+  }
+
+  .lista {
+    gap: 6px;
+
+    h2 {
+      margin: 4px 0 0;
+    }
+  }
+
+  .linha {
+    column-gap: 8px;
+    padding: 6px 2px 6px 10px;
+    min-height: 48px;
+  }
+
+  .caixinha {
+    min-width: 40px;
+  }
+
+  .descricao {
+    flex-wrap: nowrap;
+    overflow-wrap: normal;
+
+    > * {
+      flex: none;
+    }
+  }
+
+  .descricao .descricao-texto,
+  .meta .meta-texto {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .meta {
+    flex-wrap: nowrap;
+  }
+
+  .meta .so-largo,
+  .meta .estado:not([data-situacao]),
+  .itens app-selo-via-claude {
+    display: none;
   }
 }

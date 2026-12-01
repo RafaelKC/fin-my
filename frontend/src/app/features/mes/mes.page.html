@@ -428,6 +428,41 @@
               <ul class="itens">
                 @for (e of grupo.itens; track e.id) {
                   <li class="item" data-testid="lancamento">
+                    <button type="button" class="linha" (click)="editar(e)">
+                      <app-categoria-badge
+                        class="marca"
+                        [categoryId]="e.categoryId"
+                        [tipo]="e.kind === 'income' ? 'income' : 'expense'"
+                      />
+                      <span class="texto">
+                        <span class="descricao">
+                          <span class="descricao-texto">{{ e.description }}</span>
+                          <app-selo-recorrencia
+                            [recorrenciaId]="e.recurrenceId"
+                            [alterada]="e.recurrenceModified"
+                          />
+                          <app-selo-via-claude [via]="e.createdVia" />
+                          @if ((e.splitCount ?? 0) > 1) {
+                            <span class="selo" data-testid="selo-divisao"
+                              >Dividida em {{ e.splitCount }}</span
+                            >
+                          }
+                          @if (atrasada(e)) {
+                            <span class="selo" data-testid="atrasada">Atrasada</span>
+                          }
+                        </span>
+                        <span class="meta">
+                          <span class="cor" [style.background]="corCarteira(e.walletId)"></span>
+                          <span class="meta-texto"
+                            >{{ data(e.date) }} · {{ nomeCarteira(e.walletId) }}</span
+                          >
+                          <span class="estado" [class.previsto]="e.status !== 'settled'">{{
+                            rotuloSituacao(e)
+                          }}</span>
+                        </span>
+                      </span>
+                      <span class="valor-item">{{ e.amountCents | brl }}</span>
+                    </button>
                     <label class="caixinha">
                       <input
                         type="checkbox"
@@ -438,41 +473,58 @@
                         (change)="alternarSituacao(e)"
                       />
                     </label>
-                    <button type="button" class="linha" (click)="editar(e)">
-                      <span class="descricao">
-                        <app-categoria-badge
-                          [categoryId]="e.categoryId"
-                          [tipo]="e.kind === 'income' ? 'income' : 'expense'"
-                        />
-                        {{ e.description }}
-                        <app-selo-via-claude [via]="e.createdVia" />
-                        <app-selo-recorrencia
-                          [recorrenciaId]="e.recurrenceId"
-                          [alterada]="e.recurrenceModified"
-                        />
-                        @if ((e.splitCount ?? 0) > 1) {
-                          <span class="selo" data-testid="selo-divisao"
-                            >Dividida em {{ e.splitCount }}</span
-                          >
-                        }
-                        @if (atrasada(e)) {
-                          <span class="selo" data-testid="atrasada">Atrasada</span>
-                        }
-                      </span>
-                      <span class="valor-item">{{ e.amountCents | brl }}</span>
-                      <span class="meta">
-                        <span class="cor" [style.background]="corCarteira(e.walletId)"></span>
-                        {{ nomeCarteira(e.walletId) }} · {{ data(e.date) }} ·
-                        <span class="estado" [class.previsto]="e.status !== 'settled'">{{
-                          rotuloSituacao(e)
-                        }}</span>
-                      </span>
-                    </button>
                   </li>
                 }
                 @if (grupo.id === 'saidas') {
                   @for (f of faturas(); track f.creditCardId + f.dueMonth) {
                     <li class="item" data-testid="fatura-mes">
+                      <button
+                        type="button"
+                        class="linha"
+                        data-testid="fatura-abrir"
+                        (click)="abrirFatura(f)"
+                      >
+                        <span
+                          class="marca cartao"
+                          [style.--cor-cartao]="corCartao(f.creditCardId)"
+                          aria-hidden="true"
+                        >
+                          <app-icone nome="credit_card" tamanho="1rem" />
+                        </span>
+                        <span class="texto">
+                          <span class="descricao">
+                            <span class="descricao-texto">Fatura {{ f.creditCardName }}</span>
+                          </span>
+                          <span class="meta">
+                            <span
+                              class="estado"
+                              data-testid="fatura-situacao"
+                              [attr.data-situacao]="f.status"
+                              >{{ rotuloFatura(f) }}</span
+                            >
+                            <span class="meta-texto">
+                              vence {{ data(f.dueDate) }} ·
+                              <span class="so-largo"
+                                >Total
+                                <span data-testid="fatura-total">{{ f.totalCents | brl }}</span> ·
+                                Pago
+                                <span data-testid="fatura-pago">{{ f.paidCents | brl }}</span> ·
+                              </span>
+                              Restante
+                              <span data-testid="fatura-restante">{{
+                                f.remainingCents | brl
+                              }}</span>
+                              @if (f.estimateCents) {
+                                ·
+                                <span data-testid="fatura-estimativa">{{
+                                  textoEstimativa(f)
+                                }}</span>
+                              }
+                            </span>
+                          </span>
+                        </span>
+                        <span class="valor-item">{{ f.plannedCents | brl }}</span>
+                      </button>
                       <label class="caixinha">
                         <input
                           type="checkbox"
@@ -483,34 +535,6 @@
                           (change)="alternarFatura(f)"
                         />
                       </label>
-                      <button
-                        type="button"
-                        class="linha"
-                        data-testid="fatura-abrir"
-                        (click)="abrirFatura(f)"
-                      >
-                        <span class="descricao">
-                          <span class="cor" [style.background]="corCartao(f.creditCardId)"></span>
-                          Fatura {{ f.creditCardName }}
-                        </span>
-                        <span class="valor-item">{{ f.plannedCents | brl }}</span>
-                        <span class="meta">
-                          <span
-                            class="estado"
-                            data-testid="fatura-situacao"
-                            [attr.data-situacao]="f.status"
-                            >{{ rotuloFatura(f) }}</span
-                          >
-                          · vence
-                          {{ data(f.dueDate) }} · Total
-                          <span data-testid="fatura-total">{{ f.totalCents | brl }}</span> · Pago
-                          <span data-testid="fatura-pago">{{ f.paidCents | brl }}</span> · Restante
-                          <span data-testid="fatura-restante">{{ f.remainingCents | brl }}</span>
-                          @if (f.estimateCents) {
-                            · <span data-testid="fatura-estimativa">{{ textoEstimativa(f) }}</span>
-                          }
-                        </span>
-                      </button>
                     </li>
                   }
                 }
@@ -525,33 +549,38 @@
           <h2 id="titulo-compras-filtro">Compras no cartão</h2>
           <ul class="itens" data-testid="lista-compras-filtro">
             @for (c of comprasFiltradas(); track c.id) {
-              <li class="item sem-caixinha" data-testid="compra-filtro">
+              <li class="item" data-testid="compra-filtro">
                 <button type="button" class="linha" (click)="editarCompra(c)">
-                  <span class="descricao"
-                    ><app-categoria-badge [categoryId]="c.categoryId" />
-                    {{ c.displayDescription }}</span
-                  >
-                  <app-selo-via-claude [via]="c.createdVia" />
-                  <app-selo-recorrencia
-                    [recorrenciaId]="c.recurrenceId"
-                    [alterada]="c.recurrenceModified"
-                  />
-                  @if ((c.splitCount ?? 0) > 1) {
-                    <span class="selo" data-testid="selo-divisao"
-                      >Dividida em {{ c.splitCount }}</span
-                    >
-                  }
+                  <app-categoria-badge class="marca" [categoryId]="c.categoryId" />
+                  <span class="texto">
+                    <span class="descricao">
+                      <span class="descricao-texto">{{ c.displayDescription }}</span>
+                      <app-selo-recorrencia
+                        [recorrenciaId]="c.recurrenceId"
+                        [alterada]="c.recurrenceModified"
+                      />
+                      <app-selo-via-claude [via]="c.createdVia" />
+                      @if ((c.splitCount ?? 0) > 1) {
+                        <span class="selo" data-testid="selo-divisao"
+                          >Dividida em {{ c.splitCount }}</span
+                        >
+                      }
+                    </span>
+                    <span class="meta">
+                      <span class="cor" [style.background]="corCartao(c.creditCardId)"></span>
+                      <span class="meta-texto"
+                        >{{ data(c.date) }} · {{ nomeCartao(c.creditCardId) }}
+                        @if (c.nature === 'credit') {
+                          · crédito
+                        }
+                      </span>
+                    </span>
+                  </span>
                   <span class="valor-item" [class.negativo]="c.nature === 'credit'">{{
                     valorCompra(c) | brl
                   }}</span>
-                  <span class="meta">
-                    <span class="cor" [style.background]="corCartao(c.creditCardId)"></span>
-                    {{ nomeCartao(c.creditCardId) }} · {{ data(c.date) }}
-                    @if (c.nature === 'credit') {
-                      · crédito
-                    }
-                  </span>
                 </button>
+                <span class="caixinha vazia" aria-hidden="true"></span>
               </li>
             }
           </ul>
@@ -575,16 +604,27 @@
           @if (transferenciasAbertas()) {
             <ul class="itens" data-testid="lista-transferencias">
               @for (t of transferencias(); track t.id) {
-                <li class="item sem-caixinha" data-testid="transferencia">
+                <li class="item" data-testid="transferencia">
                   <div class="linha estatica">
-                    <span class="descricao">{{ t.description }}</span>
-                    <app-selo-via-claude [via]="t.createdVia" />
-                    <span class="valor-item">{{ t.amountCents | brl }}</span>
-                    <span class="meta">
-                      <span data-testid="transferencia-rotulo">{{ rotuloTransferencia(t) }}</span>
-                      · {{ nomeCarteira(t.fromWalletId) }} → {{ nomeCarteira(t.toWalletId) }} ·
-                      {{ data(t.date) }}
+                    <span class="marca transferencia" aria-hidden="true">
+                      <app-icone nome="swap" tamanho="1rem" />
                     </span>
+                    <span class="texto">
+                      <span class="descricao">
+                        <span class="descricao-texto">{{ t.description }}</span>
+                        <app-selo-via-claude [via]="t.createdVia" />
+                      </span>
+                      <span class="meta">
+                        <span class="meta-texto"
+                          ><span data-testid="transferencia-rotulo">{{
+                            rotuloTransferencia(t)
+                          }}</span>
+                          · {{ nomeCarteira(t.fromWalletId) }} → {{ nomeCarteira(t.toWalletId) }} ·
+                          {{ data(t.date) }}</span
+                        >
+                      </span>
+                    </span>
+                    <span class="valor-item">{{ t.amountCents | brl }}</span>
                   </div>
                   <button
                     z-button
