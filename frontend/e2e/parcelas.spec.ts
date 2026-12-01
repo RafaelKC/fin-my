@@ -27,7 +27,7 @@ test.describe('aba Cartão — parcelas (US3, US4) — API simulada', () => {
     await abrir(page);
     await valor(page).fill('100');
     await descricao(page).fill('Casa China');
-    await data(page).fill('2026-01-28');
+    await data(page).fill('28/01/2026');
     await parcelas(page).selectOption('3');
     await expect(previa(page)).toHaveText(
       '3x de R$ 33,34 (1ª) e R$ 33,33 — primeira fatura: fevereiro',
@@ -102,7 +102,7 @@ test.describe('aba Cartão — parcelas (US3, US4) — API simulada', () => {
     await descricao(page).fill('Shoppe Casa');
     await andamento(page).check();
     await expect(page.getByLabel('Data da compra')).toBeVisible();
-    await data(page).fill('2026-06-20');
+    await data(page).fill('20/06/2026');
     await parcelas(page).selectOption('8');
     await page.getByLabel('Próxima parcela').fill('5');
     await page.getByLabel('Fatura da parcela 5').fill('2026-11');
@@ -197,7 +197,7 @@ test.describe('aba Cartão — parcelas (US3, US4) — stack real', () => {
     await prepararCartaoAzul(page);
     await valor(page).fill('100');
     await descricao(page).fill('Casa China');
-    await data(page).fill('2026-01-28');
+    await data(page).fill('28/01/2026');
     await parcelas(page).selectOption('3');
     const resposta = criacao(page);
     await salvar(page).click();
@@ -216,7 +216,7 @@ test.describe('aba Cartão — parcelas (US3, US4) — stack real', () => {
     await prepararCartaoAzul(page);
     await valor(page).fill('102,79');
     await descricao(page).fill('Shoppe Casa');
-    await data(page).fill('2026-03-10');
+    await data(page).fill('10/03/2026');
     await parcelas(page).selectOption('8');
     await modo(page, 'Valor da parcela').click();
     const resposta = criacao(page);
@@ -236,7 +236,7 @@ test.describe('aba Cartão — parcelas (US3, US4) — stack real', () => {
     await valor(page).fill('102,74');
     await descricao(page).fill('Shoppe Casa');
     await andamento(page).check();
-    await data(page).fill('2026-06-20');
+    await data(page).fill('20/06/2026');
     await parcelas(page).selectOption('8');
     await page.getByLabel('Próxima parcela').fill('5');
     await page.getByLabel('Fatura da parcela 5').fill('2026-11');

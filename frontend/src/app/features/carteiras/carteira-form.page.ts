@@ -1,3 +1,4 @@
+import { CampoData } from '../../shared/campo-data/campo-data';
 import { Banco } from '../../shared/bancos/bancos';
 import { BancoPicker } from '../../shared/bancos/banco-picker';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
@@ -48,6 +49,7 @@ export function centavosParaCampo(cents: number): string {
     ReactiveFormsModule,
     RouterLink,
     BrlPipe,
+    CampoData,
   ],
   templateUrl: './carteira-form.page.html',
   styleUrl: './carteira-form.page.scss',

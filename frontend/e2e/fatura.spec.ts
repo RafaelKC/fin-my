@@ -615,7 +615,9 @@ test.describe('fatura (US5, US7) — stack real', () => {
       await page.getByTestId('lancar').click();
       await page.getByLabel('Valor', { exact: true }).fill(valor);
       await page.getByRole('textbox', { name: 'Descrição' }).fill(descricao);
-      await page.locator('#lancamento-data').fill(`${mesPassado}-10`);
+      await page
+        .locator('#lancamento-data')
+        .fill(`10/${mesPassado.slice(5, 7)}/${mesPassado.slice(0, 4)}`);
       await page.getByTestId('salvar').click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
     }

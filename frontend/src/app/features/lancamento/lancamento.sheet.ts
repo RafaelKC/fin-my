@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
   afterNextRender,
   computed,
   effect,
@@ -84,6 +85,7 @@ import { ZardButtonComponent } from '@/shared/components/button';
 import { CategoriaPicker } from '../../shared/categorias/categoria-picker';
 import { CategoriasService } from '../../shared/categorias/categorias.service';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { CampoData } from '../../shared/campo-data/campo-data';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 
 export const MENSAGEM_SEM_CONEXAO_LANCAMENTO =
@@ -155,6 +157,9 @@ interface Rascunho {
  * diálogo abre para editar (salva por PUT com a `version`; 409 recarrega) e oferece Duplicar (só
  * pede a nova data) e Excluir (com Desfazer de 8 s, RT-09).
  */
+/** Qual pedido está em andamento: o botão dele mostra o progresso ("Salvando…"). */
+type AcaoEmCurso = 'salvar' | 'salvar-outro' | 'excluir' | 'duplicar' | 'repetir' | 'carteira';
+
 @Component({
   selector: 'app-lancamento-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -169,6 +174,7 @@ interface Rascunho {
     TagPicker,
     BrlPipe,
     SeloViaClaude,
+    CampoData,
   ],
   templateUrl: './lancamento.sheet.html',
   styleUrl: './lancamento.sheet.scss',
@@ -185,6 +191,7 @@ export class LancamentoSheet {
   private readonly prefs = inject(DevicePrefsService);
   private readonly avisos = inject(Avisos);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly exclusao = inject(ExclusaoService);
   private readonly recorrencias = inject(RecurrencesService);
   private readonly tagsApi = inject(TagsService);
@@ -255,7 +262,9 @@ export class LancamentoSheet {
   protected readonly carregandoCarteiras = signal(true);
   protected readonly sugestoes = signal<EntrySuggestion[]>([]);
   protected readonly tentou = signal(false);
-  protected readonly ocupado = signal(false);
+  /** Pedido em andamento (salvar, excluir…): bloqueia o formulário inteiro e evita envio duplo. */
+  protected readonly acao = signal<AcaoEmCurso | null>(null);
+  protected readonly ocupado = computed(() => this.acao() !== null);
   protected readonly erro = signal<string | null>(null);
 
   // duplicar (só a nova data) e excluir
@@ -691,7 +700,7 @@ export class LancamentoSheet {
       this.novaErro.set('Informe um saldo inicial válido.');
       return;
     }
-    this.ocupado.set(true);
+    this.acao.set('carteira');
     this.novaErro.set(null);
     this.wallets
       .create({
@@ -703,14 +712,14 @@ export class LancamentoSheet {
       })
       .subscribe({
         next: (w) => {
-          this.ocupado.set(false);
+          this.acao.set(null);
           this.carteiras.set([w]);
           this.walletId.set(w.id);
           this.walletManual.set(false);
           this.criandoCarteira.set(false);
         },
         error: (error: unknown) => {
-          this.ocupado.set(false);
+          this.acao.set(null);
           this.novaErro.set(
             this.semConexao(error) ? MENSAGEM_SEM_CONEXAO_LANCAMENTO : problemMessage(error),
           );
@@ -776,13 +785,13 @@ export class LancamentoSheet {
       return;
     }
 
-    this.ocupado.set(true);
+    this.acao.set(lancarOutro ? 'salvar-outro' : 'salvar');
     const pedido$ = split
       ? this.entries.createSplit({ ...corpo, split }, this.chave)
       : this.entries.create(corpo, this.chave).pipe(map((e) => [e]));
     pedido$.subscribe({
       next: (criadas) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         this.aoSalvar(
           criadas[0].kind,
           criadas[0].walletId,
@@ -792,7 +801,7 @@ export class LancamentoSheet {
         );
       },
       error: (error: unknown) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         if (this.semConexao(error)) {
           this.avisarSemConexao();
           return;
@@ -833,13 +842,13 @@ export class LancamentoSheet {
       return;
     }
 
-    this.ocupado.set(true);
+    this.acao.set(lancarOutro ? 'salvar-outro' : 'salvar');
     const pedido$ = split
       ? this.compras.createSplit({ ...corpo, split }, this.chave)
       : this.compras.create(corpo, this.chave);
     pedido$.subscribe({
       next: (resultado) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         const credito = resultado.warnings.includes(AVISO_CREDITO);
         this.aoSalvar(
           'card',
@@ -854,7 +863,7 @@ export class LancamentoSheet {
         );
       },
       error: (error: unknown) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         if (this.semConexao(error)) {
           this.avisarSemConexao();
           return;
@@ -906,14 +915,14 @@ export class LancamentoSheet {
       return;
     }
 
-    this.ocupado.set(true);
+    this.acao.set(lancarOutro ? 'salvar-outro' : 'salvar');
     this.transfers.create(corpo, this.chave).subscribe({
       next: (transfer) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         this.aoSalvar('transfer', transfer.fromWalletId, lancarOutro, undefined);
       },
       error: (error: unknown) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         if (this.semConexao(error)) {
           this.avisarSemConexao();
           return;
@@ -948,10 +957,10 @@ export class LancamentoSheet {
       tagIds: [...this.tagIds()],
       ...this.campoCategoria(),
     };
-    this.ocupado.set(true);
+    this.acao.set('salvar');
     this.entries.update(original.id, corpo).subscribe({
       next: (entry) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         this.avisos.open('Lançamento atualizado.', undefined, {
           duration: 4000,
           verticalPosition: 'top',
@@ -959,7 +968,7 @@ export class LancamentoSheet {
         this.ref.close(entry);
       },
       error: (error: unknown) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         if (this.semConexao(error)) {
           this.avisarSemConexao();
           return;
@@ -1021,16 +1030,16 @@ export class LancamentoSheet {
       this.avisarSemConexao();
       return;
     }
-    this.ocupado.set(true);
+    this.acao.set('excluir');
     this.erro.set(null);
     this.compras.delete(compra.id, escopo).subscribe({
       next: (resultado) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         this.ref.close(undefined);
         this.exclusao.oferecerDesfazer(resultado.deletionBatchId);
       },
       error: (error: unknown) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         if (this.semConexao(error)) {
           this.avisarSemConexao();
           return;
@@ -1072,10 +1081,10 @@ export class LancamentoSheet {
     };
     if (confirmarFaturaPaga) corpo.confirmPaidInvoice = true;
 
-    this.ocupado.set(true);
+    this.acao.set('salvar');
     this.compras.update(original.id, corpo).subscribe({
       next: () => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         this.avisos.open('Compra atualizada.', undefined, {
           duration: 4000,
           verticalPosition: 'top',
@@ -1083,7 +1092,7 @@ export class LancamentoSheet {
         this.ref.close(undefined);
       },
       error: (error: unknown) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         if (this.semConexao(error)) {
           this.avisarSemConexao();
           return;
@@ -1216,11 +1225,11 @@ export class LancamentoSheet {
       this.avisarSemConexao();
       return;
     }
-    this.ocupado.set(true);
+    this.acao.set('repetir');
     this.erroRepetir.set(null);
     this.recorrencias.fromItem(corpo, this.chaveRepetir).subscribe({
       next: () => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         this.avisos.open('Agora este lançamento se repete todo mês.', undefined, {
           duration: 4000,
           verticalPosition: 'top',
@@ -1230,7 +1239,7 @@ export class LancamentoSheet {
         this.ref.close(origem ?? undefined);
       },
       error: (error: unknown) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         if (this.semConexao(error)) {
           this.avisarSemConexao();
           return;
@@ -1257,11 +1266,11 @@ export class LancamentoSheet {
       this.avisarSemConexao();
       return;
     }
-    this.ocupado.set(true);
+    this.acao.set('duplicar');
     this.erroDuplicar.set(null);
     this.entries.duplicate(origem.id, data, this.chaveDuplicar).subscribe({
       next: (entry) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         this.avisos.open('Lançamento duplicado.', undefined, {
           duration: 4000,
           verticalPosition: 'top',
@@ -1269,7 +1278,7 @@ export class LancamentoSheet {
         this.ref.close(entry);
       },
       error: (error: unknown) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         if (this.semConexao(error)) {
           this.avisarSemConexao();
           return;
@@ -1287,16 +1296,16 @@ export class LancamentoSheet {
       this.avisarSemConexao();
       return;
     }
-    this.ocupado.set(true);
+    this.acao.set('excluir');
     this.erro.set(null);
     this.exclusao.excluir('entry', origem.id).subscribe({
       next: (resultado) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         this.ref.close(undefined);
         this.exclusao.oferecerDesfazer(resultado.deletionBatchId);
       },
       error: (error: unknown) => {
-        this.ocupado.set(false);
+        this.acao.set(null);
         if (this.semConexao(error)) {
           this.avisarSemConexao();
           return;
@@ -1307,6 +1316,8 @@ export class LancamentoSheet {
   }
 
   protected fechar(): void {
+    // Durante o salvamento o X fica desabilitado: fechar esconderia o resultado (ou o erro).
+    if (this.ocupado()) return;
     this.ref.close(undefined);
   }
 
@@ -1520,7 +1531,9 @@ export class LancamentoSheet {
     this.maisOpcoes.set(false);
     this.chave = novaChaveIdempotencia();
     this.ultimoCorpo = '';
-    this.valorCampo()?.focus();
+    // O formulário ainda está bloqueado neste instante (fieldset desabilitado até a próxima
+    // renderização): o foco espera a tela liberar os campos.
+    afterNextRender(() => this.valorCampo()?.focus(), { injector: this.injector });
   }
 
   private avisarSemConexao(): void {

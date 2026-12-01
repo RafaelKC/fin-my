@@ -158,7 +158,7 @@ test.describe('carteiras (US1) — API simulada', () => {
     await page.getByLabel('Nome', { exact: true }).fill('Azul');
     await page.getByLabel('Saldo inicial', { exact: true }).fill('400+100');
     await expect(page.getByTestId('saldo-previa')).toHaveText('= R$ 500,00');
-    await page.getByLabel('Data do saldo inicial').fill('2026-03-01');
+    await page.getByLabel('Data do saldo inicial').fill('01/03/2026');
     await page.getByRole('radio', { name: 'Verde' }).click();
     await page.getByRole('button', { name: 'Salvar' }).click();
 
@@ -283,7 +283,7 @@ test.describe('carteiras (US1) — stack real', () => {
     await page.goto('/carteiras/nova');
     await page.getByLabel('Nome', { exact: true }).fill(nome);
     await page.getByLabel('Saldo inicial', { exact: true }).fill(saldo);
-    await page.getByLabel('Data do saldo inicial').fill('2026-03-01');
+    await page.getByLabel('Data do saldo inicial').fill('01/03/2026');
     await page.getByRole('button', { name: 'Salvar' }).click();
     await expect(page).toHaveURL(/\/carteiras$/);
   }

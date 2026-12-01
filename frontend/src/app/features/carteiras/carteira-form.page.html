@@ -98,7 +98,7 @@
 
       <div class="campo">
         <label for="data-saldo">Data do saldo inicial</label>
-        <input appCampo id="data-saldo" type="date" formControlName="initialBalanceDate" />
+        <app-campo-data inputId="data-saldo" formControlName="initialBalanceDate" />
       </div>
 
       <button z-button type="submit" class="enviar" [disabled]="ocupado()">

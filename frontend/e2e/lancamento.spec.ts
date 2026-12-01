@@ -155,7 +155,7 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
 
     await valor(page).fill('44,99');
     await descricao(page).fill('Tim');
-    await expect(page.getByLabel('Data')).toHaveValue('2026-03-10');
+    await expect(page.getByLabel('Data')).toHaveValue('10/03/2026');
     await expect(carteira(page)).toHaveValue('w-azul');
     await expect(situacao(page, 'Paga')).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('salvar').click();
@@ -170,6 +170,37 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
       walletId: 'w-azul',
     });
     expect(envios[0].chave).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  test('bloqueia o formulário enquanto salva e não envia duas vezes', async ({ page }) => {
+    const envios = await simularApi(page);
+    let liberar!: () => void;
+    const resposta = new Promise<void>((r) => (liberar = r));
+    await page.route('**/api/v1/entries', async (route) => {
+      if (route.request().method() === 'POST') await resposta;
+      return route.fallback();
+    });
+    await abrir(page);
+
+    await valor(page).fill('44,99');
+    await descricao(page).fill('Tim');
+    await page.getByLabel('Data').fill('9/3/26');
+    await page.getByTestId('salvar').click();
+
+    await expect(page.getByTestId('salvar')).toBeDisabled();
+    await expect(page.getByTestId('salvar')).toHaveText('Salvando…');
+    await expect(page.getByTestId('salvar-outro')).toBeDisabled();
+    await expect(descricao(page)).toBeDisabled();
+    await expect(page.getByLabel('Data')).toBeDisabled();
+    await expect(carteira(page)).toBeDisabled();
+    await expect(situacao(page, 'Prevista')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Fechar' })).toBeDisabled();
+    await page.getByTestId('salvar').click({ force: true });
+
+    liberar();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(envios).toHaveLength(1);
+    expect(envios[0].corpo.date).toBe('2026-03-09');
   });
 
   test('US2.2: a conta 29+73,2 mostra "= R$ 102,20" e vai como digitada', async ({ page }) => {
@@ -191,13 +222,13 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
     const envios = await simularApi(page);
     await abrir(page);
 
-    await page.getByLabel('Data').fill('2026-03-25');
+    await page.getByLabel('Data').fill('25/03/2026');
     await expect(situacao(page, 'Prevista')).toHaveAttribute('aria-checked', 'true');
-    await page.getByLabel('Data').fill('2026-03-10');
+    await page.getByLabel('Data').fill('10/03/2026');
     await expect(situacao(page, 'Paga')).toHaveAttribute('aria-checked', 'true');
 
     await situacao(page, 'Prevista').click();
-    await page.getByLabel('Data').fill('2026-03-05');
+    await page.getByLabel('Data').fill('05/03/2026');
     await expect(situacao(page, 'Prevista')).toHaveAttribute('aria-checked', 'true');
 
     await valor(page).fill('10');
@@ -215,7 +246,7 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
 
     await valor(page).fill('18,27');
     await descricao(page).fill('Duda');
-    await page.getByLabel('Data').fill('2026-03-25');
+    await page.getByLabel('Data').fill('25/03/2026');
     await page.getByTestId('salvar').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(envios[0].corpo).not.toHaveProperty('status');
@@ -279,7 +310,7 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
 
     await situacao(page, 'Entrada').click();
     await carteira(page).selectOption('w-verde');
-    await page.getByLabel('Data').fill('2026-03-08');
+    await page.getByLabel('Data').fill('08/03/2026');
     await valor(page).fill('1500');
     await descricao(page).fill('Salário');
     await page.getByTestId('salvar-outro').click();
@@ -289,7 +320,7 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
     await expect(descricao(page)).toHaveValue('');
     await expect(situacao(page, 'Entrada')).toHaveAttribute('aria-checked', 'true');
     await expect(carteira(page)).toHaveValue('w-verde');
-    await expect(page.getByLabel('Data')).toHaveValue('2026-03-08');
+    await expect(page.getByLabel('Data')).toHaveValue('08/03/2026');
 
     await valor(page).fill('20');
     await descricao(page).fill('Duda');
@@ -406,7 +437,7 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
     const envios = await simularApi(page);
     await abrir(page);
 
-    await page.getByLabel('Data').fill('2026-02-20');
+    await page.getByLabel('Data').fill('20/02/2026');
     await expect(page.getByTestId('aviso-data-anterior')).toContainText(
       'Esta data é anterior ao saldo inicial da carteira. O saldo inicial já deveria incluir este valor.',
     );
@@ -417,7 +448,7 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
     expect(envios).toHaveLength(1);
 
     await abrir(page);
-    await page.getByLabel('Data').fill('2026-03-02');
+    await page.getByLabel('Data').fill('02/03/2026');
     await expect(page.getByTestId('aviso-data-anterior')).toHaveCount(0);
   });
 

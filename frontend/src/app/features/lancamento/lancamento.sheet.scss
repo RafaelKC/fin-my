@@ -75,6 +75,24 @@
   }
 }
 
+// Wrapper que só serve para desabilitar tudo de uma vez durante o salvamento: não ocupa caixa.
+.bloqueio {
+  display: contents;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  &:disabled .corpo {
+    cursor: progress;
+  }
+}
+
+.fechar:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .corpo {
   display: flex;
   flex: 1;

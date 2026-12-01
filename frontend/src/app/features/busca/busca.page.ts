@@ -1,3 +1,4 @@
+import { CampoData } from '../../shared/campo-data/campo-data';
 import { SeloRecorrencia } from '../../shared/selo-recorrencia/selo-recorrencia';
 import { SeloViaClaude } from '../../shared/selo-via-claude/selo-via-claude';
 import {
@@ -69,6 +70,7 @@ function dataBr(iso: string): string {
     TagFilter,
     SeloViaClaude,
     SeloRecorrencia,
+    CampoData,
   ],
   templateUrl: './busca.page.html',
   styleUrl: './busca.page.scss',

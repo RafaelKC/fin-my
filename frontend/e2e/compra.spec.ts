@@ -64,15 +64,15 @@ test.describe('aba Cartão — compra à vista (US2) — API simulada', () => {
     await simularCompras(page);
     await abrir(page);
 
-    await data(page).fill('2026-03-18');
+    await data(page).fill('18/03/2026');
     await expect(previa(page)).toHaveText('Fatura de abril — vence 25/04');
-    await data(page).fill('2026-03-17');
+    await data(page).fill('17/03/2026');
     await expect(previa(page)).toHaveText('Fatura de março — vence 25/03');
 
     await cartao(page).selectOption({ label: 'Verde' });
-    await data(page).fill('2026-01-31');
+    await data(page).fill('31/01/2026');
     await expect(previa(page)).toHaveText('Fatura de fevereiro — vence 10/02');
-    await data(page).fill('2026-02-01');
+    await data(page).fill('01/02/2026');
     await expect(previa(page)).toHaveText('Fatura de março — vence 10/03');
   });
 
@@ -213,7 +213,7 @@ test.describe('aba Cartão — compra à vista (US2) — stack real', () => {
 
     await valor(page).fill('12,95');
     await descricao(page).fill('Uber');
-    await data(page).fill('2026-03-17');
+    await data(page).fill('17/03/2026');
     await expect(previa(page)).toHaveText('Fatura de março — vence 25/03');
     const primeira = criacao(page);
     await salvar(page).click();
@@ -224,7 +224,7 @@ test.describe('aba Cartão — compra à vista (US2) — stack real', () => {
     await page.getByTestId('lancar').click();
     await valor(page).fill('20');
     await descricao(page).fill('Uber');
-    await data(page).fill('2026-03-18');
+    await data(page).fill('18/03/2026');
     await expect(previa(page)).toHaveText('Fatura de abril — vence 25/04');
     const segunda = criacao(page);
     await salvar(page).click();
@@ -234,7 +234,7 @@ test.describe('aba Cartão — compra à vista (US2) — stack real', () => {
     await page.getByTestId('lancar').click();
     await valor(page).fill('-99,90');
     await descricao(page).fill('Estorno Óculos');
-    await data(page).fill('2026-03-10');
+    await data(page).fill('10/03/2026');
     const terceira = criacao(page);
     await salvar(page).click();
     const resposta = await (await terceira).json();
@@ -247,7 +247,7 @@ test.describe('aba Cartão — compra à vista (US2) — stack real', () => {
     await prepararCartaoAzul(page);
     await valor(page).fill('239,8/2');
     await descricao(page).fill('Mercado');
-    await data(page).fill('2026-03-10');
+    await data(page).fill('10/03/2026');
     const resposta = criacao(page);
     await salvar(page).click();
     expect((await (await resposta).json()).purchases[0].amountCents).toBe(11990);
@@ -257,7 +257,7 @@ test.describe('aba Cartão — compra à vista (US2) — stack real', () => {
     await prepararCartaoAzul(page);
     await valor(page).fill('12,95');
     await descricao(page).fill('Uber');
-    await data(page).fill('2026-03-10');
+    await data(page).fill('10/03/2026');
     await salvar(page).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
