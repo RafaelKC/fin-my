@@ -28,89 +28,13 @@
     </button>
   </header>
 
-  <section class="filtros" aria-label="Filtros">
-    @if (carteiras().length > 1) {
-      <div class="grupo" role="group" aria-label="Carteiras">
-        <button
-          type="button"
-          class="chip"
-          data-testid="filtro-todas-carteiras"
-          [attr.aria-pressed]="carteirasSelecionadas().length === 0"
-          (click)="limparCarteiras()"
-        >
-          Todas as carteiras
-        </button>
-        @for (w of carteiras(); track w.id) {
-          <button
-            type="button"
-            class="chip"
-            data-testid="filtro-carteira"
-            [attr.aria-pressed]="carteirasSelecionadas().includes(w.id)"
-            (click)="alternarCarteira(w.id)"
-          >
-            <span class="cor" [style.background]="w.color" aria-hidden="true"></span>
-            {{ w.name }}
-          </button>
-        }
-      </div>
-    }
-    <div class="grupo" role="radiogroup" aria-label="Situação">
-      <button
-        type="button"
-        role="radio"
-        class="chip"
-        [attr.aria-checked]="situacao() === null"
-        (click)="escolherSituacao(null)"
-      >
-        Todas
-      </button>
-      <button
-        type="button"
-        role="radio"
-        class="chip"
-        [attr.aria-checked]="situacao() === 'planned'"
-        (click)="escolherSituacao('planned')"
-      >
-        Previstas
-      </button>
-      <button
-        type="button"
-        role="radio"
-        class="chip"
-        [attr.aria-checked]="situacao() === 'settled'"
-        (click)="escolherSituacao('settled')"
-      >
-        Realizadas
-      </button>
-    </div>
-    @if (layout() === 'extrato' && tiposDoExtrato().length > 1) {
-      <div class="grupo" role="radiogroup" aria-label="Tipo" data-testid="filtro-tipo">
-        <button
-          type="button"
-          role="radio"
-          class="chip"
-          data-testid="filtro-tipo-todos"
-          [attr.aria-checked]="tipo() === null"
-          (click)="escolherTipo(null)"
-        >
-          Todos os tipos
-        </button>
-        @for (t of tiposDoExtrato(); track t.id) {
-          <button
-            type="button"
-            role="radio"
-            class="chip"
-            [attr.data-testid]="'filtro-tipo-' + t.id"
-            [attr.aria-checked]="tipo() === t.id"
-            (click)="escolherTipo(t.id)"
-          >
-            {{ t.rotulo }}
-          </button>
-        }
-      </div>
-    }
-    <app-tag-filter [ids]="tagsSelecionadas()" (idsChange)="aoMudarTags($event)" />
-  </section>
+  <app-filtros-mes
+    [filtros]="filtros()"
+    [carteiras]="carteiras()"
+    [tipos]="tiposDoExtrato()"
+    [comTipo]="layout() === 'extrato'"
+    (filtrosChange)="aoMudarFiltros($event)"
+  />
 
   @if (erro(); as mensagem) {
     <div class="erro" role="alert" data-testid="erro-mes">
@@ -137,86 +61,104 @@
 
   @if (visao() !== null) {
     @if (destaque(); as d) {
-      <section class="destaque" aria-label="Destaques do mês">
+      <section class="destaque" aria-label="Destaques do mês" data-testid="destaque">
         <div class="saldo">
-          <span class="saldo-rotulo">Saldo final previsto</span>
-          <strong class="saldo-valor" [class.negativo]="d.saldo.previsto < 0">{{
-            d.saldo.previsto | brl
-          }}</strong>
-          <span class="saldo-real">
-            Realizado até agora
-            <strong [class.negativo]="d.saldo.realizado < 0">{{ d.saldo.realizado | brl }}</strong>
-          </span>
-        </div>
-        <div class="balanco" aria-hidden="true">
-          <span class="barra-entradas" [style.width.%]="100 - d.parteSaidas"></span>
-          <span class="barra-saidas" [style.width.%]="d.parteSaidas"></span>
+          <span class="saldo-rotulo" data-testid="destaque-rotulo">{{ d.principal.rotulo }}</span>
+          <strong
+            class="saldo-valor"
+            data-testid="destaque-valor"
+            [class.negativo]="d.principal.valor < 0"
+            >{{ d.principal.valor | brl }}</strong
+          >
+          @if (d.principal.apoio; as apoio) {
+            <span class="saldo-real" data-testid="destaque-apoio">
+              {{ apoio.rotulo }}
+              <strong [class.negativo]="apoio.valor < 0">{{ apoio.valor | brl }}</strong>
+            </span>
+          }
         </div>
         <dl class="numeros">
           <div class="numero entrada">
-            <dt><app-icone nome="arrow_down_left" tamanho="1rem" /> Entradas</dt>
-            <dd>{{ d.entradas.previsto | brl }}</dd>
+            <dt><app-icone nome="arrow_down_left" tamanho="1rem" /> Entradas previstas</dt>
+            <dd data-testid="destaque-entradas">{{ d.entradas | brl }}</dd>
           </div>
           <div class="numero saida">
-            <dt><app-icone nome="arrow_up_right" tamanho="1rem" /> Saídas</dt>
-            <dd>{{ d.saidas.previsto | brl }}</dd>
+            <dt><app-icone nome="arrow_up_right" tamanho="1rem" /> Saídas previstas</dt>
+            <dd data-testid="destaque-saidas">{{ d.saidas | brl }}</dd>
           </div>
           <div class="numero">
-            <dt><app-icone nome="scale" tamanho="1rem" /> Resultado</dt>
-            <dd [class.negativo]="d.resultado.previsto < 0">{{ d.resultado.previsto | brl }}</dd>
+            <dt><app-icone nome="scale" tamanho="1rem" /> {{ d.fecho.rotulo }}</dt>
+            <dd data-testid="destaque-fecho" [class.negativo]="d.fecho.valor < 0">
+              {{ d.fecho.valor | brl }}
+            </dd>
           </div>
         </dl>
       </section>
     }
 
-    <table class="resumo" data-testid="resumo">
-      <caption class="so-leitor">
-        Resumo de
-        {{
-          rotuloMes()
-        }}
-      </caption>
-      <thead>
-        <tr>
-          <td></td>
-          <th scope="col">Previsto</th>
-          <th scope="col">Realizado</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (linha of linhasResumo(); track linha.id) {
-          <tr [attr.data-testid]="'resumo-' + linha.id">
-            <th scope="row">
-              {{ linha.rotulo }}
-              @if (linha.nota) {
-                <small class="nota">{{ linha.nota }}</small>
-              }
-            </th>
-            <td
-              class="valor"
-              [class.negativo]="linha.destacaNegativo && linha.previsto < 0"
-              data-testid="previsto"
-            >
-              {{ linha.previsto | brl }}
-            </td>
-            <td
-              class="valor"
-              [class.negativo]="linha.destacaNegativo && linha.realizado < 0"
-              data-testid="realizado"
-            >
-              {{ linha.realizado | brl }}
-            </td>
+    <section class="detalhes" aria-labelledby="detalhes-mes-titulo">
+      <h2 id="detalhes-mes-titulo" class="detalhes-titulo">
+        <button
+          type="button"
+          class="recolher"
+          data-testid="detalhes-alternar"
+          aria-controls="detalhes-mes"
+          [attr.aria-expanded]="detalhesAbertos()"
+          (click)="escolherDetalhes(!detalhesAbertos())"
+        >
+          Detalhes do mês
+          <app-icone [nome]="detalhesAbertos() ? 'expand_less' : 'expand_more'" />
+        </button>
+      </h2>
+      <table id="detalhes-mes" class="resumo" data-testid="resumo" [hidden]="!detalhesAbertos()">
+        <caption class="so-leitor">
+          Previsto e realizado de
+          {{
+            rotuloMes()
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col">Previsto</th>
+            <th scope="col">Realizado</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (linha of linhasResumo(); track linha.id) {
+            <tr [attr.data-testid]="'resumo-' + linha.id">
+              <th scope="row">
+                {{ linha.rotulo }}
+                @if (linha.nota) {
+                  <small class="nota">{{ linha.nota }}</small>
+                }
+              </th>
+              <td
+                class="valor"
+                [class.negativo]="linha.destacaNegativo && linha.previsto < 0"
+                data-testid="previsto"
+              >
+                {{ linha.previsto | brl }}
+              </td>
+              <td
+                class="valor"
+                [class.negativo]="linha.destacaNegativo && linha.realizado < 0"
+                data-testid="realizado"
+              >
+                {{ linha.realizado | brl }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
 
     @if (mostraPendencias()) {
       <app-pendencias [resumo]="visao()!.pending" [carteiras]="carteiras()" />
     }
 
-    @if (comFiltroTags() && totaisFiltro(); as totais) {
-      <dl class="totais-filtro" data-testid="totais-filtro" aria-label="Totais do filtro de tags">
+    @if (comFiltroLista() && totaisFiltro(); as totais) {
+      <dl class="totais-filtro" data-testid="totais-filtro" aria-label="Totais do filtro">
         <div>
           <dt>Entradas</dt>
           <dd data-testid="filtro-entradas">{{ totais.incomeCents | brl }}</dd>
@@ -232,9 +174,9 @@
       </dl>
     }
 
-    @if (mesVazio() && comFiltroTags()) {
-      <p class="vazio" data-testid="filtro-tags-sem-resultado">
-        Nenhum lançamento com estas tags neste mês.
+    @if (mesVazio() && comFiltroLista()) {
+      <p class="vazio" data-testid="filtro-sem-resultado">
+        Nenhum lançamento com estes filtros neste mês.
       </p>
     } @else if (mesVazio()) {
       <div class="vazio" data-testid="mes-vazio">
@@ -242,7 +184,7 @@
         <p>Nada lançado neste mês. Toque em + para lançar.</p>
       </div>
     } @else if (layout() === 'tipo' && semResultadoNoFiltro()) {
-      <p class="vazio" data-testid="filtro-vazio">Nenhum lançamento com esta situação.</p>
+      <p class="vazio" data-testid="filtro-vazio">Nenhum lançamento com estes filtros.</p>
     }
 
     @if (!mesVazio()) {

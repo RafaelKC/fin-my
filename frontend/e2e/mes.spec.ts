@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mesPorTipo } from './navegacao';
+import {
+  abrirDetalhesDoMes,
+  abrirFiltrosDoMes,
+  aplicarFiltrosDoMes,
+  mesPorTipo,
+} from './navegacao';
 
 // Estes testes usam as listas por tipo da visão do mês (o padrão é o extrato, issue #247).
 test.beforeEach(async ({ page }) => mesPorTipo(page));
@@ -162,6 +167,16 @@ test.describe('visão do mês (US3) — API simulada', () => {
     await page.goto('/mes/2026-03');
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Março de 2026');
+    // Destaque: o realizado em evidência; os previstos do mês menores.
+    await expect(page.getByTestId('destaque-rotulo')).toHaveText('Saldo atual');
+    await expect(page.getByTestId('destaque-valor')).toHaveText('R$ 1.955,01');
+    await expect(page.getByTestId('destaque-apoio')).toContainText('R$ 1.455,01');
+    await expect(page.getByTestId('destaque-entradas')).toHaveText('R$ 1.518,27');
+    await expect(page.getByTestId('destaque-saidas')).toHaveText('R$ 815,02');
+    await expect(page.getByTestId('destaque-fecho')).toHaveText('R$ 1.203,25');
+    // A tabela Previsto | Realizado fica em "Detalhes do mês", recolhida.
+    await expect(page.getByTestId('resumo')).toBeHidden();
+    await abrirDetalhesDoMes(page);
     const esperado: Record<string, [string, string]> = {
       'saldo-inicial': ['R$ 500,00', 'R$ 500,00'],
       entradas: ['R$ 1.518,27', 'R$ 1.500,00'],
@@ -222,6 +237,7 @@ test.describe('visão do mês (US3) — API simulada', () => {
   test('US3.4: resultado previsto negativo aparece em vermelho', async ({ page }) => {
     await simular(page, [lanc('9', 'expense', 'Léo Casa', 90000, 'planned')]);
     await page.goto('/mes/2026-03');
+    await abrirDetalhesDoMes(page);
     await expect(celula(page, 'resultado', 'previsto')).toHaveText('-R$ 900,00');
     // vermelho = --saida do tema claro
     await expect(celula(page, 'resultado', 'previsto')).toHaveCSS('color', 'oklch(0.53 0.19 25)');
@@ -238,17 +254,76 @@ test.describe('visão do mês (US3) — API simulada', () => {
     await simular(page);
     await page.goto('/mes/2026-03');
     await expect(page.getByTestId('atrasada')).toHaveCount(1);
+    await abrirFiltrosDoMes(page);
     await page.getByRole('radio', { name: 'Realizadas' }).click();
+    await aplicarFiltrosDoMes(page);
     await expect(page).toHaveURL(/situacao=settled/);
+    await expect(page.getByTestId('filtros-contador')).toHaveText('1');
     await expect(page.getByTestId('lancamento')).toHaveCount(2);
   });
 
   test('filtro de carteira vai à API e fica na query string', async ({ page }) => {
     const pedidos = await simular(page);
     await page.goto('/mes/2026-03');
+    await abrirFiltrosDoMes(page);
     await page.getByTestId('filtro-carteira').filter({ hasText: 'Azul' }).click();
+    await aplicarFiltrosDoMes(page);
     await expect(page).toHaveURL(/carteiras=w-azul/);
     await expect.poll(() => pedidos.some((p) => p.includes('walletIds=w-azul'))).toBe(true);
+    // O filtro ligado vira um chip removível ao lado do botão.
+    await page.getByRole('button', { name: 'Remover filtro Azul' }).click();
+    await expect(page).not.toHaveURL(/carteiras=/);
+  });
+
+  test('filtros recolhidos num botão; o painel fecha com Esc e filtra por categoria', async ({
+    page,
+  }) => {
+    const pedidos = await simular(page);
+    const categoria = (id: string, name: string, kind: string, isDefault = false) => ({
+      id,
+      name,
+      kind,
+      icon: kind === 'income' ? 'wallet' : 'shopping-cart',
+      color: '#43A047',
+      isDefault,
+      archived: false,
+      version: 1,
+    });
+    await page.route('**/api/v1/categories**', (r) =>
+      r.fulfill({
+        json: [
+          categoria('c-saida', 'Saída', 'expense', true),
+          categoria('c-mercado', 'Mercado', 'expense'),
+          categoria('c-entrada', 'Entrada', 'income', true),
+        ],
+      }),
+    );
+    await page.route('**/api/v1/tags**', (r) => r.fulfill({ json: [] }));
+    await page.goto('/mes/2026-03');
+
+    // Nada de chips de filtro na tela: só o botão.
+    await expect(page.getByTestId('filtros-abrir')).toHaveText(/Filtros/);
+    await expect(page.getByTestId('filtro-carteira')).toHaveCount(0);
+
+    await abrirFiltrosDoMes(page);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Filtros' })).toHaveCount(0);
+    await expect(page.getByTestId('filtros-abrir')).toBeFocused();
+
+    await abrirFiltrosDoMes(page);
+    await page.getByRole('button', { name: 'Mercado' }).click();
+    await aplicarFiltrosDoMes(page);
+    await expect(page).toHaveURL(/categorias=c-mercado/);
+    await expect.poll(() => pedidos.some((p) => p.includes('categoryIds=c-mercado'))).toBe(true);
+    await expect(page.getByTestId('filtros-ativos')).toContainText('Mercado');
+
+    // Sem rolagem lateral no celular, nem com o painel aberto.
+    await abrirFiltrosDoMes(page);
+    const largura = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(largura).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await page.getByTestId('filtros-limpar').click();
+    await aplicarFiltrosDoMes(page);
+    await expect(page).not.toHaveURL(/categorias=/);
   });
 
   test('tocar no item abre o formulário em edição e salva por PUT', async ({ page }) => {
@@ -342,6 +417,7 @@ test.describe('visão do mês (US3) — stack real', () => {
     await novo('expense', 'Léo Casa', '770,03', '2026-03-20', 'planned');
 
     await page.goto('/mes/2026-03');
+    await abrirDetalhesDoMes(page);
     await expect(celula(page, 'saldo-inicial', 'previsto')).toHaveText('R$ 500,00');
     await expect(celula(page, 'entradas', 'previsto')).toHaveText('R$ 1.518,27');
     await expect(celula(page, 'saidas', 'previsto')).toHaveText('R$ 815,02');

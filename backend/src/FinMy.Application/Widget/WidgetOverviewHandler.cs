@@ -53,7 +53,7 @@ public sealed class GetWidgetOverviewHandler(
     {
         var today = clock.Today;
         var current = YearMonth.From(today).ToString();
-        var monthView = await month.HandleAsync(current, null, null, cancellationToken);
+        var monthView = await month.HandleAsync(current, null, null, null, cancellationToken);
         var nowView = await now.HandleAsync(cancellationToken);
         var overdueEntries = await pending.HandleAsync(cancellationToken);
         var people = await settlements.HandleAsync(current, cancellationToken);

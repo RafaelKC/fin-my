@@ -140,6 +140,10 @@ describe('MesPage', () => {
     harness.detectChanges();
     el = harness.routeNativeElement as HTMLElement;
   }
+  const abrirFiltros = () => {
+    el.querySelector<HTMLButtonElement>('[data-testid="filtros-abrir"]')!.click();
+    harness.detectChanges();
+  };
   const txt = (id: string) =>
     el.querySelector(`[data-testid="${id}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
   // Estes testes são das listas por tipo; o extrato (padrão) tem o seu bloco no fim.
@@ -147,6 +151,7 @@ describe('MesPage', () => {
   afterEach(() => {
     localStorage.removeItem('finmy.prefs.v1');
     http.match((r) => r.url.startsWith('/api/v1/categories'));
+    http.match((r) => r.url.startsWith('/api/v1/tags'));
     http.verify();
   });
 
@@ -616,20 +621,21 @@ describe('MesPage', () => {
       expect(
         el.querySelector('[data-testid="resumo-entradas"] [data-testid="previsto"]')?.textContent,
       ).toContain('R$ 1.518,27');
-      expect(el.querySelector('[data-testid="filtro-tags-abrir"]')?.textContent).toContain(
-        'Tags (1)',
-      );
+      expect(txt('filtros-contador')).toBe('1');
+      http.expectOne('/api/v1/tags?archived=all').flush([bruna, ifood]);
+      harness.detectChanges();
+      expect(txt('filtros-ativos')).toContain('Bruna');
     });
 
     it('escolher uma tag no filtro refaz a consulta com tagIds e guarda na URL', async () => {
       await abrir();
-      el.querySelector<HTMLElement>('[data-testid="filtro-tags-abrir"]')!.click();
+      abrirFiltros();
       http.expectOne('/api/v1/tags?archived=all').flush([bruna, ifood]);
-      harness.detectChanges();
-      await harness.fixture.whenStable();
       harness.detectChanges();
 
       el.querySelector<HTMLElement>('[data-testid="filtro-tag"][data-tag="Bruna"]')!.click();
+      harness.detectChanges();
+      el.querySelector<HTMLElement>('[data-testid="filtros-aplicar"]')!.click();
       await harness.fixture.whenStable();
       http.expectOne('/api/v1/months/2026-03?tagIds=t-bruna').flush(filtrada());
       harness.detectChanges();
@@ -646,7 +652,7 @@ describe('MesPage', () => {
           filterTotals: { incomeCents: 0, expenseCents: 0, purchasesNetCents: 0 },
         }),
       );
-      expect(el.querySelector('[data-testid="filtro-tags-sem-resultado"]')).not.toBeNull();
+      expect(txt('filtro-sem-resultado')).toBe('Nenhum lançamento com estes filtros neste mês.');
       expect(el.querySelector('[data-testid="mes-vazio"]')).toBeNull();
     });
 
@@ -665,6 +671,152 @@ describe('MesPage', () => {
       expect(abrirCompra).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
     });
   });
+  describe('painel de filtros e categorias', () => {
+    const mercado = {
+      id: 'c-mercado',
+      name: 'Mercado',
+      kind: 'expense' as const,
+      icon: 'shopping-cart',
+      color: '#43A047',
+      isDefault: false,
+      archived: false,
+      version: 1,
+    };
+    const saida = { ...mercado, id: 'c-saida', name: 'Saída', icon: 'tag', isDefault: true };
+    const salario = { ...mercado, id: 'c-salario', name: 'Salário', kind: 'income' as const };
+    const responderCategorias = () => {
+      for (const r of http.match((r) => r.url.startsWith('/api/v1/categories'))) {
+        r.flush([saida, mercado, salario]);
+      }
+      harness.detectChanges();
+    };
+
+    it('fica recolhido num botão; o painel abre com carteiras, situação, categorias e tags', async () => {
+      await abrir();
+      responderCategorias();
+      const botao = el.querySelector<HTMLButtonElement>('[data-testid="filtros-abrir"]')!;
+      expect(botao.textContent?.trim()).toBe('Filtros');
+      expect(botao.getAttribute('aria-expanded')).toBe('false');
+      expect(el.querySelector('[data-testid="filtros-ativos"]')).toBeNull();
+      abrirFiltros();
+      http.expectOne('/api/v1/tags?archived=all').flush([bruna]);
+      harness.detectChanges();
+      expect(botao.getAttribute('aria-expanded')).toBe('true');
+      expect(el.querySelectorAll('[data-testid="filtro-carteira"]')).toHaveLength(2);
+      expect(txt('filtro-categorias')).toContain('Mercado');
+      expect(txt('filtro-categorias')).toContain('Salário');
+      expect(
+        el.querySelector('[data-testid="filtro-categoria"][data-categoria="Mercado"] svg'),
+      ).not.toBeNull();
+      expect(el.querySelectorAll('[data-testid="filtro-tag"]')).toHaveLength(1);
+    });
+
+    it('escolher categoria só vale ao aplicar; vai à URL e à API como categoryIds', async () => {
+      await abrir();
+      responderCategorias();
+      abrirFiltros();
+      http.expectOne('/api/v1/tags?archived=all').flush([]);
+      harness.detectChanges();
+      el.querySelector<HTMLElement>(
+        '[data-testid="filtro-categoria"][data-categoria="Mercado"]',
+      )!.click();
+      el.querySelector<HTMLElement>('[data-testid="filtro-situacao-planned"]')!.click();
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/mes/2026-03');
+      el.querySelector<HTMLElement>('[data-testid="filtros-aplicar"]')!.click();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/mes/2026-03?situacao=planned&categorias=c-mercado');
+      http.expectOne('/api/v1/months/2026-03?categoryIds=c-mercado').flush(
+        visao({
+          entries: [entry({ id: 'x', kind: 'expense', description: 'Feira', status: 'planned' })],
+          filterTotals: { incomeCents: 0, expenseCents: 150000, purchasesNetCents: 0 },
+        }),
+      );
+      harness.detectChanges();
+      expect(txt('filtros-contador')).toBe('2');
+      expect(txt('filtros-ativos')).toContain('Previstas');
+      expect(txt('filtros-ativos')).toContain('Mercado');
+      expect(el.querySelector('[data-testid="totais-filtro"]')).not.toBeNull();
+    });
+
+    it('chip removível tira só aquele filtro; "Limpar" tira todos', async () => {
+      await abrir('/mes/2026-03?carteiras=w-azul&situacao=settled&categorias=c-mercado');
+      responderCategorias();
+      const chips = () => [...el.querySelectorAll<HTMLElement>('[data-testid="filtro-ativo"]')];
+      expect(chips().map((c) => c.getAttribute('aria-label'))).toEqual([
+        'Remover filtro Azul',
+        'Remover filtro Realizadas',
+        'Remover filtro Mercado',
+      ]);
+      chips()[1].click();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/mes/2026-03?carteiras=w-azul&categorias=c-mercado');
+      el.querySelector<HTMLElement>('[data-testid="filtros-limpar-tudo"]')!.click();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/mes/2026-03');
+      http.expectOne('/api/v1/months/2026-03').flush(visao());
+    });
+
+    it('"Limpar" no painel zera o rascunho; fechar sem aplicar não muda nada', async () => {
+      await abrir('/mes/2026-03?situacao=planned');
+      abrirFiltros();
+      http.expectOne('/api/v1/tags?archived=all').flush([]);
+      el.querySelector<HTMLElement>('[data-testid="filtros-limpar"]')!.click();
+      harness.detectChanges();
+      expect(
+        el.querySelector('[data-testid="filtro-situacao-todas"]')?.getAttribute('aria-checked'),
+      ).toBe('true');
+      el.querySelector<HTMLElement>('[data-testid="filtros-fechar"]')!.click();
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/mes/2026-03?situacao=planned');
+      expect(document.activeElement).toBe(el.querySelector('[data-testid="filtros-abrir"]'));
+    });
+  });
+
+  describe('destaque e detalhes do mês', () => {
+    it('mês de hoje: saldo atual em destaque e os previstos menores', async () => {
+      await abrir();
+      expect(txt('destaque-rotulo')).toBe('Saldo atual');
+      expect(txt('destaque-valor')).toBe('R$ 1.955,01');
+      expect(txt('destaque-apoio')).toBe('Resultado até agora R$ 1.455,01');
+      expect(txt('destaque-entradas')).toBe('R$ 1.518,27');
+      expect(txt('destaque-saidas')).toBe('R$ 815,02');
+      expect(txt('destaque')).toContain('Saldo final previsto R$ 1.203,25');
+    });
+
+    it('mês passado: o realizado é o saldo final', async () => {
+      await abrir('/mes/2026-02', visao({ month: '2026-02' }));
+      expect(txt('destaque-rotulo')).toBe('Saldo final');
+      expect(txt('destaque-apoio')).toContain('Resultado do mês');
+    });
+
+    it('mês futuro: sem realizado, o destaque é o saldo final previsto', async () => {
+      await abrir('/mes/2026-05', visao({ month: '2026-05' }));
+      expect(txt('destaque-rotulo')).toBe('Saldo final previsto');
+      expect(txt('destaque-valor')).toBe('R$ 1.203,25');
+      expect(el.querySelector('[data-testid="destaque-apoio"]')).toBeNull();
+      expect(txt('destaque')).toContain('Resultado previsto R$ 703,25');
+    });
+
+    it('tabela Previsto | Realizado recolhida por padrão; aberta fica lembrada', async () => {
+      await abrir();
+      const alternar = el.querySelector<HTMLButtonElement>('[data-testid="detalhes-alternar"]')!;
+      const tabela = el.querySelector<HTMLTableElement>('[data-testid="resumo"]')!;
+      expect(alternar.getAttribute('aria-expanded')).toBe('false');
+      expect(tabela.hidden).toBe(true);
+      alternar.click();
+      harness.detectChanges();
+      expect(alternar.getAttribute('aria-expanded')).toBe('true');
+      expect(tabela.hidden).toBe(false);
+      expect(JSON.parse(localStorage.getItem('finmy.prefs.v1')!)).toEqual({
+        monthLayout: 'tipo',
+        monthDetailsOpen: true,
+      });
+    });
+  });
+
   describe('extrato (issue #247)', () => {
     beforeEach(() => localStorage.removeItem('finmy.prefs.v1'));
 
@@ -799,12 +951,15 @@ describe('MesPage', () => {
 
     it('filtro de tipo vai para a query e mantém o saldo do dia', async () => {
       await abrir('/mes/2026-03?tipo=invoice', comExtrato());
+      abrirFiltros();
       expect(
         el.querySelector('[data-testid="filtro-tipo-invoice"]')?.getAttribute('aria-checked'),
       ).toBe('true');
       expect(dias()).toHaveLength(1);
       expect(txt('extrato-dia-saldo')).toContain('R$ 1.003,25');
       el.querySelector<HTMLButtonElement>('[data-testid="filtro-tipo-income"]')!.click();
+      harness.detectChanges();
+      el.querySelector<HTMLButtonElement>('[data-testid="filtros-aplicar"]')!.click();
       await harness.fixture.whenStable();
       expect(TestBed.inject(Router).url).toBe('/mes/2026-03?tipo=income');
     });

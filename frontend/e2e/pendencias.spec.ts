@@ -150,7 +150,7 @@ test.describe('pendências (US4) — API simulada', () => {
     await expect(page.getByTestId('pendencias-pagar')).toHaveText('R$ 120,50');
 
     await page.goto('/mes/2026-04');
-    await expect(page.getByTestId('resumo')).toBeVisible();
+    await expect(page.getByTestId('destaque')).toBeVisible();
     await expect(page.getByTestId('pendencias')).toHaveCount(0);
   });
 

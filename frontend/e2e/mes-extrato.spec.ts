@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirFiltrosDoMes, aplicarFiltrosDoMes } from './navegacao';
 
 // Issue #247 — extrato da visão do mês: lista única por dia, subtotal, saldo acumulado Previsto/Realizado,
 // filtro de tipo, fatura que abre as compras ali mesmo e a escolha "Extrato | Por tipo" lembrada no aparelho.
@@ -193,7 +194,9 @@ test.describe('extrato do mês (issue #247) — API simulada', () => {
     await simular(page);
     await page.goto('/mes/2026-03');
 
+    await abrirFiltrosDoMes(page);
     await page.getByTestId('filtro-tipo-invoice').click();
+    await aplicarFiltrosDoMes(page);
     await expect(page).toHaveURL(/tipo=invoice/);
     await expect(page.getByTestId('extrato-linha')).toHaveCount(1);
 
