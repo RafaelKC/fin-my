@@ -61,6 +61,7 @@ public sealed class UpdateInstallmentPlanHandler(ICreditCardStore cards, ICardPu
 
         // As parcelas recriadas mantêm as tags da primeira parcela antiga (a pessoa não perde a tag ao mudar N ou o valor).
         var settlementTagId = old.Count > 0 ? old[0].SettlementTagId : null;
+        var categoryId = old.Count > 0 ? old[0].CategoryId : null;
         var commonTagIds = old.Count > 0
             ? (await purchases.GetTagIdsAsync(old[0], cancellationToken)).Where(id => id != settlementTagId).ToList()
             : [];
@@ -78,6 +79,7 @@ public sealed class UpdateInstallmentPlanHandler(ICreditCardStore cards, ICardPu
             var invoice = await invoices.GetOrCreateAsync(card.Id, item.DueMonth, cancellationToken);
             var parcel = CardPurchase.CreateInstallment(card.Id, invoice.Id, plan, item.Number, Money.FromCents(item.AmountCents), notes);
             parcel.ChangeSettlementTag(settlementTagId);
+            parcel.ChangeCategory(categoryId);
             purchases.Add(parcel);
             purchases.AddTags(parcel, commonTagIds);
             created.Add(parcel);
