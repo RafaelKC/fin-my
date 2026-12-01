@@ -3,6 +3,7 @@ import type { FiltroSituacao } from '../mes-logic';
 
 export { alternarId } from '../../../shared/filtros/filtros-logic';
 import type { FiltroTipo } from '../extrato/extrato-logic';
+import { traduzivel } from '@/core/i18n';
 
 /** Filtros da visão do mês, todos na query string (`carteiras`, `situacao`, `tipo`, `tags`, `categorias`). */
 export interface FiltrosMes {
@@ -36,8 +37,8 @@ export interface NomesFiltro {
 }
 
 const ROTULO_SITUACAO: Record<'planned' | 'settled', string> = {
-  planned: 'Previstas',
-  settled: 'Realizadas',
+  planned: traduzivel('Previstas'),
+  settled: traduzivel('Realizadas'),
 };
 
 /** Quantos filtros estão ligados (cada carteira, tag e categoria conta um). */
@@ -56,7 +57,7 @@ export function chipsAtivos(f: FiltrosMes, nomes: NomesFiltro, comTipo = true): 
   const chips: ChipFiltro[] = [];
   for (const id of f.carteiras) {
     const c = nomes.carteira(id);
-    chips.push({ grupo: 'carteira', id, rotulo: c?.nome ?? 'Carteira', cor: c?.cor });
+    chips.push({ grupo: 'carteira', id, rotulo: c?.nome ?? traduzivel('Carteira'), cor: c?.cor });
   }
   if (f.situacao !== null) {
     chips.push({ grupo: 'situacao', id: f.situacao, rotulo: ROTULO_SITUACAO[f.situacao] });
@@ -66,11 +67,11 @@ export function chipsAtivos(f: FiltrosMes, nomes: NomesFiltro, comTipo = true): 
   }
   for (const id of f.categorias) {
     const c = nomes.categoria(id);
-    chips.push({ grupo: 'categoria', id, rotulo: c?.nome ?? 'Categoria', cor: c?.cor });
+    chips.push({ grupo: 'categoria', id, rotulo: c?.nome ?? traduzivel('Categoria'), cor: c?.cor });
   }
   for (const id of f.tags) {
     const t = nomes.tag(id);
-    chips.push({ grupo: 'tag', id, rotulo: t?.nome ?? 'Tag', cor: t?.cor });
+    chips.push({ grupo: 'tag', id, rotulo: t?.nome ?? traduzivel('Tag'), cor: t?.cor });
   }
   return chips;
 }

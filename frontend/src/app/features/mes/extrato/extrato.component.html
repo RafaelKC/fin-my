@@ -104,7 +104,7 @@
                   </span>
                   <span class="texto">
                     <span class="descricao">
-                      <span class="descricao-texto">Fatura {{ l.fatura.creditCardName }}</span>
+                      <span class="descricao-texto">{{ 'Fatura {cartao}' | t: { cartao: l.fatura.creditCardName } }}</span>
                       <app-icone
                         class="seta-fatura"
                         [nome]="aberta(l.fatura) ? 'expand_less' : 'expand_more'"
@@ -120,10 +120,10 @@
                           {{ carteira }} ·
                         }
                         <span class="so-largo"
-                          >Total {{ l.fatura.totalCents | brl }} · Pago
+                          >{{ 'Total' | t }} {{ l.fatura.totalCents | brl }} · {{ 'Pago' | t }}
                           {{ l.fatura.paidCents | brl }} ·</span
                         >
-                        Restante {{ l.fatura.remainingCents | brl }}
+                        {{ 'Restante' | t }} {{ l.fatura.remainingCents | brl }}
                         @if (l.fatura.estimateCents) {
                           · {{ textoEstimativa(l.fatura) }}
                         }
@@ -140,7 +140,7 @@
                     data-testid="extrato-fatura-caixinha"
                     [checked]="faturaPaga(l.fatura)"
                     [disabled]="alterandoId() === idFatura(l.fatura) || faturaSemAcao(l.fatura)"
-                    [attr.aria-label]="('Fatura ' | t) + l.fatura.creditCardName + ': paga'"
+                    [attr.aria-label]="'Fatura {cartao}: paga' | t: { cartao: l.fatura.creditCardName }"
                     (change)="alternarFatura.emit(l.fatura)"
                   />
                 </label>

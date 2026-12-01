@@ -72,7 +72,7 @@
           >
           @if (d.principal.apoio; as apoio) {
             <span class="saldo-real" data-testid="destaque-apoio">
-              {{ apoio.rotulo }}
+              {{ apoio.rotulo | t }}
               <strong [class.negativo]="apoio.valor < 0">{{ apoio.valor | brl }}</strong>
             </span>
           }
@@ -112,10 +112,7 @@
       </h2>
       <table id="detalhes-mes" class="resumo" data-testid="resumo" [hidden]="!detalhesAbertos()">
         <caption class="so-leitor">
-          Previsto e realizado de
-          {{
-            rotuloMes()
-          }}
+          {{ 'Previsto e realizado de {mes}' | t: { mes: rotuloMes() } }}
         </caption>
         <thead>
           <tr>
@@ -128,7 +125,7 @@
           @for (linha of linhasResumo(); track linha.id) {
             <tr [attr.data-testid]="'resumo-' + linha.id">
               <th scope="row">
-                {{ linha.rotulo }}
+                {{ linha.rotulo | t }}
                 @if (linha.nota) {
                   <small class="nota">{{ linha.nota }}</small>
                 }
@@ -294,7 +291,7 @@
                         />
                         @if ((e.splitCount ?? 0) > 1) {
                           <span class="selo" data-testid="selo-divisao"
-                            >Dividida em {{ e.splitCount }}</span
+                            >{{ 'Dividida em {n}' | t: { n: e.splitCount } }}</span
                           >
                         }
                         @if (atrasada(e)) {
@@ -333,11 +330,11 @@
                             data-testid="fatura-abrir"
                             (click)="abrirFatura(f)"
                           >
-                            Fatura {{ f.creditCardName }}
+                            {{ 'Fatura {cartao}' | t: { cartao: f.creditCardName } }}
                           </button>
                           <span class="meta" data-testid="fatura-valores">
-                            Total {{ f.totalCents | brl }} · Pago {{ f.paidCents | brl }} · Restante
-                            {{ f.remainingCents | brl }}
+                            {{ 'Total' | t }} {{ f.totalCents | brl }} · {{ 'Pago' | t }}
+                            {{ f.paidCents | brl }} · {{ 'Restante' | t }} {{ f.remainingCents | brl }}
                           </span>
                           @if (f.estimateCents) {
                             <span class="meta" data-testid="fatura-estimativa">{{
@@ -355,7 +352,7 @@
                               data-testid="fatura-caixinha"
                               [checked]="faturaPaga(f)"
                               [disabled]="alterandoId() === idFatura(f) || faturaSemAcao(f)"
-                              [attr.aria-label]="('Fatura ' | t) + f.creditCardName + ': paga'"
+                              [attr.aria-label]="'Fatura {cartao}: paga' | t: { cartao: f.creditCardName }"
                               (change)="alternarFatura(f)"
                             />
                             <span data-testid="fatura-situacao">{{ rotuloFatura(f) }}</span>
@@ -386,7 +383,7 @@
                           <app-selo-via-claude [via]="e.createdVia" />
                           @if ((e.splitCount ?? 0) > 1) {
                             <span class="selo" data-testid="selo-divisao"
-                              >Dividida em {{ e.splitCount }}</span
+                              >{{ 'Dividida em {n}' | t: { n: e.splitCount } }}</span
                             >
                           }
                           @if (atrasada(e)) {
@@ -435,7 +432,7 @@
                         </span>
                         <span class="texto">
                           <span class="descricao">
-                            <span class="descricao-texto">Fatura {{ f.creditCardName }}</span>
+                            <span class="descricao-texto">{{ 'Fatura {cartao}' | t: { cartao: f.creditCardName } }}</span>
                           </span>
                           <span class="meta">
                             <span
@@ -445,7 +442,7 @@
                               >{{ rotuloFatura(f) }}</span
                             >
                             <span class="meta-texto">
-                              vence {{ data(f.dueDate) }} ·
+                              {{ 'vence {data}' | t: { data: data(f.dueDate) } }} ·
                               <span class="so-largo"
                                 >{{ 'Total' | t }}
                                 <span data-testid="fatura-total">{{ f.totalCents | brl }}</span> {{ '· Pago' | t }}
@@ -472,7 +469,7 @@
                           data-testid="fatura-caixinha"
                           [checked]="faturaPaga(f)"
                           [disabled]="alterandoId() === idFatura(f) || faturaSemAcao(f)"
-                          [attr.aria-label]="('Fatura ' | t) + f.creditCardName + ': paga'"
+                          [attr.aria-label]="'Fatura {cartao}: paga' | t: { cartao: f.creditCardName }"
                           (change)="alternarFatura(f)"
                         />
                       </label>
@@ -503,7 +500,7 @@
                       <app-selo-via-claude [via]="c.createdVia" />
                       @if ((c.splitCount ?? 0) > 1) {
                         <span class="selo" data-testid="selo-divisao"
-                          >Dividida em {{ c.splitCount }}</span
+                          >{{ 'Dividida em {n}' | t: { n: c.splitCount } }}</span
                         >
                       }
                     </span>
@@ -538,7 +535,7 @@
               [attr.aria-expanded]="transferenciasAbertas()"
               (click)="transferenciasAbertas.set(!transferenciasAbertas())"
             >
-              Transferências ({{ transferencias().length }})
+              {{ 'Transferências ({n})' | t: { n: transferencias().length } }}
               <app-icone [nome]="transferenciasAbertas() ? 'expand_less' : 'expand_more'" />
             </button>
           </h2>

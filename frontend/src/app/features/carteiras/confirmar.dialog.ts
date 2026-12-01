@@ -27,9 +27,9 @@ export type ConfirmarResultado = string | null;
     ZardNativeSelectDirective,
   ],
   template: `
-    <h2 z-dialog-title>{{ data.titulo }}</h2>
+    <h2 z-dialog-title>{{ data.titulo | t }}</h2>
     <div class="dialogo-corpo">
-      <p>{{ data.mensagem }}</p>
+      <p>{{ data.mensagem | t }}</p>
       @if (data.escolherPrincipal; as opcoes) {
         <label for="nova-principal">{{ 'Nova carteira principal' | t }}</label>
         <select
@@ -58,7 +58,7 @@ export type ConfirmarResultado = string | null;
         [disabled]="data.escolherPrincipal && !escolhida()"
         (click)="ref.close(escolhida())"
       >
-        {{ data.confirmar }}
+        {{ data.confirmar | t }}
       </button>
     </footer>
   `,

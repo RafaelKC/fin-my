@@ -8,7 +8,7 @@
     [attr.aria-controls]="nome() + '-painel'"
     [attr.aria-expanded]="aberto()"
     [attr.aria-pressed]="quantos() > 0"
-    [attr.aria-label]="quantos() > 0 ? ('Filtros, ' | t) + quantos() + ' ligados' : ('Filtros' | t)"
+    [attr.aria-label]="quantos() > 0 ? ('Filtros, {n} ligados' | t: { n: quantos() }) : ('Filtros' | t)"
     (click)="abrir()"
   >
     <app-icone nome="filter" tamanho="1rem" />
@@ -33,7 +33,7 @@
             @if (c.cor) {
               <span class="cor" [style.background]="c.cor" aria-hidden="true"></span>
             }
-            <span class="ativo-texto">{{ c.rotulo }}</span>
+            <span class="ativo-texto">{{ c.rotulo | t }}</span>
             <app-icone nome="close" tamanho="0.875rem" />
           </button>
         </li>

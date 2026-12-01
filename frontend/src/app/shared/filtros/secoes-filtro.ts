@@ -7,12 +7,13 @@ import { ordenarPorUso } from '../tag-picker/tag-picker-logic';
 import { Tag } from '../tag-picker/tag.models';
 import { ESTILO_SECAO_FILTRO } from './estilo-secao';
 import { OpcaoFiltro } from './filtros-logic';
-import { TPipe } from '@/core/i18n';
+import { TPipe, traduzivel } from '@/core/i18n';
 
 /** Grupo de escolha única do painel de filtros ("Todas", "Previstas", "Realizadas"…). */
 @Component({
   selector: 'app-filtro-opcoes',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TPipe],
   styles: [':host { display: block; min-width: 0; }', ESTILO_SECAO_FILTRO],
   template: `
     <fieldset class="secao">
@@ -32,7 +33,7 @@ import { TPipe } from '@/core/i18n';
             [attr.aria-checked]="valor() === o.valor"
             (click)="escolher.emit(o.valor)"
           >
-            {{ o.rotulo }}
+            {{ o.rotulo | t }}
           </button>
         }
       </div>
@@ -60,7 +61,7 @@ export class FiltroOpcoes {
         <legend>{{ 'Categorias' | t }}</legend>
         @for (grupo of grupos(); track grupo.id) {
           @if (grupos().length > 1) {
-            <p class="subtitulo">{{ grupo.titulo }}</p>
+            <p class="subtitulo">{{ grupo.titulo | t }}</p>
           }
           <div class="chips">
             @for (c of grupo.itens; track c.id) {
@@ -95,8 +96,8 @@ export class FiltroCategorias {
   protected readonly grupos = computed(() => {
     const ativas = this.api.ativas() ?? [];
     return [
-      { id: 'expense' as const, titulo: 'Saídas' },
-      { id: 'income' as const, titulo: 'Entradas' },
+      { id: 'expense' as const, titulo: traduzivel('Saídas') },
+      { id: 'income' as const, titulo: traduzivel('Entradas') },
     ]
       .filter((g) => this.tipos().includes(g.id))
       .map((g) => ({ ...g, itens: ativas.filter((c) => c.kind === g.id) }))

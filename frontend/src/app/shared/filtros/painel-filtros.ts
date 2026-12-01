@@ -10,7 +10,7 @@ import {
 import { Icone } from '@/shared/ui/icone';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ChipFiltro } from './filtros-logic';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 /**
  * Casca dos filtros de uma lista (mês, fatura): um botão "Filtros" (com quantos estão ligados), os
@@ -88,6 +88,6 @@ export class PainelFiltros {
   }
 
   protected rotuloRemover(chip: ChipFiltro): string {
-    return `Remover filtro ${chip.rotulo}`;
+    return t('Remover filtro {filtro}', { filtro: t(chip.rotulo) });
   }
 }

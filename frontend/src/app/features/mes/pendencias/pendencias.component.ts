@@ -19,7 +19,7 @@ import { mensagemExclusao, rotuloRealizar, tituloAviso } from './pendencias.logi
 import { PendenciasService } from './pendencias.service';
 import { Avisos } from '@/shared/ui/avisos';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 /** Tempo do "Desfazer" depois de excluir (RT-09). */
 export const DESFAZER_MS = 8000;
@@ -114,7 +114,7 @@ export class PendenciasComponent {
   }
 
   protected rotuloTipo(entry: Entry): string {
-    return entry.kind === 'income' ? 'A receber' : 'A pagar';
+    return entry.kind === 'income' ? t('A receber') : t('A pagar');
   }
 
   private aplicar(acao: AcaoPendencia): void {
@@ -147,7 +147,7 @@ export class PendenciasComponent {
     ref.onAction().subscribe(() => {
       this.service.restaurar(batchId).subscribe({
         next: () =>
-          this.avisos.open('Exclusão desfeita.', undefined, {
+          this.avisos.open(t('Exclusão desfeita.'), undefined, {
             duration: 4000,
             verticalPosition: 'top',
           }),

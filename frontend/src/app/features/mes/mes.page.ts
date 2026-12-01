@@ -77,16 +77,16 @@ import {
   MonthReading,
 } from '../../core/prefs/device-prefs.service';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t, traduzivel } from '@/core/i18n';
 
 const DESKTOP = '(min-width: 1024px)';
 
 const ROTULO_SITUACAO_FATURA: Record<InvoiceStatus, string> = {
-  no_amount_due: 'Sem valor a pagar',
-  paid: 'Paga',
-  open: 'Aberta',
-  closed: 'Fechada',
-  overdue: 'Vencida',
+  no_amount_due: traduzivel('Sem valor a pagar'),
+  paid: traduzivel('Paga'),
+  open: traduzivel('Aberta'),
+  closed: traduzivel('Fechada'),
+  overdue: traduzivel('Vencida'),
 };
 
 interface LinhaResumo {
@@ -264,19 +264,19 @@ export class MesPage {
       this.carteirasSelecionadas().length === 1 ||
       [v.planned, v.actual].some((c) => c.transfersInCents !== 0 || c.transfersOutCents !== 0);
     return [
-      par('saldo-inicial', 'Saldo inicial', 'openingBalanceCents', {
-        nota: comSaldoDeCarteira ? 'inclui saldo inicial de carteiras' : undefined,
+      par('saldo-inicial', t('Saldo inicial'), 'openingBalanceCents', {
+        nota: comSaldoDeCarteira ? t('inclui saldo inicial de carteiras') : undefined,
       }),
-      par('entradas', 'Entradas', 'incomeCents'),
-      par('saidas', 'Saídas', 'expenseCents'),
-      par('resultado', 'Resultado', 'resultCents', { destacaNegativo: true }),
+      par('entradas', t('Entradas'), 'incomeCents'),
+      par('saidas', t('Saídas'), 'expenseCents'),
+      par('resultado', t('Resultado'), 'resultCents', { destacaNegativo: true }),
       ...(comTransferencias
         ? [
-            par('transferencias-recebidas', 'Transferências recebidas', 'transfersInCents'),
-            par('transferencias-enviadas', 'Transferências enviadas', 'transfersOutCents'),
+            par('transferencias-recebidas', t('Transferências recebidas'), 'transfersInCents'),
+            par('transferencias-enviadas', t('Transferências enviadas'), 'transfersOutCents'),
           ]
         : []),
-      par('saldo-final', 'Saldo final', 'finalBalanceCents', { destacaNegativo: true }),
+      par('saldo-final', t('Saldo final'), 'finalBalanceCents', { destacaNegativo: true }),
     ];
   });
 
@@ -292,12 +292,12 @@ export class MesPage {
     const futuro = v.month > mesDeHoje;
     const passado = v.month < mesDeHoje;
     const principal = futuro
-      ? { rotulo: 'Saldo final previsto', valor: v.planned.finalBalanceCents, apoio: null }
+      ? { rotulo: t('Saldo final previsto'), valor: v.planned.finalBalanceCents, apoio: null }
       : {
-          rotulo: passado ? 'Saldo final' : 'Saldo atual',
+          rotulo: passado ? t('Saldo final') : t('Saldo atual'),
           valor: v.actual.finalBalanceCents,
           apoio: {
-            rotulo: passado ? 'Resultado do mês' : 'Resultado até agora',
+            rotulo: passado ? t('Resultado do mês') : t('Resultado até agora'),
             valor: v.actual.resultCents,
           },
         };
@@ -307,8 +307,8 @@ export class MesPage {
       saidas: v.planned.expenseCents,
       // No mês futuro o saldo final previsto já é o destaque: aqui vai o resultado previsto.
       fecho: futuro
-        ? { rotulo: 'Resultado previsto', valor: v.planned.resultCents }
-        : { rotulo: 'Saldo final previsto', valor: v.planned.finalBalanceCents },
+        ? { rotulo: t('Resultado previsto'), valor: v.planned.resultCents }
+        : { rotulo: t('Saldo final previsto'), valor: v.planned.finalBalanceCents },
     };
   });
 
@@ -416,7 +416,7 @@ export class MesPage {
   }
 
   protected rotuloFatura(f: MonthInvoiceLine): string {
-    return ROTULO_SITUACAO_FATURA[f.status];
+    return t(ROTULO_SITUACAO_FATURA[f.status]);
   }
 
   /** A caixinha da fatura fica marcada só com a fatura Paga (FR-019). */
@@ -432,8 +432,11 @@ export class MesPage {
   /** 007 US2.1/US2.3: "Previsto R$ 800,00 — lançado R$ 205,53" enquanto vale; depois "Estimado R$ 800,00". */
   protected textoEstimativa(f: MonthInvoiceLine): string {
     return f.estimateActive
-      ? `Previsto ${formatBrl(f.plannedCents)} — lançado ${formatBrl(f.totalCents)}`
-      : `Estimado ${formatBrl(f.estimateCents ?? 0)}`;
+      ? t('Previsto {previsto} — lançado {lancado}', {
+          previsto: formatBrl(f.plannedCents),
+          lancado: formatBrl(f.totalCents),
+        })
+      : t('Estimado {valor}', { valor: formatBrl(f.estimateCents ?? 0) });
   }
 
   protected abrirFatura(f: MonthInvoiceLine): void {
@@ -486,10 +489,10 @@ export class MesPage {
    * Com uma única carteira filtrada a transferência é "enviada" ou "recebida" (US5.2); sem filtro
    * (ou com várias) é só "Transferência": o De → Para já aparece na linha.
    */
-  protected rotuloTransferencia(t: Transfer): string {
+  protected rotuloTransferencia(transf: Transfer): string {
     const selecionadas = this.carteirasSelecionadas();
-    if (selecionadas.length !== 1) return 'Transferência';
-    return t.fromWalletId === selecionadas[0] ? 'Transferência enviada' : 'Transferência recebida';
+    if (selecionadas.length !== 1) return t('Transferência');
+    return transf.fromWalletId === selecionadas[0] ? t('Transferência enviada') : t('Transferência recebida');
   }
 
   protected atrasada(entry: Entry): boolean {
@@ -498,11 +501,11 @@ export class MesPage {
   }
 
   protected rotuloRealizada(entry: Entry): string {
-    return entry.kind === 'income' ? 'Recebida' : 'Paga';
+    return entry.kind === 'income' ? t('Recebida') : traduzivel('Paga');
   }
 
   protected rotuloSituacao(entry: Entry): string {
-    return entry.status === 'planned' ? 'Prevista' : this.rotuloRealizada(entry);
+    return entry.status === 'planned' ? t('Prevista') : this.rotuloRealizada(entry);
   }
 
   protected tentarDeNovo(): void {

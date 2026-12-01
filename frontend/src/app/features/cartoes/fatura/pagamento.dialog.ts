@@ -13,7 +13,7 @@ import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 export interface PagamentoDialogData {
   cardId: string;
@@ -134,15 +134,15 @@ export class PagamentoDialog {
     if (this.ocupado()) return;
     const valor = parseTypedValue(this.valor());
     if (!valor.ok) {
-      this.erro.set('Informe um valor válido.');
+      this.erro.set(t('Informe um valor válido.'));
       return;
     }
     if (this.dataPagamento() === '') {
-      this.erro.set('Informe a data.');
+      this.erro.set(t('Informe a data.'));
       return;
     }
     if (this.carteira() === '') {
-      this.erro.set('Escolha uma carteira.');
+      this.erro.set(t('Escolha uma carteira.'));
       return;
     }
     const corpo = {
@@ -164,7 +164,7 @@ export class PagamentoDialog {
         this.ocupado.set(false);
         this.erro.set(
           asProblem(error)?.code === 'concurrency_conflict'
-            ? 'Este pagamento foi alterado em outro aparelho. Feche e abra de novo.'
+            ? t('Este pagamento foi alterado em outro aparelho. Feche e abra de novo.')
             : problemMessage(error),
         );
       },

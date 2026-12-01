@@ -35,14 +35,14 @@ import {
   rotuloDia,
   valorDaLinha,
 } from './extrato-logic';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t, traduzivel } from '@/core/i18n';
 
 const ROTULO_SITUACAO_FATURA: Record<InvoiceStatus, string> = {
-  no_amount_due: 'Sem valor a pagar',
-  paid: 'Paga',
-  open: 'Aberta',
-  closed: 'Fechada',
-  overdue: 'Vencida',
+  no_amount_due: traduzivel('Sem valor a pagar'),
+  paid: traduzivel('Paga'),
+  open: traduzivel('Aberta'),
+  closed: traduzivel('Fechada'),
+  overdue: traduzivel('Vencida'),
 };
 
 /** Compras de uma fatura aberta no extrato: carregando, carregadas ou com erro. */
@@ -164,7 +164,7 @@ export class ExtratoComponent {
   }
 
   protected rotuloFatura(f: MonthInvoiceLine): string {
-    return ROTULO_SITUACAO_FATURA[f.status];
+    return t(ROTULO_SITUACAO_FATURA[f.status]);
   }
 
   protected faturaPaga(f: MonthInvoiceLine): boolean {
@@ -177,8 +177,11 @@ export class ExtratoComponent {
 
   protected textoEstimativa(f: MonthInvoiceLine): string {
     return f.estimateActive
-      ? `Previsto ${formatBrl(f.plannedCents)} — lançado ${formatBrl(f.totalCents)}`
-      : `Estimado ${formatBrl(f.estimateCents ?? 0)}`;
+      ? t('Previsto {previsto} — lançado {lancado}', {
+          previsto: formatBrl(f.plannedCents),
+          lancado: formatBrl(f.totalCents),
+        })
+      : t('Estimado {valor}', { valor: formatBrl(f.estimateCents ?? 0) });
   }
 
   protected atrasada(entry: Entry): boolean {
@@ -186,19 +189,19 @@ export class ExtratoComponent {
   }
 
   protected rotuloSituacao(entry: Entry): string {
-    if (entry.status === 'planned') return 'Prevista';
-    return entry.kind === 'income' ? 'Recebida' : 'Paga';
+    if (entry.status === 'planned') return t('Prevista');
+    return entry.kind === 'income' ? t('Recebida') : traduzivel('Paga');
   }
 
   protected rotuloRealizada(entry: Entry): string {
-    return entry.kind === 'income' ? 'Recebida' : 'Paga';
+    return entry.kind === 'income' ? t('Recebida') : traduzivel('Paga');
   }
 
   /** Com uma carteira filtrada a transferência é "enviada" ou "recebida"; senão, só "Transferência". */
-  protected rotuloTransferencia(t: Transfer): string {
+  protected rotuloTransferencia(transf: Transfer): string {
     const selecionadas = this.carteirasSelecionadas();
-    if (selecionadas.length !== 1) return 'Transferência';
-    return t.fromWalletId === selecionadas[0] ? 'Transferência enviada' : 'Transferência recebida';
+    if (selecionadas.length !== 1) return t('Transferência');
+    return transf.fromWalletId === selecionadas[0] ? t('Transferência enviada') : t('Transferência recebida');
   }
 
   protected chaveFatura(f: MonthInvoiceLine): string {

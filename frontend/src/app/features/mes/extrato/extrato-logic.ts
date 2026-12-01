@@ -3,18 +3,18 @@ import type { CardPurchase } from '../../lancamento/card-purchase.models';
 import type { Entry } from '../../lancamento/entry.models';
 import { type FiltroSituacao, maisRecentesPrimeiro } from '../mes-logic';
 import type { MonthInvoiceLine, MonthTimelineItem, MonthView, Transfer } from '../month.models';
-import { diaDaSemana, formatarDiaMes } from '@/core/i18n';
+import { diaDaSemana, formatarDiaMes, traduzivel } from '@/core/i18n';
 
 /** Tipos do filtro do extrato (query `tipo`): Entradas, Saídas, Transferências, Faturas e Compras. */
 export type TipoExtrato = 'income' | 'expense' | 'transfer' | 'invoice' | 'purchase';
 export type FiltroTipo = TipoExtrato | null;
 
 export const TIPOS_EXTRATO: readonly { id: TipoExtrato; rotulo: string }[] = [
-  { id: 'income', rotulo: 'Entradas' },
-  { id: 'expense', rotulo: 'Saídas' },
-  { id: 'transfer', rotulo: 'Transferências' },
-  { id: 'invoice', rotulo: 'Faturas' },
-  { id: 'purchase', rotulo: 'Compras' },
+  { id: 'income', rotulo: traduzivel('Entradas') },
+  { id: 'expense', rotulo: traduzivel('Saídas') },
+  { id: 'transfer', rotulo: traduzivel('Transferências') },
+  { id: 'invoice', rotulo: traduzivel('Faturas') },
+  { id: 'purchase', rotulo: traduzivel('Compras') },
 ];
 
 /** `?tipo=` só aceita os tipos do extrato; qualquer outra coisa = todos. */
