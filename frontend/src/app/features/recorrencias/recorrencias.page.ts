@@ -13,7 +13,7 @@ import {
   RecurrenceStatus,
 } from './recurrence.models';
 import { RecurrencesService } from './recurrences.service';
-import { TPipe, formatarDataCompleta } from '@/core/i18n';
+import { TPipe, formatarDataCompleta, t } from '@/core/i18n';
 
 /**
  * Tela `/recorrencias` (005 US1, FR-009): ativas e encerradas com valor, dia, carteira/cartão, próxima
@@ -60,7 +60,7 @@ export class RecorrenciasPage {
   }
 
   protected aviso(r: Recurrence): string | null {
-    return r.needsReview && r.reviewReason ? REVIEW_MESSAGES[r.reviewReason] : null;
+    return r.needsReview && r.reviewReason ? t(REVIEW_MESSAGES[r.reviewReason]) : null;
   }
 
   protected data(iso: string): string {

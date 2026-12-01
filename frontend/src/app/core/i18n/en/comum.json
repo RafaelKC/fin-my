@@ -124,5 +124,14 @@
   "Recorrência": "Recurring",
   "Confirmar exclusão": "Confirm deletion",
   "Filtros, {n} ligados": "Filters, {n} on",
-  "Dividida em {n}": "Split into {n}"
+  "Dividida em {n}": "Split into {n}",
+  "O nome da tag pode ter até {n} caracteres.": "The tag name can have up to {n} characters.",
+  "No máximo {n} tags por lançamento.": "At most {n} tags per entry.",
+  "A tag \"{nome}\" está arquivada.": "The tag \"{nome}\" is archived.",
+  "Não foi possível usar a tag existente. Tente de novo.": "Couldn't use the existing tag. Try again.",
+  "Só uma tag de acerto por lançamento. Usar Dividir?": "Only one settlement tag per entry. Use Split?",
+  "Tags ({n})": "Tags ({n})",
+  "Entradas e saídas por mês e saldo final": "Income and expenses per month and ending balance",
+  "Abrir calendário": "Open calendar",
+  "Data inválida. Use {formato}.": "Invalid date. Use {formato}."
 }

@@ -59,7 +59,7 @@
                     {{ f.creditCardName }}
                   </a>
                   <span class="nota">
-                    vence {{ formatarData(f.dueDate) }} · {{ rotuloSituacao[f.status] }}
+                    {{ 'vence {data}' | t: { data: formatarData(f.dueDate) } }} · {{ rotuloSituacao[f.status] | t }}
                   </span>
                   <strong>{{ f.remainingCents | brl }}</strong>
                 </li>
@@ -75,7 +75,7 @@
           } @else {
             <p>
               <strong data-testid="agora-pendencias-qtd">{{ a.pending.count }}</strong>
-              {{ a.pending.count === 1 ? ('pendência' | t) : ('pendências' | t) }}: a receber
+              {{ (a.pending.count === 1 ? 'pendência: a receber' : 'pendências: a receber') | t }}
               <span data-testid="agora-pendencias-receber">{{
                 a.pending.toReceiveCents | brl
               }}</span>
@@ -97,9 +97,13 @@
               @for (s of a.settlements; track s.tagId) {
                 <li data-testid="agora-acerto">
                   @if (ehCredito(s.accumulatedCents)) {
-                    <span>Crédito da {{ s.tagName }}: {{ abs(s.accumulatedCents) | brl }}</span>
+                    <span>{{
+                      'Crédito da {nome}: {valor}' | t: { nome: s.tagName, valor: (abs(s.accumulatedCents) | brl) }
+                    }}</span>
                   } @else {
-                    <span>{{ s.tagName }} te deve {{ s.accumulatedCents | brl }}</span>
+                    <span>{{
+                      '{nome} te deve {valor}' | t: { nome: s.tagName, valor: (s.accumulatedCents | brl) }
+                    }}</span>
                   }
                 </li>
               }
@@ -164,13 +168,10 @@
       <div class="tabela-rolavel">
         <table class="tabela" data-testid="painel-tabela">
           <caption class="so-leitor">
-            Painel de
             {{
-              ano()
+              (leitura() === 'planned' ? 'Painel de {ano} (Previsto)' : 'Painel de {ano} (Realizado)')
+                | t: { ano: ano() }
             }}
-            ({{
-              leitura() === 'planned' ? ('Previsto' | t) : ('Realizado' | t)
-            }})
           </caption>
           <thead>
             <tr>

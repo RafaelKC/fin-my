@@ -103,7 +103,9 @@
             <dt>{{ 'Saldo acumulado' | t }}</dt>
             @if (ehCredito(row)) {
               <dd class="credito" data-testid="saldo">
-                Crédito da {{ row.tagName }}: {{ abs(row.accumulatedCents) | brl }}
+                {{
+                  'Crédito da {nome}: {valor}' | t: { nome: row.tagName, valor: (abs(row.accumulatedCents) | brl) }
+                }}
               </dd>
             } @else {
               <dd data-testid="saldo">{{ row.accumulatedCents | brl }}</dd>

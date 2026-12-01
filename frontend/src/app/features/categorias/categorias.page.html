@@ -109,9 +109,12 @@
       </div>
       @if (f.excluindo) {
         <p class="ajuda">
-          Os lançamentos com esta categoria voltam para "{{
-            f.tipo === 'income' ? ('Entrada' | t) : ('Saída' | t)
-          }}".
+          {{
+            (f.tipo === 'income'
+              ? 'Os lançamentos com esta categoria voltam para "Entrada".'
+              : 'Os lançamentos com esta categoria voltam para "Saída".'
+            ) | t
+          }}
         </p>
       }
     </form>

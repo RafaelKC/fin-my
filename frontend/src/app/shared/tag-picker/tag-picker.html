@@ -73,14 +73,14 @@
         [disabled]="criando()"
         (click)="criar(nome)"
       >
-        Criar tag "{{ nome }}"
+        {{ 'Criar tag "{nome}"' | t: { nome } }}
       </button>
     }
   }
 
   @if (avisoAcerto()) {
     <p class="aviso" role="alert" data-testid="aviso-duas-de-acerto">
-      {{ mensagemAcerto }}
+      {{ mensagemAcerto | t }}
       @if (dividirDisponivel()) {
         <button type="button" class="link" data-testid="tag-dividir" (click)="irParaDividir()">
           {{ 'Dividir' | t }}

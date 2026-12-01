@@ -36,16 +36,16 @@ import { Transfer } from '../mes/month.models';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
-import { TPipe, formatarDataCompleta } from '@/core/i18n';
+import { TPipe, formatarDataCompleta, t, traduzivel } from '@/core/i18n';
 
 /** Tamanho da página da busca; as demais vêm pelo cursor (research R10). */
 export const TAMANHO_PAGINA = 50;
 
 export const TIPOS_BUSCA: readonly { value: LedgerKind; rotulo: string }[] = [
-  { value: 'income', rotulo: 'Entradas' },
-  { value: 'expense', rotulo: 'Saídas' },
-  { value: 'transfer', rotulo: 'Transferências' },
-  { value: 'card_purchase', rotulo: 'Compras no cartão' },
+  { value: 'income', rotulo: traduzivel('Entradas') },
+  { value: 'expense', rotulo: traduzivel('Saídas') },
+  { value: 'transfer', rotulo: traduzivel('Transferências') },
+  { value: 'card_purchase', rotulo: traduzivel('Compras no cartão') },
 ];
 
 /** `AAAA-MM-DD` → `DD/MM/AAAA` (RT-10). */
@@ -327,7 +327,7 @@ export class BuscaPage {
   }
 
   protected rotuloSituacao(entry: Entry): string {
-    if (entry.status === 'planned') return 'Prevista';
-    return entry.kind === 'income' ? 'Recebida' : 'Paga';
+    if (entry.status === 'planned') return t('Prevista');
+    return entry.kind === 'income' ? t('Recebida') : t('Paga');
   }
 }

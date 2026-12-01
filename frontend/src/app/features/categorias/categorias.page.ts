@@ -11,7 +11,7 @@ import {
 } from '../../shared/categorias/categoria.models';
 import { CategoriasService } from '../../shared/categorias/categorias.service';
 import { ICONES_CATEGORIA, IconeCategoria } from '../../shared/categorias/icones-categoria';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 const CORES = [
   '#2E7D32',
@@ -125,7 +125,7 @@ export class CategoriasPage {
     if (!f) return;
     const nome = f.nome.trim();
     if (nome === '' || nome.length > CATEGORIA_NOME_MAX) {
-      this.erro.set(`Informe um nome de até ${CATEGORIA_NOME_MAX} caracteres.`);
+      this.erro.set(t('Informe um nome de até {n} caracteres.', { n: CATEGORIA_NOME_MAX }));
       return;
     }
     const input = { name: nome, kind: f.tipo, icon: f.icone, color: f.cor };

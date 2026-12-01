@@ -4,7 +4,7 @@ import { TAG_NOME_MAX } from '../../shared/tag-picker/tag.models';
 import { TagsService } from '../../shared/tag-picker/tags.service';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 /** Cadastro de uma pessoa que devolve dinheiro: cria uma Tag de acerto (004 FR-001; 006 US3.1). */
 @Component({
@@ -60,7 +60,7 @@ export class PessoaForm {
     if (this.ocupado()) return;
     const nome = this.nome().trim();
     if (nome === '' || nome.length > TAG_NOME_MAX) {
-      this.erro.set(`Informe um nome de até ${TAG_NOME_MAX} caracteres.`);
+      this.erro.set(t('Informe um nome de até {n} caracteres.', { n: TAG_NOME_MAX }));
       return;
     }
     this.erro.set(null);
@@ -75,7 +75,7 @@ export class PessoaForm {
         this.ocupado.set(false);
         this.erro.set(
           asProblem(error)?.code === 'tag.name_taken'
-            ? 'Já existe uma tag com esse nome.'
+            ? t('Já existe uma tag com esse nome.')
             : problemMessage(error),
         );
       },

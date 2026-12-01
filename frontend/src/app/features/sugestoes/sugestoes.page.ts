@@ -5,7 +5,7 @@ import { Icone } from '@/shared/ui/icone';
 import { BancoLogo } from '../../shared/bancos/banco-logo';
 import { LancamentoLauncher } from '../lancamento/lancamento.launcher';
 import { Sugestao, SugestoesService } from './sugestoes.service';
-import { TPipe } from '@/core/i18n';
+import { TPipe, formatarDiaMes, t } from '@/core/i18n';
 
 /** Data local AAAA-MM-DD de um instante ISO. */
 function dataLocal(iso: string): string {
@@ -43,7 +43,8 @@ export class SugestoesPage {
   protected rotuloData(iso: string): string {
     const d = new Date(iso);
     const p = (n: number) => String(n).padStart(2, '0');
-    return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    const dia = formatarDiaMes(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);
+    return `${dia} ${p(d.getHours())}:${p(d.getMinutes())}`;
   }
 
   protected lancar(s: Sugestao): void {
@@ -83,7 +84,7 @@ export class SugestoesPage {
         if (alvo) this.lancar(alvo);
         else if (abrirId)
           this.erro.set(
-            'Essa sugestão não está aqui: já foi lançada ou descartada, ou é de outra conta.',
+            t('Essa sugestão não está aqui: já foi lançada ou descartada, ou é de outra conta.'),
           );
       },
       error: (error: unknown) => {

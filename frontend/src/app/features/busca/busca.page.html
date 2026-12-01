@@ -27,7 +27,7 @@
             [attr.data-testid]="'tipo-' + t.value"
             (click)="alternarTipo(t.value)"
           >
-            {{ t.rotulo }}
+            {{ t.rotulo | t }}
           </button>
         }
       </div>
@@ -114,7 +114,9 @@
     <p role="status" data-testid="carregando">{{ 'Buscando…' | t }}</p>
   } @else if (erro() === null) {
     <p class="total" role="status" data-testid="total">
-      {{ totalCount() }} {{ totalCount() === 1 ? 'resultado' : 'resultados' }} · Total
+      {{
+        (totalCount() === 1 ? '{n} resultado · Total' : '{n} resultados · Total') | t: { n: totalCount() }
+      }}
       <strong [class.negativo]="totalCents() < 0" data-testid="total-valor">{{
         totalCents() | brl
       }}</strong>
@@ -138,7 +140,7 @@
             />
             @if ((e.splitCount ?? 0) > 1) {
               <span class="selo-divisao" data-testid="selo-divisao"
-                >Dividida em {{ e.splitCount }}</span
+                >{{ 'Dividida em {n}' | t: { n: e.splitCount } }}</span
               >
             }
             <span class="valor-item" [class.negativo]="e.kind === 'expense'">{{
@@ -161,14 +163,14 @@
             />
             @if ((c.splitCount ?? 0) > 1) {
               <span class="selo-divisao" data-testid="selo-divisao"
-                >Dividida em {{ c.splitCount }}</span
+                >{{ 'Dividida em {n}' | t: { n: c.splitCount } }}</span
               >
             }
             <span class="valor-item" [class.negativo]="c.nature === 'debit'">{{
               valorCompra(c) | brl
             }}</span>
             <span class="meta">
-              {{ nomeCartao(c.creditCardId) }} · {{ data(c.date) }} · Compra no cartão
+              {{ nomeCartao(c.creditCardId) }} · {{ data(c.date) }} · {{ 'Compra no cartão' | t }}
             </span>
           </button>
         </li>
@@ -180,7 +182,7 @@
             <span class="valor-item">{{ t.amountCents | brl }}</span>
             <span class="meta">
               {{ nomeCarteira(t.fromWalletId) }} → {{ nomeCarteira(t.toWalletId) }} ·
-              {{ data(t.date) }} · Transferência
+              {{ data(t.date) }} · {{ 'Transferência' | t }}
             </span>
           </div>
           <button

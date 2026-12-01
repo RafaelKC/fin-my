@@ -5,5 +5,11 @@
   "Juntar em…": "Merge into…",
   "Nenhuma tag ainda.": "No tags yet.",
   "Nenhuma tag arquivada.": "No archived tags.",
-  "Tag de acerto": "Settlement tag"
+  "Tag de acerto": "Settlement tag",
+  "· final {n}": "· ending {n}",
+  "Criar tag \"{nome}\"": "Create tag \"{nome}\"",
+  "{n} usos em 90 dias": "{n} uses in 90 days",
+  "Juntar “{nome}” em": "Merge “{nome}” into",
+  "Todos os lançamentos de “{nome}” passarão a ter “{destino}” e “{nome}” deixará de existir.": "All entries with “{nome}” will get “{destino}” and “{nome}” will no longer exist.",
+  "Excluir “{nome}”? Isso não pode ser desfeito.": "Delete “{nome}”? This can't be undone."
 }

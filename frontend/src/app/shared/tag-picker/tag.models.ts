@@ -1,3 +1,4 @@
+import { traduzivel } from '@/core/i18n';
 /** `Tag` do contrato (004 contracts/openapi.yaml). */
 export interface Tag {
   id: string;
@@ -41,4 +42,6 @@ export const TAGS_MAX = 20;
 /** Tamanho máximo do nome (FR-001). */
 export const TAG_NOME_MAX = 30;
 
-export const MENSAGEM_DUAS_DE_ACERTO = 'Só uma tag de acerto por lançamento. Usar Dividir?';
+export const MENSAGEM_DUAS_DE_ACERTO = traduzivel(
+  'Só uma tag de acerto por lançamento. Usar Dividir?',
+);

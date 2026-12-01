@@ -2,6 +2,7 @@ import { monthShortLabel } from '../../core/money';
 import type { PontoAnual } from '../../shared/chart-anual/chart-anual-logic';
 import type { InvoiceStatus } from '../cartoes/card.models';
 import type { YearPanel } from './panel.models';
+import { traduzivel } from '@/core/i18n';
 
 export type Leitura = 'planned' | 'actual';
 
@@ -10,11 +11,11 @@ export const ANO_MINIMO = 2000;
 export const ANO_MAXIMO = 2100;
 
 export const ROTULO_SITUACAO_FATURA: Record<InvoiceStatus, string> = {
-  no_amount_due: 'Sem valor a pagar',
-  paid: 'Paga',
-  open: 'Aberta',
-  closed: 'Fechada',
-  overdue: 'Vencida',
+  no_amount_due: traduzivel('Sem valor a pagar'),
+  paid: traduzivel('Paga'),
+  open: traduzivel('Aberta'),
+  closed: traduzivel('Fechada'),
+  overdue: traduzivel('Vencida'),
 };
 
 export interface LinhaPainel {

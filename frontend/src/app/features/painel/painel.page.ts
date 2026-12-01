@@ -23,7 +23,7 @@ import {
 } from './painel-logic';
 import { NowView, YearPanel } from './panel.models';
 import { PanelService } from './panel.service';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 /**
  * Tela `/painel/:ano` (006 US1, US2; FR-001 a FR-005): "Agora" no topo (saldos, faturas próximas,
@@ -70,7 +70,10 @@ export class PainelPage {
   });
   protected readonly mesAtual = computed(() => (this.agora()?.today ?? today()).slice(0, 7));
   protected readonly descricaoGrafico = computed(
-    () => `${this.leitura() === 'planned' ? 'Previsto' : 'Realizado'} de ${this.ano()}`,
+    () =>
+      this.leitura() === 'planned'
+        ? t('Previsto de {ano}', { ano: this.ano() })
+        : t('Realizado de {ano}', { ano: this.ano() }),
   );
 
   protected readonly rotuloSituacao = ROTULO_SITUACAO_FATURA;

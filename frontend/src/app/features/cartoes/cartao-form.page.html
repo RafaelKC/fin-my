@@ -113,7 +113,7 @@
               class="amostra"
               [style.background]="cor.value"
               [attr.aria-checked]="form.controls.color.value === cor.value"
-              [attr.aria-label]="cor.label"
+              [attr.aria-label]="cor.label | t"
               [class.escolhida]="form.controls.color.value === cor.value"
               (click)="escolherCor(cor.value)"
             ></button>

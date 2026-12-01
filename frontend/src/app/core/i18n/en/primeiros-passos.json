@@ -4,5 +4,18 @@
   "Cadastrar parcelamento em andamento": "Add an installment plan in progress",
   "Dispensar guia": "Dismiss guide",
   "Etapas do guia": "Guide steps",
-  "Primeiros passos": "Getting started"
+  "Primeiros passos": "Getting started",
+  "Etapa {n} de {total}": "Step {n} of {total}",
+  "{n} item cadastrado nesta etapa. Cadastre mais ou toque em \"Continuar\".": "{n} item added in this step. Add more or tap \"Continue\".",
+  "{n} itens cadastrados nesta etapa. Cadastre mais ou toque em \"Continuar\".": "{n} items added in this step. Add more or tap \"Continue\".",
+  "Pessoas que te devolvem dinheiro": "People who pay you back",
+  "Cadastre cada conta ou carteira onde você guarda dinheiro e informe o saldo que está na conta hoje.": "Add each account or wallet where you keep money and enter its balance today.",
+  "Cadastre seus cartões de crédito com o dia de fechamento e o de vencimento.": "Add your credit cards with their closing and due days.",
+  "Quem costuma te devolver dinheiro de gastos divididos? Cadastre cada pessoa para acompanhar quanto ela te deve.": "Who usually pays you back for shared expenses? Add each person to track how much they owe you.",
+  "Parcelamentos em andamento": "Installment plans in progress",
+  "Compras parceladas no cartão que ainda têm parcelas a pagar: marque \"Parcelamento em andamento\" e informe a próxima parcela.": "Card purchases in installments that still have installments to pay: check \"Installment plan in progress\" and enter the next installment.",
+  "Contas fixas e salário": "Fixed bills and salary",
+  "Cadastre o que se repete todo mês, como salário, aluguel e assinaturas.": "Add what repeats every month, like salary, rent and subscriptions.",
+  "Informe um nome de até {n} caracteres.": "Enter a name with up to {n} characters.",
+  "Já existe uma tag com esse nome.": "A tag with this name already exists."
 }

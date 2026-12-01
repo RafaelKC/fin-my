@@ -16,7 +16,11 @@
     @if (recorrencia(); as r) {
       <p class="situacao">
         <span class="selo" [class.cinza]="r.status === 'ended'" data-testid="situacao">{{
-          r.status === 'ended' ? ('Encerrada' | t) : r.endMonth ? ('Ativa até ' | t) + r.endMonth : ('Ativa' | t)
+          r.status === 'ended'
+            ? ('Encerrada' | t)
+            : r.endMonth
+              ? ('Ativa até {mes}' | t: { mes: r.endMonth })
+              : ('Ativa' | t)
         }}</span>
         @if (r.needsReview) {
           <span class="revisar" data-testid="revisar">{{
@@ -44,7 +48,7 @@
               [disabled]="edicao"
               (click)="escolherTipo(t.value)"
             >
-              {{ t.label }}
+              {{ t.label | t }}
             </button>
           }
         </div>
@@ -130,7 +134,7 @@
           <select z-native-select id="regra" (change)="escolherRegra($any($event.target).value)">
             @for (r of regras; track r.value) {
               <option [value]="r.value" [selected]="r.value === referenceMonthRule()">
-                {{ r.label }}
+                {{ r.label | t }}
               </option>
             }
           </select>
@@ -169,7 +173,7 @@
               [attr.aria-checked]="endType() === t.value"
               (click)="escolherTermino(t.value)"
             >
-              {{ t.label }}
+              {{ t.label | t }}
             </button>
           }
         </div>

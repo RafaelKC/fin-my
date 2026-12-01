@@ -33,7 +33,7 @@
                 {{ 'de acerto' | t }}
               </span>
             }
-            <span class="usos" data-testid="tag-usos">{{ t.uses90d }} usos em 90 dias</span>
+            <span class="usos" data-testid="tag-usos">{{ '{n} usos em 90 dias' | t: { n: t.uses90d } }}</span>
           </div>
           <div class="acoes">
             <button
@@ -117,7 +117,7 @@
                     </label>
                   }
                   @case ('juntar') {
-                    <label for="tag-destino">Juntar “{{ p.tag.name }}” em</label>
+                    <label for="tag-destino">{{ 'Juntar “{nome}” em' | t: { nome: p.tag.name } }}</label>
                     <select
                       z-native-select
                       id="tag-destino"
@@ -133,15 +133,16 @@
                     </select>
                     @if (p.confirmando) {
                       <p data-testid="confirmacao-juncao">
-                        Todos os lançamentos de “{{ p.tag.name }}” passarão a ter “{{
-                          nomeDoDestino(p.destinoId)
-                        }}” e “{{ p.tag.name }}” deixará de existir.
+                        {{
+                          'Todos os lançamentos de “{nome}” passarão a ter “{destino}” e “{nome}” deixará de existir.'
+                            | t: { nome: p.tag.name, destino: nomeDoDestino(p.destinoId) }
+                        }}
                       </p>
                     }
                   }
                   @case ('excluir') {
                     <p data-testid="confirmacao-exclusao">
-                      Excluir “{{ p.tag.name }}”? Isso não pode ser desfeito.
+                      {{ 'Excluir “{nome}”? Isso não pode ser desfeito.' | t: { nome: p.tag.name } }}
                     </p>
                   }
                 }

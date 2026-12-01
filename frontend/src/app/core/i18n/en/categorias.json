@@ -9,5 +9,7 @@
   "Nova categoria de entrada": "New income category",
   "Nova categoria de saída": "New expense category",
   "Outra cor": "Other color",
-  "padrão": "default"
+  "padrão": "default",
+  "Os lançamentos com esta categoria voltam para \"Entrada\".": "Entries with this category go back to \"Income\".",
+  "Os lançamentos com esta categoria voltam para \"Saída\".": "Entries with this category go back to \"Expense\"."
 }

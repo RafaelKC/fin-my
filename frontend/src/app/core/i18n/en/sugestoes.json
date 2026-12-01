@@ -1,5 +1,6 @@
 {
   "Descartar": "Dismiss",
   "Lançamentos lidos das notificações do banco no celular. Confira e lance, ou descarte.": "Entries read from bank notifications on your phone. Check and add them, or dismiss.",
-  "Nenhuma sugestão pendente.": "No pending suggestions."
+  "Nenhuma sugestão pendente.": "No pending suggestions.",
+  "Essa sugestão não está aqui: já foi lançada ou descartada, ou é de outra conta.": "This suggestion isn't here: it was already added or dismissed, or it belongs to another account."
 }

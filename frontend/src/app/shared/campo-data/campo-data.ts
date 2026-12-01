@@ -22,6 +22,7 @@ import {
   interpretarData,
   mascararData,
 } from './formato-data';
+import { TPipe, traduzivel } from '@/core/i18n';
 
 /**
  * Campo de data com exibição fixa no formato do app (padrão `dd/mm/aaaa`), independente do idioma
@@ -36,7 +37,7 @@ import {
 @Component({
   selector: 'app-campo-data',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CampoDirective, Icone],
+  imports: [TPipe, CampoDirective, Icone],
   templateUrl: './campo-data.html',
   styleUrl: './campo-data.scss',
   providers: [
@@ -48,7 +49,7 @@ export class CampoData implements ControlValueAccessor {
   readonly inputId = input.required<string>();
   /** Formato de exibição; sem ele, o do app (`FormatoDataService`). */
   readonly formato = input<FormatoData | null>(null);
-  readonly rotuloCalendario = input('Abrir calendário');
+  readonly rotuloCalendario = input<string>(traduzivel('Abrir calendário'));
 
   private readonly formatos = inject(FormatoDataService);
   private readonly nativo = viewChild<ElementRef<HTMLInputElement>>('nativo');

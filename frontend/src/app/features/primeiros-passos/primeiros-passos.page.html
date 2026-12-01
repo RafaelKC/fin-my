@@ -1,7 +1,9 @@
 <div class="guia">
   <header class="topo">
     <h1>{{ 'Primeiros passos' | t }}</h1>
-    <p class="progresso" data-testid="progresso">Etapa {{ indice() + 1 }} de {{ etapas.length }}</p>
+    <p class="progresso" data-testid="progresso">
+      {{ 'Etapa {n} de {total}' | t: { n: indice() + 1, total: etapas.length } }}
+    </p>
     <div class="barra-progresso" aria-hidden="true">
       <span [style.width.%]="((indice() + 1) / etapas.length) * 100"></span>
     </div>
@@ -14,21 +16,24 @@
           [attr.aria-current]="i === indice() ? 'step' : null"
           data-testid="etapa-trilha"
         >
-          {{ e.titulo }}
+          {{ e.titulo | t }}
         </li>
       }
     </ol>
   </header>
 
   <section class="etapa" [attr.aria-labelledby]="'titulo-etapa'" data-testid="etapa">
-    <h2 id="titulo-etapa" data-testid="etapa-titulo">{{ etapa().titulo }}</h2>
-    <p class="explicacao" data-testid="etapa-explicacao">{{ etapa().explicacao }}</p>
+    <h2 id="titulo-etapa" data-testid="etapa-titulo">{{ etapa().titulo | t }}</h2>
+    <p class="explicacao" data-testid="etapa-explicacao">{{ etapa().explicacao | t }}</p>
 
     @if (contar(etapa().chave) > 0) {
       <p class="sucesso" role="status" data-testid="etapa-cadastrados">
-        {{ contar(etapa().chave) }}
-        {{ contar(etapa().chave) === 1 ? ('item cadastrado' | t) : ('itens cadastrados' | t) }} nesta etapa.
-        Cadastre mais ou toque em "Continuar".
+        {{
+          (contar(etapa().chave) === 1
+            ? '{n} item cadastrado nesta etapa. Cadastre mais ou toque em "Continuar".'
+            : '{n} itens cadastrados nesta etapa. Cadastre mais ou toque em "Continuar".'
+          ) | t: { n: contar(etapa().chave) }
+        }}
       </p>
     }
 

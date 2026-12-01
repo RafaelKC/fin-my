@@ -8,7 +8,7 @@ import { FiltroTagsArquivadas, TagsService } from '../../shared/tag-picker/tags.
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 /** Ação em andamento sobre uma tag: edição, junção ou confirmação de exclusão. */
 export type PainelTag =
@@ -107,7 +107,7 @@ export class TagsPage {
     if (p?.tipo !== 'editar') return;
     const nome = p.nome.trim();
     if (nome === '' || nome.length > TAG_NOME_MAX) {
-      this.erro.set(`Informe um nome de até ${TAG_NOME_MAX} caracteres.`);
+      this.erro.set(t('Informe um nome de até {n} caracteres.', { n: TAG_NOME_MAX }));
       return;
     }
     this.executar(

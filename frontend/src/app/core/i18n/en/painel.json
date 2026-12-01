@@ -12,5 +12,12 @@
   "pendências": "pending items",
   "Próximo ano": "Next year",
   "Resultado": "Result",
-  "Ver no mês de hoje": "See in this month"
+  "Ver no mês de hoje": "See in this month",
+  "pendência: a receber": "pending item: to receive",
+  "pendências: a receber": "pending items: to receive",
+  "{nome} te deve {valor}": "{nome} owes you {valor}",
+  "Painel de {ano} (Previsto)": "{ano} dashboard (Planned)",
+  "Painel de {ano} (Realizado)": "{ano} dashboard (Actual)",
+  "Previsto de {ano}": "Planned for {ano}",
+  "Realizado de {ano}": "Actual for {ano}"
 }

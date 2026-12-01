@@ -5,5 +5,9 @@
   "Nenhuma tag de acerto neste mês. Marque uma tag como \"de acerto\" em": "No settlement tags this month. Mark a tag as \"settlement\" in",
   "Saldo acumulado": "Running balance",
   "Saldo acumulado por pessoa": "Running balance per person",
-  "Ver lançamentos de ": "See entries for "
+  "Ver lançamentos de ": "See entries for ",
+  "Gasto": "Spent",
+  "Cobrado": "Charged",
+  "Recebido": "Received",
+  "Crédito da {nome}: {valor}": "{nome}'s credit: {valor}"
 }

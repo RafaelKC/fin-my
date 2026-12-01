@@ -30,7 +30,7 @@
               <span class="meta">
                 {{ rotuloData(s.occurredAt) }} · {{ s.source }}
                 @if (s.cardLast4) {
-                  · final {{ s.cardLast4 }}
+                  {{ '· final {n}' | t: { n: s.cardLast4 } }}
                 }
               </span>
             </div>

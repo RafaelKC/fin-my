@@ -28,10 +28,10 @@ import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
-import { TPipe, centavosParaTexto } from '@/core/i18n';
+import { TPipe, centavosParaTexto, t, traduzivel } from '@/core/i18n';
 
-const SO_ATIVA = 'Cadastre outra carteira antes de arquivar esta: ela é a única ativa.';
-const TEM_LANCAMENTOS = 'Esta carteira tem lançamentos. Você pode arquivá-la.';
+const SO_ATIVA = traduzivel('Cadastre outra carteira antes de arquivar esta: ela é a única ativa.');
+const TEM_LANCAMENTOS = traduzivel('Esta carteira tem lançamentos. Você pode arquivá-la.');
 
 /** `500,00` / `-150,00` para o campo de saldo inicial a partir dos centavos. */
 export function centavosParaCampo(cents: number): string {
@@ -125,7 +125,7 @@ export class CarteiraFormPage {
             this.carregando.set(false);
             this.erro.set(
               asProblem(error)?.code === 'not_found'
-                ? 'Carteira não encontrada.'
+                ? t('Carteira não encontrada.')
                 : problemMessage(error),
             );
           },
@@ -137,8 +137,8 @@ export class CarteiraFormPage {
     const c = this.form.controls.name;
     if ((this.tentou() || c.touched) && c.errors) {
       return c.errors['required']
-        ? 'Informe o nome da carteira.'
-        : `O nome pode ter até ${NOME_CARTEIRA_MAX} caracteres.`;
+        ? t('Informe o nome da carteira.')
+        : t('O nome pode ter até {n} caracteres.', { n: NOME_CARTEIRA_MAX });
     }
     return this.erroNome();
   }
@@ -203,14 +203,17 @@ export class CarteiraFormPage {
     }
     this.outrasAtivas((outras) => {
       if (outras.length === 0) {
-        this.erro.set(SO_ATIVA);
+        this.erro.set(t(SO_ATIVA));
         return;
       }
       this.confirmar(
         {
-          titulo: 'Arquivar carteira principal',
-          mensagem: `"${atual.name}" é a carteira principal. Escolha outra carteira para ser a principal antes de arquivar.`,
-          confirmar: 'Arquivar',
+          titulo: t('Arquivar carteira principal'),
+          mensagem: t(
+          '"{nome}" é a carteira principal. Escolha outra carteira para ser a principal antes de arquivar.',
+          { nome: atual.name },
+        ),
+          confirmar: t('Arquivar'),
           escolherPrincipal: outras,
         },
         (novaId) =>
@@ -228,7 +231,7 @@ export class CarteiraFormPage {
     this.erro.set(null);
     this.info.set(null);
     if (atual.hasEntries) {
-      this.erro.set(TEM_LANCAMENTOS);
+      this.erro.set(t(TEM_LANCAMENTOS));
       return;
     }
     const excluirCom = (novaId?: string) =>
@@ -237,14 +240,14 @@ export class CarteiraFormPage {
         () => void this.router.navigateByUrl('/carteiras'),
       );
     const base = {
-      titulo: 'Excluir carteira',
-      confirmar: 'Excluir',
+      titulo: t('Excluir carteira'),
+      confirmar: t('Excluir'),
     };
     if (!atual.isPrimary) {
       this.confirmar(
         {
           ...base,
-          mensagem: `Excluir "${atual.name}" definitivamente? Isso não pode ser desfeito.`,
+          mensagem: t('Excluir "{nome}" definitivamente? Isso não pode ser desfeito.', { nome: atual.name }),
         },
         excluirCom,
       );
@@ -255,8 +258,8 @@ export class CarteiraFormPage {
         {
           ...base,
           mensagem:
-            `Excluir "${atual.name}" definitivamente? Isso não pode ser desfeito.` +
-            (outras.length > 0 ? ' Ela é a principal: escolha outra para ser a principal.' : ''),
+            t('Excluir "{nome}" definitivamente? Isso não pode ser desfeito.', { nome: atual.name }) +
+            (outras.length > 0 ? t(' Ela é a principal: escolha outra para ser a principal.') : ''),
           escolherPrincipal: outras.length > 0 ? outras : undefined,
         },
         excluirCom,
@@ -306,7 +309,9 @@ export class CarteiraFormPage {
         this.ocupado.set(false);
         const problem = asProblem(error);
         if (problem?.code === 'wallet.name_taken') {
-          this.erroNome.set(problem.detail || 'Já existe uma carteira com esse nome.');
+          this.erroNome.set(
+          problem.detail ? t(problem.detail) : t('Já existe uma carteira com esse nome.'),
+        );
           return;
         }
         this.erro.set(problemMessage(error));
