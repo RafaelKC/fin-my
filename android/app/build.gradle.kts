@@ -99,6 +99,7 @@ kotlin {
 dependencies {
     // App (010): Capacitor (WebView carregando o site) e a ponte do widget.
     implementation(project(":capacitor-android"))
+    implementation(project(":capacitor-app"))
     implementation("androidx.appcompat:appcompat:1.7.1")
 
     // Widget (009 T004): Glance, WorkManager e HTTP.

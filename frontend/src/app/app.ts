@@ -8,6 +8,7 @@ import { ZardSonnerComponent } from '@/shared/components/sonner';
 import { ZardDarkMode } from '@/shared/services/dark-mode';
 import { Avisos } from '@/shared/ui/avisos';
 import { Icone } from '@/shared/ui/icone';
+import { VoltarService } from './core/native/voltar.service';
 import { WidgetBridgeService } from './core/native/widget-bridge.service';
 import { AcentoService } from './core/tema/acento.service';
 
@@ -33,6 +34,9 @@ export class App {
   private readonly acento = inject(AcentoService);
 
   constructor() {
+    // App Android: o Voltar fecha o diálogo aberto (o Lançar) e só sai do app na primeira tela.
+    inject(VoltarService).iniciar();
+
     effect(() => {
       const meta = this.documento.querySelector('meta[name="theme-color"]');
       meta?.setAttribute('content', COR_TEMA[this.tema.themeMode()]);

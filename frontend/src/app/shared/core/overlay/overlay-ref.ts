@@ -5,7 +5,7 @@ import { outputToObservable } from '@angular/core/rxjs-interop';
 
 import { filter, Subject, takeUntil, type Observable } from 'rxjs';
 
-import { isTopmostOverlay, popOverlay, pushOverlay } from './overlay-stack';
+import { isTopmostOverlay, popOverlay, pushOverlay, topmostOverlay } from './overlay-stack';
 
 /** The keys that dismiss the topmost overlay. `Esc` is the legacy IE/Edge spelling. */
 const ESCAPE_KEYS = ['Escape', 'Esc'] as const;
@@ -182,6 +182,16 @@ export abstract class ZardOverlayRefBase<T = unknown, R = unknown> {
     return this.closed$.asObservable();
   }
 
+  /**
+   * Fin-My: o Voltar do Android age como o Esc — fecha este overlay se ele fecha com Esc. Um overlay que não fecha com
+   * Esc (ou que já está fechando) fica como está.
+   */
+  dismissLikeEscape(): void {
+    if (!this._isClosing() && this.closesOnEscape()) {
+      this.close();
+    }
+  }
+
   close(result?: R): void {
     if (this._isClosing()) {
       return;
@@ -248,4 +258,18 @@ export abstract class ZardOverlayRefBase<T = unknown, R = unknown> {
 
     this.close();
   }
+}
+
+/**
+ * Fin-My: fecha o overlay do topo (diálogo, folha, alerta ou gaveta) como o Esc faria. Devolve `false` quando não há
+ * overlay aberto — e `true` mesmo se o do topo não fecha com Esc ou já está fechando, para o Voltar não passar por
+ * cima dele.
+ */
+export function dismissTopmostOverlay(): boolean {
+  const topo = topmostOverlay();
+  if (!(topo instanceof ZardOverlayRefBase)) {
+    return false;
+  }
+  topo.dismissLikeEscape();
+  return true;
 }
