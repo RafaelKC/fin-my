@@ -38,6 +38,11 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options, IClock clock) 
             },
         };
 
+        if (!string.IsNullOrEmpty(request.OAuthAuthorizationId))
+        {
+            descriptor.Claims[TokenClaims.OAuthAuthorization] = request.OAuthAuthorizationId;
+        }
+
         return new IssuedAccessToken(_handler.CreateToken(descriptor), expiresAt);
     }
 }

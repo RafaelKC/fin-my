@@ -16,7 +16,7 @@ public class McpToolContractTests(PostgresFixture postgres) : McpTestBase(postgr
     private static readonly string[] QueryTools =
     [
         "list_catalog", "get_wallet_balances", "get_month_summary", "list_pending",
-        "list_invoices", "get_invoice", "get_settlements", "search_entries",
+        "list_invoices", "get_invoice", "get_settlements", "search_entries", "api_reference",
     ];
 
     private static void Money(JsonElement element, string name, long cents, string text)

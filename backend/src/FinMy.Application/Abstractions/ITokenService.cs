@@ -8,7 +8,8 @@ namespace FinMy.Application.Abstractions;
 /// <param name="SessionId">Sessão = <c>family_id</c> do refresh token (<c>sid</c>).</param>
 /// <param name="Name">Nome da pessoa (<c>name</c>).</param>
 /// <param name="Channel">Canal de origem (<c>channel</c>).</param>
-public sealed record AccessTokenRequest(Guid UserId, Guid TenantId, Guid SessionId, string Name, Channel Channel);
+/// <param name="OAuthAuthorizationId">Autorização do conector (008) quando o token é emitido para uma chamada do Claude; dispensa a sessão <c>sid</c>.</param>
+public sealed record AccessTokenRequest(Guid UserId, Guid TenantId, Guid SessionId, string Name, Channel Channel, string? OAuthAuthorizationId = null);
 
 /// <summary>Access token emitido e o instante em que expira.</summary>
 public sealed record IssuedAccessToken(string Token, DateTimeOffset ExpiresAt);

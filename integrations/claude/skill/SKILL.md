@@ -108,6 +108,14 @@ Para começar do zero ou trazer dados de outro app (Organizze, planilha):
 
 Confira com `list_catalog` antes de lançar, e mostre um resumo do que vai criar antes de começar uma migração grande.
 
+## Editar, excluir e tudo o mais
+
+Para o que não tem ferramenta própria (editar ou excluir lançamentos, compras, transferências, carteiras, cartões e tags; arquivar; mesclar tags; recorrências; planejamento anual; painel; previsão e pagamentos de fatura; sugestões; restaurar exclusões):
+
+1. `api_reference` (com `area`, ex.: "entries") mostra as rotas e os campos.
+2. Leia o item com `api_request` GET, altere os campos e mande o objeto completo (PUT pede `version`).
+3. Confirme com a pessoa antes de excluir, arquivar, mesclar ou mexer em lote.
+
 ## Consultar
 
 | Pergunta | Ferramenta |
