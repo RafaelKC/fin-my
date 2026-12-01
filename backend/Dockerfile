@@ -20,10 +20,6 @@ RUN dotnet publish src/FinMy.Api/FinMy.Api.csproj \
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
-# curl é usado apenas pelo HEALTHCHECK (a imagem aspnet não o inclui).
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app/publish .
 
@@ -34,7 +30,8 @@ EXPOSE 8080
 USER $APP_UID
 
 # /health verifica o servidor e o banco; o compose usa este estado para subir o `web`.
+# Sem curl/apt-get (o build não depende dos espelhos do Ubuntu): HTTP simples pelo /dev/tcp do bash.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD curl --fail --silent http://localhost:8080/health || exit 1
+    CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
 
 ENTRYPOINT ["dotnet", "FinMy.Api.dll"]
