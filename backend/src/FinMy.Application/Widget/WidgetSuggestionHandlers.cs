@@ -1,0 +1,107 @@
+using FinMy.Application.Abstractions;
+using FinMy.Application.Cards;
+using FinMy.Application.Catalog;
+using FinMy.Application.Entries;
+using FinMy.Application.Suggestions;
+using FinMy.Domain.Common;
+using FinMy.Domain.Entries;
+using FinMy.Domain.Suggestions;
+
+namespace FinMy.Application.Widget;
+
+/// <summary>
+/// O que "Adicionar" na notificação vai gravar (010): tipo, descrição, valor, data (dia da notificação no fuso do app) e
+/// onde (cartão para compras, carteira para entradas e saídas), com o nome para a pergunta "Confirmar R$ 45,90 em PicPay?".
+/// </summary>
+public sealed record WidgetSuggestionPlan(
+    Guid Id, string Kind, string Description, long AmountCents, DateOnly Date, string Status, string TargetKind, Guid TargetId, string TargetName);
+
+/// <summary>Resultado do "Adicionar": o plano gravado e o id do lançamento (ou da compra) criado.</summary>
+public sealed record WidgetAcceptedSuggestion(WidgetSuggestionPlan Plan, Guid LinkedId);
+
+public static class WidgetSuggestionErrors
+{
+    public static readonly DomainError AlreadyResolved = new(
+        "suggestion.already_resolved", "Essa sugestão já foi lançada ou descartada.", DomainErrorKind.Conflict);
+}
+
+/// <summary>
+/// Resolve o plano com os mesmos padrões do formulário pré-preenchido do app: cartão/carteira do mesmo banco da notificação
+/// e, sem eles, os padrões de criação do Claude e do relógio (<see cref="CreationDefaults"/>).
+/// </summary>
+public sealed class WidgetSuggestionPlanner(ISuggestionStore store, SuggestionTargets targets, CreationDefaults defaults, CatalogResolver catalog)
+{
+    private static readonly TimeZoneInfo SaoPaulo = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+
+    public async Task<(Suggestion Suggestion, WidgetSuggestionPlan Plan)> PlanAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var suggestion = await store.FindAsync(id, cancellationToken) ?? throw new DomainException(SuggestionErrors.NotFound);
+        var view = (await targets.LoadAsync(cancellationToken))(suggestion);
+        var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(suggestion.OccurredAt, SaoPaulo).DateTime);
+        var names = await catalog.LoadNamesAsync(cancellationToken);
+
+        WidgetSuggestionPlan Plan(string targetKind, Guid targetId, string targetName) => new(
+            suggestion.Id, suggestion.Kind, suggestion.Description, suggestion.AmountCents, date, view.Status, targetKind, targetId, targetName);
+
+        if (suggestion.Kind == "card_purchase")
+        {
+            var card = view.SuggestedCreditCardId ?? (await defaults.CreditCardAsync(suggestion.Description, cancellationToken)).Id;
+            return (suggestion, Plan("credit_card", card, names.CreditCard(card)));
+        }
+
+        var kind = suggestion.Kind == "income" ? EntryKind.Income : EntryKind.Expense;
+        var wallet = view.SuggestedWalletId ?? (await defaults.WalletAsync(kind, suggestion.Description, cancellationToken)).Id;
+        return (suggestion, Plan("wallet", wallet, names.Wallet(wallet)));
+    }
+}
+
+/// <summary>Plano do "Adicionar" para a pergunta de confirmação na notificação (token do app Android).</summary>
+public sealed class GetWidgetSuggestionHandler(WidgetSuggestionPlanner planner)
+{
+    public async Task<WidgetSuggestionPlan> HandleAsync(Guid id, CancellationToken cancellationToken) =>
+        (await planner.PlanAsync(id, cancellationToken)).Plan;
+}
+
+/// <summary>
+/// "Adicionar" confirmado na notificação (010): grava o lançamento ou a compra no cartão pelo plano, sem abrir o app, e marca a
+/// sugestão como lançada. Só sugestões pendentes: um segundo toque não duplica. Gravado com o canal do app Android.
+/// </summary>
+public sealed class AcceptWidgetSuggestionHandler(
+    WidgetSuggestionPlanner planner, ISuggestionStore store, CreateEntryHandler createEntry, CreateCardPurchaseHandler createPurchase)
+{
+    public async Task<WidgetAcceptedSuggestion> HandleAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var (suggestion, plan) = await planner.PlanAsync(id, cancellationToken);
+        if (suggestion.Status != SuggestionStatus.Pending)
+        {
+            throw new DomainException(WidgetSuggestionErrors.AlreadyResolved);
+        }
+
+        var amount = $"{plan.AmountCents / 100},{plan.AmountCents % 100:00}";
+        Guid linkedId;
+        if (plan.TargetKind == "credit_card")
+        {
+            var created = await createPurchase.HandleAsync(
+                new CreateCardPurchaseCommand(plan.Description, amount, null, plan.Date, plan.TargetId, null, null, ConfirmPaidInvoice: false),
+                cancellationToken);
+            linkedId = created.Purchases[0].Id;
+        }
+        else
+        {
+            var entry = await createEntry.HandleAsync(
+                new CreateEntryCommand(plan.Kind, plan.Description, amount, plan.Date, plan.TargetId, null, null, null), cancellationToken);
+            linkedId = entry.Id;
+        }
+
+        suggestion.MarkAdded(linkedId);
+        await store.SaveAsync(cancellationToken);
+        return new WidgetAcceptedSuggestion(plan with { Status = "added" }, linkedId);
+    }
+}
+
+/// <summary>"Descartar" na notificação (token do app Android).</summary>
+public sealed class DismissWidgetSuggestionHandler(ResolveSuggestionHandler resolve)
+{
+    public async Task HandleAsync(Guid id, CancellationToken cancellationToken) =>
+        await resolve.HandleAsync(id, added: false, null, cancellationToken);
+}

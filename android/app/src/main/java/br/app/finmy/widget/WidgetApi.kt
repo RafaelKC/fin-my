@@ -11,7 +11,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
-/** Cliente das rotas somente leitura `/api/v1/widget` (specs/009 contracts/api.md). */
+/** Cliente das rotas `/api/v1/widget` (specs/009 contracts/api.md; escritas do relógio e das sugestões, 010). */
 class WidgetApi(
     private val baseUrl: String,
     private val http: OkHttpClient,
@@ -36,6 +36,21 @@ class WidgetApi(
 
     /** Notificação de banco lida no celular vira sugestão (010); devolve o JSON da sugestão. */
     suspend fun submitSuggestion(json: String): ApiResult<String> = send("/api/v1/widget/suggestions", json)
+
+    /** O que "Adicionar" na notificação vai gravar e onde, para a pergunta de confirmação (010). */
+    suspend fun suggestionPlan(id: String): ApiResult<SuggestionPlan> =
+        request("/api/v1/widget/suggestions/$id", notFound = ApiResult.Failure("not_found"), parse = {
+            WidgetJson.decodeFromString(SuggestionPlan.serializer(), it)
+        }) { get() }
+
+    /** Grava a sugestão (lançamento ou compra no cartão) sem abrir o app; 409 = já lançada ou descartada. */
+    suspend fun acceptSuggestion(id: String): ApiResult<SuggestionPlan> =
+        request("/api/v1/widget/suggestions/$id/accept", notFound = ApiResult.Failure("not_found"), parse = {
+            WidgetJson.decodeFromString(SuggestionPlan.serializer(), it)
+        }) { post("{}".toRequestBody("application/json".toMediaType())) }
+
+    /** "Descartar" na notificação. */
+    suspend fun dismissSuggestion(id: String): ApiResult<String> = send("/api/v1/widget/suggestions/$id/dismiss", "{}")
 
     /** Marca uma prevista como recebida/paga (relógio, 010). */
     suspend fun settleEntry(entryId: String): ApiResult<String> = send("/api/v1/widget/entries/$entryId/settle", "{}")

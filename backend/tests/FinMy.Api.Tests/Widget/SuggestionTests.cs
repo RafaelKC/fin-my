@@ -6,6 +6,9 @@ using FinMy.Api.Tests.Cards;
 using FinMy.Api.Tests.OAuth;
 using FinMy.Api.Tests.Support;
 using FinMy.Application.Tests.Infrastructure;
+using FinMy.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace FinMy.Api.Tests.Widget;
@@ -22,14 +25,37 @@ public class SuggestionTests(PostgresFixture postgres) : ApiTestBase(postgres)
         return await Flow.Raw.SendAsync(request);
     }
 
-    private static object Notificacao(string key, string bank = "380", string kind = "card_purchase") => new
+    private async Task<HttpResponseMessage> WidgetAsync(HttpMethod method, string token, string path)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return await Flow.Raw.SendAsync(request);
+    }
+
+    private async Task<Guid> SubmittedIdAsync(string widget, object body) =>
+        (await (await SubmitAsync(widget, body)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+    private async Task<string> ViaAsync(string table, Guid id)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FinMyDbContext>();
+        var rows = table switch
+        {
+            "entries" => db.Database.SqlQuery<string>($"select created_via as \"Value\" from entries where id = {id}"),
+            "card_purchases" => db.Database.SqlQuery<string>($"select created_via as \"Value\" from card_purchases where id = {id}"),
+            _ => throw new ArgumentOutOfRangeException(nameof(table)),
+        };
+        return (await rows.ToListAsync()).Single();
+    }
+
+    private static object Notificacao(string key, string bank = "380", string kind = "card_purchase", string occurredAt = "2026-03-20T14:05:00Z") => new
     {
         source = "PicPay",
         bank,
         kind,
         description = "Padaria X",
         amountCents = 4590,
-        occurredAt = "2026-03-20T14:05:00Z",
+        occurredAt,
         cardLast4 = "1234",
         rawText = "Compra de R$ 45,90 em PADARIA X",
         dedupeKey = key,
@@ -90,5 +116,85 @@ public class SuggestionTests(PostgresFixture postgres) : ApiTestBase(postgres)
         (await bruna.GetFromJsonAsync<JsonElement>("/api/v1/suggestions")).GetArrayLength().ShouldBe(0);
         (await bruna.PostAsync($"/api/v1/suggestions/{id}/dismiss", null)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await bruna.GetAsync($"/api/v1/suggestions/{id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    // ---- "Adicionar" direto na notificação (token do app Android) ----
+
+    [Fact]
+    public async Task Adicionar_compra_mostra_o_cartao_do_banco_grava_pelo_canal_do_android_e_nao_duplica()
+    {
+        var (app, widget, cardId) = await SetupAsync();
+        var id = await SubmittedIdAsync(widget, Notificacao("add-1"));
+
+        var preview = await WidgetAsync(HttpMethod.Get, widget, $"/api/v1/widget/suggestions/{id}");
+        preview.StatusCode.ShouldBe(HttpStatusCode.OK, await preview.Content.ReadAsStringAsync());
+        var plan = await preview.Content.ReadFromJsonAsync<JsonElement>();
+        plan.GetProperty("targetKind").GetString().ShouldBe("credit_card");
+        plan.GetProperty("targetId").GetGuid().ShouldBe(cardId);
+        plan.GetProperty("targetName").GetString().ShouldBe("PicPay");
+        plan.GetProperty("amount").GetProperty("text").GetString().ShouldBe("R$ 45,90");
+        plan.GetProperty("date").GetString().ShouldBe("2026-03-20");
+        plan.GetProperty("status").GetString().ShouldBe("pending");
+
+        var accept = await WidgetAsync(HttpMethod.Post, widget, $"/api/v1/widget/suggestions/{id}/accept");
+        accept.StatusCode.ShouldBe(HttpStatusCode.Created, await accept.Content.ReadAsStringAsync());
+        var linked = (await accept.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("linkedId").GetGuid();
+
+        var purchase = await app.GetFromJsonAsync<JsonElement>($"/api/v1/card-purchases/{linked}");
+        purchase.GetProperty("creditCardId").GetGuid().ShouldBe(cardId);
+        purchase.GetProperty("description").GetString().ShouldBe("Padaria X");
+        purchase.GetProperty("amountCents").GetInt64().ShouldBe(4590);
+        purchase.GetProperty("date").GetString().ShouldBe("2026-03-20");
+        (await ViaAsync("card_purchases", linked)).ShouldBe("android_widget");
+        (await app.GetFromJsonAsync<JsonElement>("/api/v1/suggestions")).GetArrayLength().ShouldBe(0);
+
+        var again = await WidgetAsync(HttpMethod.Post, widget, $"/api/v1/widget/suggestions/{id}/accept");
+        again.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await again.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("suggestion.already_resolved");
+    }
+
+    [Fact]
+    public async Task Adicionar_saida_sem_carteira_do_banco_usa_o_padrao_e_o_dia_da_notificacao_no_fuso_do_app()
+    {
+        var (app, widget, _) = await SetupAsync();
+        var cofre = await CardTestSupport.CreateWalletAsync(app, "Cofre");
+        (await app.PostAsJsonAsync("/api/v1/entries", new { kind = "expense", description = "Padaria X", amount = "10", date = "2026-03-01", walletId = cofre.Id, status = "settled" }))
+            .StatusCode.ShouldBe(HttpStatusCode.Created);
+        // 02:00 UTC do dia 20 ainda é dia 19 em São Paulo.
+        var id = await SubmittedIdAsync(widget, Notificacao("add-2", bank: "001", kind: "expense", occurredAt: "2026-03-20T02:00:00Z"));
+
+        var plan = await (await WidgetAsync(HttpMethod.Get, widget, $"/api/v1/widget/suggestions/{id}")).Content.ReadFromJsonAsync<JsonElement>();
+        plan.GetProperty("targetKind").GetString().ShouldBe("wallet");
+        plan.GetProperty("targetName").GetString().ShouldBe("Cofre"); // a do lançamento mais recente com a mesma descrição
+
+        var accept = await WidgetAsync(HttpMethod.Post, widget, $"/api/v1/widget/suggestions/{id}/accept");
+        accept.StatusCode.ShouldBe(HttpStatusCode.Created, await accept.Content.ReadAsStringAsync());
+        var linked = (await accept.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("linkedId").GetGuid();
+
+        var entry = await app.GetFromJsonAsync<JsonElement>($"/api/v1/entries/{linked}");
+        entry.GetProperty("kind").GetString().ShouldBe("expense");
+        entry.GetProperty("walletId").GetGuid().ShouldBe(cofre.Id);
+        entry.GetProperty("amountCents").GetInt64().ShouldBe(4590);
+        entry.GetProperty("date").GetString().ShouldBe("2026-03-19");
+        entry.GetProperty("status").GetString().ShouldBe("settled"); // data passada: regra do app
+        (await ViaAsync("entries", linked)).ShouldBe("android_widget");
+    }
+
+    [Fact]
+    public async Task Descartar_pela_notificacao_e_so_com_o_token_do_android_e_no_proprio_espaco()
+    {
+        var (app, widget, _) = await SetupAsync();
+        var id = await SubmittedIdAsync(widget, Notificacao("add-3"));
+
+        var (_, bruna) = await CardTestSupport.NewSpaceAsync(Factory, "Bruna");
+        var brunaWidget = (await Flow.ConnectAndroidAsync(bruna.AccessToken)).AccessToken;
+        (await WidgetAsync(HttpMethod.Get, brunaWidget, $"/api/v1/widget/suggestions/{id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await WidgetAsync(HttpMethod.Post, brunaWidget, $"/api/v1/widget/suggestions/{id}/accept")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await WidgetAsync(HttpMethod.Post, brunaWidget, $"/api/v1/widget/suggestions/{id}/dismiss")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await app.PostAsync($"/api/v1/widget/suggestions/{id}/accept", null)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized); // JWT do app
+
+        (await WidgetAsync(HttpMethod.Post, widget, $"/api/v1/widget/suggestions/{id}/dismiss")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await app.GetFromJsonAsync<JsonElement>("/api/v1/suggestions")).GetArrayLength().ShouldBe(0);
+        (await WidgetAsync(HttpMethod.Post, widget, $"/api/v1/widget/suggestions/{id}/accept")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 }

@@ -59,6 +59,11 @@
             </intent-filter>
         </service>
 
+        <!-- Botões da notificação da sugestão (Adicionar, Confirmar, Cancelar, Descartar); só o próprio app dispara. -->
+        <receiver
+            android:name="br.app.finmy.notifications.SuggestionActionReceiver"
+            android:exported="false" />
+
         <!-- Relógio (010): atende os pedidos do app do Wear OS (Data Layer, RPC). -->
         <service
             android:name="br.app.finmy.wear.PhoneBridgeService"
