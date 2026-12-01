@@ -25,9 +25,10 @@ public sealed record EntrySplitRequest(
     string? ReferenceMonth,
     string? Notes,
     IReadOnlyList<Guid>? TagIds,
-    SplitRequest? Split)
+    SplitRequest? Split,
+    Guid? CategoryId = null)
 {
-    internal CreateEntryCommand ToCommand() => new(Kind, Description, Amount, Date, WalletId, Status, ReferenceMonth, Notes, TagIds);
+    internal CreateEntryCommand ToCommand() => new(Kind, Description, Amount, Date, WalletId, Status, ReferenceMonth, Notes, TagIds, CategoryId);
 }
 
 /// <summary>Corpo de <c>POST /card-purchases/split</c>: os campos de <c>CardPurchaseCreate</c> mais <c>split</c>.</summary>
@@ -41,8 +42,9 @@ public sealed record CardPurchaseSplitRequest(
     InstallmentsRequest? Installments,
     bool? ConfirmPaidInvoice,
     IReadOnlyList<Guid>? TagIds,
-    SplitRequest? Split)
+    SplitRequest? Split,
+    Guid? CategoryId = null)
 {
     internal Application.Cards.CreateCardPurchaseCommand ToCommand() =>
-        new CardPurchaseCreateRequest(Description, Amount, Nature, Date, CreditCardId, Notes, Installments, ConfirmPaidInvoice, TagIds).ToCommand();
+        new CardPurchaseCreateRequest(Description, Amount, Nature, Date, CreditCardId, Notes, Installments, ConfirmPaidInvoice, TagIds, CategoryId).ToCommand();
 }

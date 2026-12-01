@@ -1,4 +1,5 @@
 using FinMy.Domain.Cards;
+using FinMy.Domain.Categories;
 using FinMy.Domain.Identity;
 using FinMy.Domain.Recurrences;
 using FinMy.Domain.Tags;
@@ -106,6 +107,12 @@ internal sealed class CardPurchaseConfiguration : IEntityTypeConfiguration<CardP
             .IsUnique()
             .HasFilter("deleted_at IS NULL AND recurrence_id IS NOT NULL");
         builder.HasIndex(p => new { p.TenantId, p.SettlementTagId });
+
+        builder.HasOne<Category>().WithMany()
+            .HasForeignKey(nameof(CardPurchase.TenantId), nameof(CardPurchase.CategoryId))
+            .HasPrincipalKey(nameof(Category.TenantId), nameof(Category.Id))
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(p => new { p.TenantId, p.CategoryId });
         builder.HasIndex(p => new { p.TenantId, p.SplitGroupId }).HasFilter("split_group_id IS NOT NULL");
         builder.HasIndex(p => new { p.TenantId, p.InvoiceId });
         builder.HasIndex(p => new { p.TenantId, p.InstallmentPlanId });

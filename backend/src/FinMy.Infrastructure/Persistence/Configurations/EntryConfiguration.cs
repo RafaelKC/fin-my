@@ -1,3 +1,4 @@
+using FinMy.Domain.Categories;
 using FinMy.Domain.Entries;
 using FinMy.Domain.Identity;
 using FinMy.Domain.Recurrences;
@@ -69,6 +70,12 @@ internal sealed class EntryConfiguration : IEntityTypeConfiguration<Entry>
             .IsUnique()
             .HasFilter("deleted_at IS NULL AND recurrence_id IS NOT NULL");
         builder.HasIndex(e => new { e.TenantId, e.SettlementTagId });
+
+        builder.HasOne<Category>().WithMany()
+            .HasForeignKey(nameof(Entry.TenantId), nameof(Entry.CategoryId))
+            .HasPrincipalKey(nameof(Category.TenantId), nameof(Category.Id))
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(e => new { e.TenantId, e.CategoryId });
         builder.HasIndex(e => new { e.TenantId, e.SplitGroupId }).HasFilter("split_group_id IS NOT NULL");
         builder.HasIndex(e => new { e.TenantId, e.DescriptionNormalized });
         builder.HasIndex(e => new { e.TenantId, e.ReferenceMonth });

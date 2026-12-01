@@ -73,6 +73,7 @@ describe('LancamentoSheet — Entrada pré-preenchida (Gerar cobrança)', () => 
   afterEach(() => {
     fixture.destroy();
     http.match((r) => r.url.startsWith('/api/v1/entries/suggestions'));
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
     localStorage.clear();
   });

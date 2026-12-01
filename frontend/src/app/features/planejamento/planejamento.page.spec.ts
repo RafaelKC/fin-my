@@ -97,6 +97,7 @@ describe('PlanejamentoPage', () => {
   afterEach(() => {
     window.matchMedia = original;
     TestBed.inject(Dialogo).closeAll();
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 

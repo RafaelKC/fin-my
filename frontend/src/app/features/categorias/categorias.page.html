@@ -1,0 +1,174 @@
+<section class="pagina">
+  <h1>Categorias</h1>
+  <p class="ajuda">
+    Cada lançamento e compra tem uma categoria. Sem escolher, vale a padrão: "Entrada" ou "Saída".
+  </p>
+
+  <label class="filtro">
+    <input
+      type="checkbox"
+      data-testid="filtro-arquivadas"
+      [checked]="arquivadas()"
+      (change)="alternarArquivadas($any($event.target).checked)"
+    />
+    Arquivadas
+  </label>
+
+  @if (erroLista(); as mensagem) {
+    <p class="erro" role="alert">{{ mensagem }}</p>
+  }
+
+  @if (form(); as f) {
+    <form class="painel" data-testid="form-categoria" (ngSubmit)="salvar()">
+      <h2>
+        {{
+          f.categoria
+            ? 'Editar categoria'
+            : f.tipo === 'income'
+              ? 'Nova categoria de entrada'
+              : 'Nova categoria de saída'
+        }}
+      </h2>
+
+      <div class="previa">
+        <span class="bolha" [style.--cor]="f.cor">
+          <app-icone-categoria [icone]="f.icone" [tamanho]="22" />
+        </span>
+        <input
+          appCampo
+          name="nome"
+          data-testid="nome"
+          aria-label="Nome"
+          placeholder="Nome, ex.: Mercado"
+          [maxlength]="nomeMax"
+          [ngModel]="f.nome"
+          (ngModelChange)="atualizar({ nome: $event })"
+        />
+      </div>
+
+      <p class="rotulo">Ícone</p>
+      <div class="grade-icones" role="radiogroup" aria-label="Ícone">
+        @for (i of icones; track i) {
+          <button
+            type="button"
+            role="radio"
+            class="opcao-icone"
+            [class.escolhida]="f.icone === i"
+            [attr.aria-checked]="f.icone === i"
+            [attr.aria-label]="i"
+            [style.--cor]="f.cor"
+            (click)="atualizar({ icone: i })"
+          >
+            <app-icone-categoria [icone]="i" [tamanho]="20" />
+          </button>
+        }
+      </div>
+
+      <p class="rotulo">Cor</p>
+      <div class="cores" role="radiogroup" aria-label="Cor">
+        @for (c of cores; track c) {
+          <button
+            type="button"
+            role="radio"
+            class="opcao-cor"
+            [class.escolhida]="f.cor.toLowerCase() === c.toLowerCase()"
+            [attr.aria-checked]="f.cor.toLowerCase() === c.toLowerCase()"
+            [attr.aria-label]="c"
+            [style.background]="c"
+            (click)="atualizar({ cor: c })"
+          ></button>
+        }
+        <input
+          type="color"
+          class="cor-livre"
+          aria-label="Outra cor"
+          [value]="f.cor"
+          (input)="atualizar({ cor: $any($event.target).value.toUpperCase() })"
+        />
+      </div>
+
+      @if (erro(); as mensagem) {
+        <p class="erro" role="alert" data-testid="erro">{{ mensagem }}</p>
+      }
+
+      <div class="acoes">
+        <button z-button type="submit" data-testid="salvar" [disabled]="ocupado()">Salvar</button>
+        <button z-button zType="outline" type="button" (click)="fechar()">Cancelar</button>
+        @if (f.categoria && !f.categoria.isDefault) {
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            class="perigo"
+            data-testid="excluir"
+            (click)="excluir()"
+          >
+            {{ f.excluindo ? 'Confirmar exclusão' : 'Excluir' }}
+          </button>
+        }
+      </div>
+      @if (f.excluindo) {
+        <p class="ajuda">
+          Os lançamentos com esta categoria voltam para "{{
+            f.tipo === 'income' ? 'Entrada' : 'Saída'
+          }}".
+        </p>
+      }
+    </form>
+  }
+
+  @for (
+    grupo of [
+      { titulo: 'Saídas', tipo: 'expense', itens: saidas() },
+      { titulo: 'Entradas', tipo: 'income', itens: entradas() },
+    ];
+    track grupo.tipo
+  ) {
+    <div class="grupo">
+      <div class="cabecalho">
+        <h2>{{ grupo.titulo }}</h2>
+        @if (!arquivadas()) {
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            [attr.data-testid]="'nova-' + grupo.tipo"
+            (click)="nova($any(grupo.tipo))"
+          >
+            Nova
+          </button>
+        }
+      </div>
+      <ul class="lista">
+        @for (c of grupo.itens; track c.id) {
+          <li class="categoria" data-testid="categoria" [attr.data-nome]="c.name">
+            <span class="bolha" [style.--cor]="c.color">
+              <app-icone-categoria [icone]="c.icon" [tamanho]="18" />
+            </span>
+            <span class="nome">{{ c.name }}</span>
+            @if (c.isDefault) {
+              <span class="selo">padrão</span>
+            }
+            <span class="espaco"></span>
+            <button z-button zType="ghost" type="button" data-testid="editar" (click)="editar(c)">
+              Editar
+            </button>
+            @if (!c.isDefault) {
+              <button
+                z-button
+                zType="ghost"
+                type="button"
+                data-testid="arquivar"
+                (click)="arquivar(c)"
+              >
+                {{ c.archived ? 'Desarquivar' : 'Arquivar' }}
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="vazio">{{ arquivadas() ? 'Nenhuma arquivada.' : 'Nenhuma ainda.' }}</li>
+        }
+      </ul>
+    </div>
+  }
+</section>

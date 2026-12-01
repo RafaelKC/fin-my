@@ -24,7 +24,8 @@ public sealed record CreateRecurrenceCommand(
     string? EndType,
     string? EndMonth,
     int? OccurrenceLimit,
-    string? ReferenceMonthRule);
+    string? ReferenceMonthRule,
+    Guid? CategoryId = null);
 
 /// <summary>Cria a recorrência e já gera as ocorrências até o horizonte, na mesma transação (US1, FR-003).</summary>
 public sealed class CreateRecurrenceHandler(
@@ -33,7 +34,8 @@ public sealed class CreateRecurrenceHandler(
     ICreditCardStore cards,
     ITagStore tags,
     RecurrenceGenerator generator,
-    RecurrenceViewBuilder views)
+    RecurrenceViewBuilder views,
+    Categories.CategoryDefaultsHandler? categories = null)
 {
     public async Task<RecurrenceView> HandleAsync(CreateRecurrenceCommand command, CancellationToken cancellationToken)
     {
@@ -58,6 +60,11 @@ public sealed class CreateRecurrenceHandler(
         var recurrence = Recurrence.Create(
             kind, command.Description!, amount, command.DayOfMonth ?? 0, walletId, cardId, selection.SettlementTagId,
             startMonth, endType, endMonth, command.OccurrenceLimit, rule);
+        if (categories is not null)
+        {
+            recurrence.ChangeCategory(await categories.ValidateAsync(
+                command.CategoryId, kind == RecurrenceKind.Income ? Domain.Categories.CategoryKind.Income : Domain.Categories.CategoryKind.Expense, cancellationToken));
+        }
 
         if (walletId is { } id)
         {

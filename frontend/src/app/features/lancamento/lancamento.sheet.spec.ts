@@ -98,6 +98,7 @@ describe('LancamentoSheet', () => {
     // sugestões pendentes de quem digitou a descrição não são o foco destes testes
     http.match((r) => r.url.startsWith('/api/v1/entries/suggestions'));
     try {
+      http.match((r) => r.url.startsWith('/api/v1/categories'));
       http.verify();
     } finally {
       localStorage.clear();

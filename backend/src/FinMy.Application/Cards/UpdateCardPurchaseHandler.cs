@@ -12,7 +12,7 @@ namespace FinMy.Application.Cards;
 /// afetam a parcela editada; cartão e data afetam todas e redistribuem as faturas (as movidas à mão não mudam de mês),
 /// sem a restrição de fatura fechada da mudança de dias do cartão. Exige <c>version</c> (research R11).
 /// </summary>
-public sealed class UpdateCardPurchaseHandler(ICreditCardStore cards, ICardPurchaseStore purchases, IInvoiceRepository invoices, ITagStore tags, IClock clock)
+public sealed class UpdateCardPurchaseHandler(ICreditCardStore cards, ICardPurchaseStore purchases, IInvoiceRepository invoices, ITagStore tags, IClock clock, Categories.CategoryDefaultsHandler? categories = null)
 {
     public async Task<CardPurchaseView> HandleAsync(UpdateCardPurchaseCommand command, CancellationToken cancellationToken)
     {
@@ -89,6 +89,7 @@ public sealed class UpdateCardPurchaseHandler(ICreditCardStore cards, ICardPurch
         purchase.ChangeNotes(command.Notes);
         purchase.ChangeDate(date);
         await ApplyTagsAsync(purchase, selection, cancellationToken);
+        await ApplyCategoryAsync(purchase, command.CategoryId, cancellationToken);
 
         if (invoiceChanged)
         {
@@ -149,6 +150,7 @@ public sealed class UpdateCardPurchaseHandler(ICreditCardStore cards, ICardPurch
             parcel.ChangeDescription(command.Description ?? string.Empty);
             parcel.ChangeNotes(command.Notes);
             await ApplyTagsAsync(parcel, selection, cancellationToken);
+            await ApplyCategoryAsync(parcel, command.CategoryId, cancellationToken);
         }
 
         if (all)
@@ -165,6 +167,14 @@ public sealed class UpdateCardPurchaseHandler(ICreditCardStore cards, ICardPurch
                 var month = moves.TryGetValue(parcel, out var target) ? target : months[parcel.InvoiceId];
                 parcel.Reassign(card.Id, (await invoices.GetOrCreateAsync(card.Id, month, cancellationToken)).Id);
             }
+        }
+    }
+
+    private async Task ApplyCategoryAsync(CardPurchase purchase, Guid? categoryId, CancellationToken cancellationToken)
+    {
+        if (categories is not null && categoryId is not null)
+        {
+            purchase.ChangeCategory(await categories.ValidateAsync(categoryId, Domain.Categories.CategoryKind.Expense, cancellationToken));
         }
     }
 

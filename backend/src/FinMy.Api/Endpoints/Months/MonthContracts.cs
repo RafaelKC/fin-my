@@ -35,7 +35,8 @@ public sealed record EntryDto(
     int SplitCount,
     Guid? RecurrenceId,
     string? RecurrenceMonth,
-    bool RecurrenceModified);
+    bool RecurrenceModified,
+    Guid? CategoryId);
 
 public sealed record TransferDto(
     Guid Id,
@@ -127,7 +128,8 @@ public sealed record MonthViewDto(
         e.SplitCount,
         e.RecurrenceId,
         e.RecurrenceMonth?.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture),
-        e.RecurrenceModified);
+        e.RecurrenceModified,
+        e.CategoryId);
 
     private static TransferDto From(MonthTransferItem t) => new(
         t.Id, t.FromWalletId, t.ToWalletId, t.AmountCents, t.Date, t.Description, t.Notes, t.CreatedAt, ChannelText.Of(t.CreatedVia), t.Version);

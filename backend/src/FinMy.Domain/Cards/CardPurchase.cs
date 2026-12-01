@@ -71,6 +71,11 @@ public sealed class CardPurchase : TenantEntity
     /// <summary>Tag de acerto da compra (no máximo uma, 004 FR-002); a aplicação garante que a tag tem <c>is_settlement</c>.</summary>
     public Guid? SettlementTagId { get; private set; }
 
+    /// <summary>Categoria; nula = a categoria padrão do tipo ("Entrada" ou "Saída").</summary>
+    public Guid? CategoryId { get; private set; }
+
+    public void ChangeCategory(Guid? categoryId) => CategoryId = categoryId;
+
     /// <summary>Mesmo valor nas partes de uma divisão (004 FR-014).</summary>
     public Guid? SplitGroupId { get; private set; }
 

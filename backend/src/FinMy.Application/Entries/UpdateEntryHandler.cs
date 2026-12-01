@@ -19,10 +19,11 @@ public sealed record UpdateEntryCommand(
     string? ReferenceMonth,
     string? Notes,
     long? Version,
-    IReadOnlyList<Guid>? TagIds = null);
+    IReadOnlyList<Guid>? TagIds = null,
+    Guid? CategoryId = null);
 
 /// <summary>Edita todos os campos de um lançamento (FR-022). A carteira só precisa estar ativa ao ser trocada (research R7).</summary>
-public sealed class UpdateEntryHandler(IEntryStore store, ITagStore tags)
+public sealed class UpdateEntryHandler(IEntryStore store, ITagStore tags, Categories.CategoryDefaultsHandler? categories = null)
 {
     public async Task<EntryView> HandleAsync(UpdateEntryCommand command, CancellationToken cancellationToken)
     {
@@ -53,6 +54,13 @@ public sealed class UpdateEntryHandler(IEntryStore store, ITagStore tags)
             ? null
             : await TagSelector.ResolveAsync(tags, command.TagIds, current.TagIds, cancellationToken);
 
+        var categoryKind = Categories.CategoryDefaultsHandler.KindOf(kind);
+        var categoryId = categories is null
+            ? current.CategoryId
+            : command.CategoryId is not null
+                ? await categories.ValidateAsync(command.CategoryId, categoryKind, cancellationToken)
+                : await categories.KeepAsync(current.CategoryId, categoryKind, cancellationToken);
+
         var updated = await store.UpdateAsync(
             command.Id,
             version,
@@ -61,6 +69,7 @@ public sealed class UpdateEntryHandler(IEntryStore store, ITagStore tags)
                 var monthBefore = entry.ReferenceYearMonth;
                 var contentBefore = entry.RecurrenceContent;
                 entry.ChangeKind(kind);
+                entry.ChangeCategory(categoryId);
                 entry.ChangeDescription(command.Description!);
                 entry.ChangeAmount(amount);
                 entry.ChangeWallet(walletId);

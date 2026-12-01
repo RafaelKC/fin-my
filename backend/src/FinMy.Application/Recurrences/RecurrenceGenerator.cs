@@ -64,6 +64,7 @@ public sealed class RecurrenceGenerator(
                     clock.Today);
                 entry.LinkToRecurrence(recurrence.Id, occurrence.Month);
                 entry.ChangeSettlementTag(recurrence.SettlementTagId);
+                entry.ChangeCategory(recurrence.CategoryId);
                 store.AddOccurrence(entry, commonTagIds);
             }
             else
@@ -72,6 +73,7 @@ public sealed class RecurrenceGenerator(
                 var purchase = CardPurchase.CreateFromRecurrence(
                     card.Id, invoice.Id, recurrence.Description, recurrence.Amount, occurrence.Date, recurrence.Id, occurrence.Month);
                 purchase.ChangeSettlementTag(recurrence.SettlementTagId);
+                purchase.ChangeCategory(recurrence.CategoryId);
                 purchases.Add(purchase);
                 purchases.AddTags(purchase, commonTagIds);
             }

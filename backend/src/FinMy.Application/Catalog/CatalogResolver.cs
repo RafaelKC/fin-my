@@ -169,8 +169,12 @@ public sealed class CatalogResolver(IWalletStore wallets, ICreditCardStore cards
             Extensions: new Dictionary<string, object?> { ["field"] = field, ["options"] = options }));
     }
 
+    /// <summary>Categoria ativa do tipo pelo nome (sem caixa/acento); erro <see cref="ErrorCode"/> com as opções.</summary>
+    public static Guid PickCategory(IEnumerable<(Guid Id, string Name)> items, string name, string field) => Pick(items, name, field, Noun.Category);
+
     private sealed record Noun(string The, string One)
     {
+        public static readonly Noun Category = new("a categoria", "uma categoria");
         public static readonly Noun Wallet = new("a carteira", "uma carteira");
         public static readonly Noun CreditCard = new("o cartão", "um cartão");
         public static readonly Noun Tag = new("a tag", "uma tag");

@@ -25,7 +25,8 @@ public sealed record EntryView(
     int SplitCount,
     Guid? RecurrenceId = null,
     YearMonth? RecurrenceMonth = null,
-    bool RecurrenceModified = false);
+    bool RecurrenceModified = false,
+    Guid? CategoryId = null);
 
 /// <summary>Carteira do Espaço do contexto, só com o que os lançamentos precisam saber.</summary>
 public sealed record WalletRef(Guid Id, bool IsArchived);

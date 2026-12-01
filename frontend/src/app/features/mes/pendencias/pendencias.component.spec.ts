@@ -63,6 +63,7 @@ describe('PendenciasComponent', () => {
     await ciclo();
   }
   afterEach(() => {
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
     snack.open.mockClear();
   });

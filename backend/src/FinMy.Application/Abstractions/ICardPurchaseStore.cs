@@ -32,7 +32,8 @@ public sealed record CardPurchaseView(
     int SplitCount,
     Guid? RecurrenceId = null,
     YearMonth? RecurrenceMonth = null,
-    bool RecurrenceModified = false);
+    bool RecurrenceModified = false,
+    Guid? CategoryId = null);
 
 /// <summary>Total (débitos − créditos) e pago de uma fatura (003 FR-005).</summary>
 public readonly record struct InvoiceTotals(long TotalCents, long PaidCents);

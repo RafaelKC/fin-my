@@ -214,7 +214,7 @@ public sealed class LedgerSearchStore(FinMyDbContext db, ICardPurchaseStore purc
                 x.Entry.Status, x.Entry.WalletId, x.Entry.Notes, x.Entry.CreatedAt, x.Entry.CreatedVia, x.Version,
                 TagLinks.All(x.Entry.SettlementTagId, links, x.Entry.Id), x.Entry.SettlementTagId,
                 x.Entry.SplitGroupId, SplitCounts.Of(x.Entry.SplitGroupId, counts),
-                x.Entry.RecurrenceId, x.Entry.RecurrenceMonth is { } month ? YearMonth.From(month) : null, x.Entry.RecurrenceModified));
+                x.Entry.RecurrenceId, x.Entry.RecurrenceMonth is { } month ? YearMonth.From(month) : null, x.Entry.RecurrenceModified, x.Entry.CategoryId));
     }
 
     private async Task<Dictionary<Guid, CardPurchaseView>> LoadPurchasesAsync(List<Guid> ids, CancellationToken cancellationToken)

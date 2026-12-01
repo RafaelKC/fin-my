@@ -66,7 +66,8 @@ public sealed class CreationTools(
     UndoCreationHandler undo,
     ICreditCardStore cards,
     McpIdempotency idempotency,
-    IClock clock)
+    IClock clock,
+    McpCategories categories)
 {
     [McpServerTool(Name = "create_entry", Title = "Lançar entrada ou saída", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Cria uma Entrada (income) ou Saída (expense) numa carteira. O que não for informado usa o padrão: data = hoje, situação = regra do app, carteira = a do lançamento mais recente com a mesma descrição, senão a principal. A resposta traz todos os valores usados. Tags inexistentes são criadas como tags comuns. Com `split`, cria uma Saída por parte.")]
@@ -82,8 +83,9 @@ public sealed class CreationTools(
         [Description("Dividir a saída entre pessoas (só `expense`).")] McpSplit? split = null,
         [Description("Observação.")] string? notes = null,
         [Description("UUID opcional; repetir o mesmo requestId com os mesmos dados não cria de novo.")] string? requestId = null,
+        [Description("Nome da categoria (do mesmo tipo: entrada ou saída; veja list_catalog). Padrão: \"Entrada\" ou \"Saída\".")] string? category = null,
         CancellationToken cancellationToken = default) =>
-        idempotency.RunAsync(requestId, "create_entry", new { kind, description, amount, date, wallet, status, referenceMonth, tags, split, notes }, async () =>
+        idempotency.RunAsync(requestId, "create_entry", new { kind, description, amount, date, wallet, status, referenceMonth, tags, split, notes, category }, async () =>
         {
             var parsedKind = EntryInput.ParseKind(kind);
             EntryInput.ParseAmount(amount);
@@ -114,8 +116,10 @@ public sealed class CreationTools(
 
             var splitCommand = split is null ? null : await ToSplitAsync(split, cancellationToken);
             var tagIds = await catalog.ResolveOrCreateTagsAsync(tags, "tags", cancellationToken);
+            var categoryId = await categories.ResolveAsync(
+                category, parsedKind == FinMy.Domain.Entries.EntryKind.Income ? FinMy.Domain.Categories.CategoryKind.Income : FinMy.Domain.Categories.CategoryKind.Expense, "category", cancellationToken);
             var command = new CreateEntryCommand(
-                kind, description, amount, day ?? clock.Today, walletId, McpArgs.NullIfBlank(status), McpArgs.NullIfBlank(referenceMonth), McpArgs.NullIfBlank(notes), tagIds);
+                kind, description, amount, day ?? clock.Today, walletId, McpArgs.NullIfBlank(status), McpArgs.NullIfBlank(referenceMonth), McpArgs.NullIfBlank(notes), tagIds, categoryId);
 
             IReadOnlyList<EntryView> created = splitCommand is null
                 ? [await createEntry.HandleAsync(command, cancellationToken)]
@@ -135,6 +139,7 @@ public sealed class CreationTools(
                     .Set("wallet", names.Wallet(e.WalletId))
                     .Set("tags", e.TagIds.Select(names.Tag).ToList())
                     .Set("settlementTag", e.SettlementTagId is { } s ? names.Tag(s) : null)
+                    .Set("categoryId", e.CategoryId)
                     .Set("notes", e.Notes)
                     .Set("splitGroupId", e.SplitGroupId)
                     .Money("amount", e.AmountCents)).ToList());
@@ -153,8 +158,9 @@ public sealed class CreationTools(
         [Description("Observação.")] string? notes = null,
         [Description("Confirma lançar numa fatura que já está paga (só depois de a pessoa concordar).")] bool? confirmPaidInvoice = null,
         [Description("UUID opcional; repetir o mesmo requestId com os mesmos dados não cria de novo.")] string? requestId = null,
+        [Description("Nome da categoria de saída (veja list_catalog). Padrão: \"Saída\".")] string? category = null,
         CancellationToken cancellationToken = default) =>
-        idempotency.RunAsync(requestId, "create_card_purchase", new { description, amount, creditCard, date, installments, tags, split, notes, confirmPaidInvoice }, async () =>
+        idempotency.RunAsync(requestId, "create_card_purchase", new { description, amount, creditCard, date, installments, tags, split, notes, confirmPaidInvoice, category }, async () =>
         {
             var used = new List<object>();
 
@@ -181,8 +187,9 @@ public sealed class CreationTools(
             var installmentsCommand = installments is null
                 ? null
                 : new InstallmentsCommand(installments.Total, McpArgs.NullIfBlank(installments.Mode) ?? "total_amount", installments.NextNumber, McpArgs.NullIfBlank(installments.FirstInvoiceMonth));
+            var categoryId = await categories.ResolveAsync(category, FinMy.Domain.Categories.CategoryKind.Expense, "category", cancellationToken);
             var command = new CreateCardPurchaseCommand(
-                description, amount, null, day ?? clock.Today, cardId, McpArgs.NullIfBlank(notes), installmentsCommand, confirmPaidInvoice == true, tagIds);
+                description, amount, null, day ?? clock.Today, cardId, McpArgs.NullIfBlank(notes), installmentsCommand, confirmPaidInvoice == true, tagIds, categoryId);
 
             var result = splitCommand is null
                 ? await createPurchase.HandleAsync(command, cancellationToken)
@@ -213,6 +220,7 @@ public sealed class CreationTools(
                         .Set("dueDate", invoice?.DueDate))
                     .Set("tags", p.TagIds.Select(names.Tag).ToList())
                     .Set("settlementTag", p.SettlementTagId is { } s ? names.Tag(s) : null)
+                    .Set("categoryId", p.CategoryId)
                     .Set("notes", p.Notes)
                     .Set("splitGroupId", p.SplitGroupId)
                     .Money("amount", credit ? -p.AmountCents : p.AmountCents));

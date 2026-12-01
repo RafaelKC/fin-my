@@ -26,7 +26,8 @@ public sealed record UpdateRecurrenceCommand(
     int? OccurrenceLimit,
     string? ReferenceMonthRule,
     string? FromMonth,
-    long? Version);
+    long? Version,
+    Guid? CategoryId = null);
 
 /// <summary>A recorrência e quantas ocorrências a mudança alcançou (alteradas ou excluídas).</summary>
 public sealed record RecurrenceChangeResult(RecurrenceView Recurrence, int AffectedCount);
@@ -46,7 +47,8 @@ public sealed class UpdateRecurrenceHandler(
     RecurrenceOccurrenceLoader loader,
     RecurrenceGenerator generator,
     RecurrenceViewBuilder views,
-    IClock clock)
+    IClock clock,
+    Categories.CategoryDefaultsHandler? categories = null)
 {
     public async Task<RecurrenceChangeResult> HandleAsync(UpdateRecurrenceCommand command, CancellationToken cancellationToken)
     {
@@ -93,6 +95,13 @@ public sealed class UpdateRecurrenceHandler(
         recurrence.ChangeFrom(
             command.Description!, amount, command.DayOfMonth ?? 0, walletId, cardId, selection.SettlementTagId,
             endType, endMonth, command.OccurrenceLimit, rule);
+        if (categories is not null)
+        {
+            var recurrenceCategoryKind = recurrence.Kind == RecurrenceKind.Income ? Domain.Categories.CategoryKind.Income : Domain.Categories.CategoryKind.Expense;
+            recurrence.ChangeCategory(command.CategoryId is not null
+                ? await categories.ValidateAsync(command.CategoryId, recurrenceCategoryKind, cancellationToken)
+                : await categories.KeepAsync(recurrence.CategoryId, recurrenceCategoryKind, cancellationToken));
+        }
 
         // Como nas ocorrências comuns, carteira e cartão só precisam estar ativos quando são trocados.
         if (walletId is { } id && id != previousWalletId)
@@ -165,6 +174,7 @@ public sealed class UpdateRecurrenceHandler(
         entry.ChangeDate(occurrence.Date);
         entry.ChangeReferenceMonth(occurrence.ReferenceMonth!.Value);
         entry.ChangeSettlementTag(selection.SettlementTagId);
+        entry.ChangeCategory(recurrence.CategoryId);
         await store.ReplaceOccurrenceTagsAsync(entry, selection.CommonTagIds, cancellationToken);
     }
 
@@ -181,6 +191,7 @@ public sealed class UpdateRecurrenceHandler(
         purchase.ChangeAmount(recurrence.Amount);
         purchase.ChangeDate(occurrence.Date);
         purchase.ChangeSettlementTag(selection.SettlementTagId);
+        purchase.ChangeCategory(recurrence.CategoryId);
         await purchases.ReplaceTagsAsync(purchase, selection.CommonTagIds, cancellationToken);
 
         // Dia novo recalcula a fatura (003 FR-008); compra movida à mão mantém o mês (no cartão novo, se mudou).

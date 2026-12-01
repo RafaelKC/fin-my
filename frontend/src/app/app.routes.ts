@@ -188,6 +188,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tags/tags.page').then((m) => m.TagsPage),
       },
       {
+        path: 'categorias',
+        loadComponent: () =>
+          import('./features/categorias/categorias.page').then((m) => m.CategoriasPage),
+      },
+      {
         path: 'perfil',
         loadComponent: () => import('./features/perfil/perfil.page').then((m) => m.PerfilPage),
       },

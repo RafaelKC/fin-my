@@ -1,3 +1,4 @@
+import { CategoriaBadge } from '../../../shared/categorias/categoria-badge';
 import { Icone } from '@/shared/ui/icone';
 import { SeloRecorrencia } from '../../../shared/selo-recorrencia/selo-recorrencia';
 import { SeloViaClaude } from '../../../shared/selo-via-claude/selo-via-claude';
@@ -53,6 +54,7 @@ const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
   selector: 'app-fatura-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CategoriaBadge,
     ZardButtonComponent,
     RouterLink,
     BrlPipe,

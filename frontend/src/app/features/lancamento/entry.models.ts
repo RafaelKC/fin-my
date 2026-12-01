@@ -19,6 +19,8 @@ export interface EntryCreate {
   notes?: string | null;
   /** Todas as tags, de acerto ou não (004 research R1); ausente = nenhuma. */
   tagIds?: string[];
+  /** Categoria; nula = a padrão do tipo ("Entrada" ou "Saída"). */
+  categoryId?: string | null;
 }
 
 /** `EntryUpdate` do contrato: todos os campos mais a `version` lida. */
@@ -44,6 +46,8 @@ export interface Entry {
   version: number;
   /** Todas as tags do lançamento (a de acerto inclusive); `settlementTagId` é a de acerto. */
   tagIds?: string[];
+  /** Categoria; nula = a padrão do tipo ("Entrada" ou "Saída"). */
+  categoryId?: string | null;
   settlementTagId?: string | null;
   /** Divisão (004 FR-014): grupo das partes e quantas são; `splitCount` ausente/≤ 1 = não dividida. */
   splitGroupId?: string | null;
@@ -111,6 +115,8 @@ export interface SearchParams {
   walletIds?: readonly string[];
   /** Lançamentos com qualquer uma das tags (004 FR-004). */
   tagIds?: readonly string[];
+  /** Categoria; nula = a padrão do tipo ("Entrada" ou "Saída"). */
+  categoryId?: string | null;
   status?: EntryStatus | null;
   from?: string;
   to?: string;

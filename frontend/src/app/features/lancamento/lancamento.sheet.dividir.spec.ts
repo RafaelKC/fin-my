@@ -91,6 +91,7 @@ describe('LancamentoSheet — Dividir (004 US4, FR-012)', () => {
   afterEach(() => {
     fixture.destroy();
     http.match((r) => r.url.startsWith('/api/v1/entries/suggestions'));
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
     localStorage.clear();
   });
@@ -349,6 +350,7 @@ describe('LancamentoSheet — selo "Dividida em N" (004 FR-014)', () => {
   afterEach(() => {
     fixture.destroy();
     http.match((r) => r.url.startsWith('/api/v1/entries/suggestions'));
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
     localStorage.clear();
   });

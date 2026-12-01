@@ -191,6 +191,7 @@
                   (change)="conferir(c, $any($event.target).checked)"
                 />
                 <div class="texto">
+                  <app-categoria-badge [categoryId]="c.categoryId" />
                   <span class="descricao" data-testid="descricao">{{ c.displayDescription }}</span>
                   <app-selo-via-claude [via]="c.createdVia" />
                   <app-selo-recorrencia

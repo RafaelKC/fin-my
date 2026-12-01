@@ -81,6 +81,8 @@ import { centavosParaExpressao, novaChaveIdempotencia, situacaoPadrao } from './
 import { DADOS_DIALOGO, Dialogo, DialogoRef } from '@/shared/ui/dialogo';
 import { Avisos } from '@/shared/ui/avisos';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { CategoriaPicker } from '../../shared/categorias/categoria-picker';
+import { CategoriasService } from '../../shared/categorias/categorias.service';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 
@@ -157,6 +159,7 @@ interface Rascunho {
   selector: 'app-lancamento-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CategoriaPicker,
     ZardButtonComponent,
     CampoDirective,
     ZardNativeSelectDirective,
@@ -219,6 +222,12 @@ export class LancamentoSheet {
   protected readonly notes = signal('');
   /** Tags escolhidas (de acerto ou não); o `TagPicker` edita esta lista (004 FR-003). */
   protected readonly tagIds = signal<string[]>([]);
+  private readonly categoriasService = inject(CategoriasService);
+  /** Categoria escolhida; nula = a padrão do tipo. */
+  protected readonly categoryId = signal<string | null>(null);
+  protected readonly tipoCategoria = computed(() =>
+    this.kind() === 'income' ? 'income' : 'expense',
+  );
   /** `true` quando a pessoa mexeu no campo Tags: sugestões não o sobrescrevem mais (FR-003). */
   private readonly tagsManual = signal(false);
   protected readonly maisOpcoes = signal(false);
@@ -937,6 +946,7 @@ export class LancamentoSheet {
       version: original.version,
       // Na edição o servidor troca as tags pelas enviadas: lista vazia remove todas.
       tagIds: [...this.tagIds()],
+      ...this.campoCategoria(),
     };
     this.ocupado.set(true);
     this.entries.update(original.id, corpo).subscribe({
@@ -1058,6 +1068,7 @@ export class LancamentoSheet {
       scope: escopo,
       version: original.version,
       tagIds: [...this.tagIds()],
+      ...this.campoCategoria(),
     };
     if (confirmarFaturaPaga) corpo.confirmPaidInvoice = true;
 
@@ -1348,6 +1359,7 @@ export class LancamentoSheet {
     if (notas !== '') corpo.notes = notas;
     const tagsEnviadas = this.tagsEnviadas();
     if (tagsEnviadas.length > 0) corpo.tagIds = tagsEnviadas;
+    Object.assign(corpo, this.campoCategoria());
     if (this.emAndamento()) {
       corpo.installments = {
         total: this.parcelas(),
@@ -1436,7 +1448,24 @@ export class LancamentoSheet {
     if (notas !== '') corpo.notes = notas;
     const tagsEnviadas = this.tagsEnviadas();
     if (tagsEnviadas.length > 0) corpo.tagIds = tagsEnviadas;
+    Object.assign(corpo, this.campoCategoria());
     return corpo;
+  }
+
+  /**
+   * Categoria a enviar: a escolhida, se for do tipo do lançamento; senão a padrão do tipo (pelo id, para que a edição
+   * também consiga voltar para a padrão).
+   */
+  private campoCategoria(): { categoryId?: string } {
+    const id = this.categoriaEnviada();
+    return id === null ? {} : { categoryId: id };
+  }
+
+  private categoriaEnviada(): string | null {
+    const lista = this.categoriasService.ativas() ?? [];
+    const tipo = this.tipoCategoria();
+    const escolhida = lista.find((c) => c.id === this.categoryId() && c.kind === tipo);
+    return escolhida?.id ?? lista.find((c) => c.isDefault && c.kind === tipo)?.id ?? null;
   }
 
   /** Na divisão cada parte define a sua tag de acerto: `tagIds` leva só as tags comuns (R5). */
@@ -1473,6 +1502,7 @@ export class LancamentoSheet {
     this.description.set('');
     this.notes.set('');
     this.tagIds.set([]);
+    this.categoryId.set(null);
     this.tagsManual.set(false);
     this.dividirAberto.set(false);
     this.statusManual.set(null);
@@ -1579,6 +1609,7 @@ export class LancamentoSheet {
     this.cardId.set(compra.creditCardId);
     this.cardManual.set(true);
     this.tagIds.set([...(compra.tagIds ?? [])]);
+    this.categoryId.set(compra.categoryId ?? null);
     this.notes.set(compra.notes ?? '');
     if (this.notes() !== '') this.maisOpcoes.set(true);
   }
@@ -1592,6 +1623,7 @@ export class LancamentoSheet {
     this.walletId.set(entry.walletId);
     this.walletManual.set(true);
     this.tagIds.set([...(entry.tagIds ?? [])]);
+    this.categoryId.set(entry.categoryId ?? null);
     this.statusManual.set(entry.status);
     if (entry.referenceMonth !== monthOfDate(entry.date)) {
       this.refManual.set(entry.referenceMonth);

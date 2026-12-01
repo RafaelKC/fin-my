@@ -64,6 +64,7 @@ describe('LancamentoSheet: editar, duplicar e excluir (US6)', () => {
     for (const id of ['salvar', 'duplicar', 'excluir']) {
       expect(el.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
     }
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 
@@ -96,6 +97,7 @@ describe('LancamentoSheet: editar, duplicar e excluir (US6)', () => {
     expect(put.request.body).toMatchObject({ description: 'Tim Móvel', version: 4 });
     put.flush({ ...original, version: 5 });
     expect(fechar).toHaveBeenCalled();
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 
@@ -109,6 +111,7 @@ describe('LancamentoSheet: editar, duplicar e excluir (US6)', () => {
       .expectOne('/api/v1/entries/e1')
       .flush({ code: 'not_found' }, { status: 404, statusText: 'Not Found' });
     expect(fechar).toHaveBeenCalledWith(undefined);
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 
@@ -128,6 +131,7 @@ describe('LancamentoSheet: editar, duplicar e excluir (US6)', () => {
     const copia = { ...original, id: 'e2', date: '2026-04-10', referenceMonth: '2026-04' };
     post.flush(copia);
     expect(fechar).toHaveBeenCalledWith(expect.objectContaining({ id: 'e2' }));
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 
@@ -147,6 +151,7 @@ describe('LancamentoSheet: editar, duplicar e excluir (US6)', () => {
       'A carteira está arquivada.',
     );
     expect(fechar).not.toHaveBeenCalled();
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 
@@ -167,6 +172,7 @@ describe('LancamentoSheet: editar, duplicar e excluir (US6)', () => {
     const restore = http.expectOne('/api/v1/deletions/lote-1/restore');
     expect(restore.request.method).toBe('POST');
     restore.flush(null, { status: 204, statusText: 'No Content' });
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 });

@@ -11,7 +11,7 @@ namespace FinMy.Application.Cards;
 /// parcela vem do ciclo do cartão (FR-008, FR-012, FR-014); valor negativo vira crédito (research R6); compra que reabre
 /// fatura paga pede confirmação (research R5). Tudo numa transação.
 /// </summary>
-public sealed class CreateCardPurchaseHandler(ICreditCardStore cards, ICardPurchaseStore purchases, IInvoiceRepository invoices, ITagStore tags, IClock clock)
+public sealed class CreateCardPurchaseHandler(ICreditCardStore cards, ICardPurchaseStore purchases, IInvoiceRepository invoices, ITagStore tags, IClock clock, Categories.CategoryDefaultsHandler? categories = null)
 {
     internal sealed record Target(int Number, Money Amount, YearMonth Month);
 
@@ -25,7 +25,8 @@ public sealed class CreateCardPurchaseHandler(ICreditCardStore cards, ICardPurch
         InstallmentPlan? Plan,
         IReadOnlyList<Target> Targets,
         TagSelection Selection,
-        IReadOnlyList<string> Warnings);
+        IReadOnlyList<string> Warnings,
+        Guid? CategoryId = null);
 
     public async Task<CardPurchaseCreateResult> HandleAsync(CreateCardPurchaseCommand command, CancellationToken cancellationToken)
     {
@@ -87,7 +88,10 @@ public sealed class CreateCardPurchaseHandler(ICreditCardStore cards, ICardPurch
         }
 
         selection ??= await TagSelector.ResolveAsync(tags, command.TagIds, [], cancellationToken);
-        return new Prepared(card, description, nature, date, command.Notes, plan, targets, selection, warnings);
+        var categoryId = categories is null
+            ? null
+            : await categories.ValidateAsync(command.CategoryId, Domain.Categories.CategoryKind.Expense, cancellationToken);
+        return new Prepared(card, description, nature, date, command.Notes, plan, targets, selection, warnings, categoryId);
     }
 
     /// <summary>Acrescenta ao contexto a compra (ou o parcelamento) preparada; quem chama abre a transação e grava.</summary>
@@ -106,6 +110,7 @@ public sealed class CreateCardPurchaseHandler(ICreditCardStore cards, ICardPurch
                 ? CardPurchase.CreateManual(prepared.Card.Id, invoice.Id, prepared.Description, target.Amount, prepared.Nature, prepared.Date, prepared.Notes)
                 : CardPurchase.CreateInstallment(prepared.Card.Id, invoice.Id, prepared.Plan, target.Number, target.Amount, prepared.Notes);
             purchase.ChangeSettlementTag(split is { } s ? s.SettlementTagId : prepared.Selection.SettlementTagId);
+            purchase.ChangeCategory(prepared.CategoryId);
             if (split is { } groupSplit)
             {
                 purchase.ChangeSplitGroup(groupSplit.GroupId);
