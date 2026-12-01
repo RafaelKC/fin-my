@@ -86,7 +86,8 @@ public sealed record CardPurchaseResponse(
     Guid? RecurrenceId,
     string? RecurrenceMonth,
     bool RecurrenceModified,
-    Guid? CategoryId)
+    Guid? CategoryId,
+    DateOnly? OriginalDate)
 {
     public static CardPurchaseResponse From(CardPurchaseView p) => new(
         p.Id,
@@ -114,7 +115,8 @@ public sealed record CardPurchaseResponse(
         p.RecurrenceId,
         p.RecurrenceMonth?.ToString(),
         p.RecurrenceModified,
-        p.CategoryId);
+        p.CategoryId,
+        p.OriginalDate);
 
     private static string ToText(Domain.Cards.PurchaseNature nature) => nature == Domain.Cards.PurchaseNature.Credit ? "credit" : "debit";
 

@@ -1,10 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import {
+  ActivatedRoute,
+  ParamMap,
+  Router,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
 import { carteira } from '../../carteiras/testing';
 import { bruna, ifood } from '../../../shared/tag-picker/testing';
+import type { Categoria } from '../../../shared/categorias/categoria.models';
 import { LancamentoLauncher } from '../../lancamento/lancamento.launcher';
 import { cartao } from '../testing';
 import { FaturaPage } from './fatura.page';
@@ -14,6 +21,18 @@ import { Avisos } from '@/shared/ui/avisos';
 import { provideZard } from '@/shared/core/provider/providezard';
 
 const BASE = '/api/v1/credit-cards/c-azul/invoices/2026-03';
+
+const categoria = (p: Partial<Categoria>): Categoria => ({
+  id: 'c-x',
+  name: 'X',
+  kind: 'expense',
+  icon: 'tag',
+  color: '#43A047',
+  isDefault: false,
+  archived: false,
+  version: 1,
+  ...p,
+});
 
 describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
   let http: HttpTestingController;
@@ -29,7 +48,31 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
     fixture.detectChanges();
   }
 
-  async function abrir(fatura = faturaDetalhada(), mes = '2026-03') {
+  let query$: BehaviorSubject<ParamMap>;
+  /** Rota simulada: `router.navigate` com `queryParams` vira nova query (como a navegação real). */
+  const rota = (mes: string, query: Record<string, string> = {}) => {
+    query$ = new BehaviorSubject(convertToParamMap(query));
+    return {
+      paramMap: of(convertToParamMap({ id: 'c-azul', mes })),
+      queryParamMap: query$,
+      snapshot: { queryParamMap: convertToParamMap(query) },
+    };
+  };
+  const simularNavegacao = () =>
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(async (_cmds, extras) => {
+      const params = Object.entries(extras?.queryParams ?? {}).filter(
+        ([, v]) => v !== null && v !== undefined,
+      );
+      query$.next(convertToParamMap(Object.fromEntries(params)));
+      return true;
+    });
+
+  async function abrir(
+    fatura = faturaDetalhada(),
+    mes = '2026-03',
+    query: Record<string, string> = {},
+    url = BASE,
+  ) {
     launcher = { abrirCompra: vi.fn().mockReturnValue({ afterClosed: () => of(undefined) }) };
     TestBed.configureTestingModule({
       imports: [FaturaPage],
@@ -39,7 +82,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: of(convertToParamMap({ id: 'c-azul', mes })) },
+          useValue: rota(mes, query),
         },
         { provide: LancamentoLauncher, useValue: launcher },
         provideZard(),
@@ -58,7 +101,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
       .flush([carteira(), carteira({ id: 'w-verde', name: 'Verde' })]);
     if (mes === '2026-03') {
       http.expectOne('/api/v1/credit-cards/c-azul').flush(cartao());
-      http.expectOne(BASE).flush(fatura);
+      http.expectOne(url).flush(fatura);
     }
     await atualizar();
   }
@@ -94,7 +137,7 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: of(convertToParamMap({ id: 'c-azul', mes: '2026-03' })) },
+          useValue: rota('2026-03'),
         },
       ],
     });
@@ -494,17 +537,54 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
     expect(texto('aviso-fatura')).toBe('Não foi possível mover.');
   });
 
-  describe('filtro por tag (004 FR-004)', () => {
-    it('refaz a consulta com tagIds e mostra o total das compras filtradas', async () => {
-      await abrir(faturaDetalhada({ purchases: [compra({ id: 'p1' }), compra({ id: 'p2' })] }));
-      expect(el.querySelector('[data-testid="total-filtrado"]')).toBeNull();
+  it('mostra a data da compra original na linha da parcela', async () => {
+    await abrir(
+      faturaDetalhada({
+        purchases: [
+          compra({
+            id: 'p1',
+            description: 'TV',
+            displayDescription: 'TV 3/10',
+            date: '2026-03-12',
+            originalDate: '2026-01-12',
+            installmentPlanId: 'pl1',
+            installmentNumber: 3,
+            installmentTotal: 10,
+          } as never),
+          compra({ id: 'p2', date: '2026-03-10' }),
+        ],
+      }),
+    );
+    const datas = [...el.querySelectorAll('[data-testid="data-compra"]')].map((d) =>
+      d.textContent?.trim(),
+    );
+    expect(datas).toEqual(['12/01', '10/03']);
+    expect(texto('parcela')).toBe('3/10');
+  });
 
-      await clicar('filtro-tags-abrir');
-      http.expectOne('/api/v1/tags?archived=all').flush([bruna, ifood]);
+  describe('filtros (painel como no mês)', () => {
+    const abrirPainel = async (tags = [bruna, ifood]) => {
+      await clicar('filtros-abrir');
+      http.expectOne('/api/v1/tags?archived=all').flush(tags);
       await atualizar();
-      await clicar('filtro-tag', 0); // "Bruna" (mais usada)
+    };
 
-      http.expectOne(`${BASE}?tagIds=t-bruna`).flush(
+    it('aplica tag e conferência: vai para a URL, refaz a consulta e mostra o total filtrado', async () => {
+      await abrir(faturaDetalhada({ purchases: [compra({ id: 'p1' }), compra({ id: 'p2' })] }));
+      const navegar = simularNavegacao();
+      expect(el.querySelector('[data-testid="total-filtrado"]')).toBeNull();
+      expect(el.querySelector('app-tag-filter')).toBeNull();
+
+      await abrirPainel();
+      await clicar('filtro-tag', 0); // "Bruna" (mais usada)
+      await clicar('filtro-conferida-nao');
+      await clicar('filtros-aplicar');
+
+      expect(navegar).toHaveBeenCalledWith([], {
+        relativeTo: expect.anything(),
+        queryParams: { tags: 't-bruna', categorias: null, conferida: 'nao', compra: null },
+      });
+      http.expectOne(`${BASE}?tagIds=t-bruna&reconciled=false`).flush(
         faturaDetalhada({
           purchases: [compra({ id: 'p1', tagIds: ['t-bruna'] })],
           filteredTotalCents: 1295,
@@ -515,19 +595,53 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
       expect(texto('total-filtrado')).toContain('R$ 12,95');
       // Total da fatura segue sendo o da fatura inteira
       expect(texto('total')).toContain('R$ 200,00');
+      expect(texto('filtros-contador')).toBe('2');
+      const chips = [...el.querySelectorAll('[data-testid="filtro-ativo"]')].map((c) =>
+        c.textContent?.trim(),
+      );
+      expect(chips).toEqual(['Não conferidas', 'Bruna']);
     });
 
-    it('sem compras com a tag mostra a mensagem do filtro', async () => {
-      await abrir();
-      await clicar('filtro-tags-abrir');
-      http.expectOne('/api/v1/tags?archived=all').flush([bruna]);
-      await atualizar();
-      await clicar('filtro-tag');
+    it('filtros da URL vão à API; remover o chip tira o filtro', async () => {
+      await abrir(
+        faturaDetalhada({ purchases: [], filteredTotalCents: 0 }),
+        '2026-03',
+        { categorias: 'c-mercado', compra: 'parcelada' },
+        `${BASE}?categoryIds=c-mercado&installment=true`,
+      );
       http
-        .expectOne(`${BASE}?tagIds=t-bruna`)
-        .flush(faturaDetalhada({ purchases: [], filteredTotalCents: 0 }));
+        .match((r) => r.url.startsWith('/api/v1/categories'))
+        .forEach((r) => r.flush([categoria({ id: 'c-mercado', name: 'Mercado' })]));
       await atualizar();
-      expect(texto('sem-compras')).toBe('Nenhuma compra com estas tags nesta fatura.');
+      simularNavegacao();
+      expect(texto('sem-compras')).toBe('Nenhuma compra com estes filtros nesta fatura.');
+      expect(el.querySelector('[data-testid="filtros-ativos"]')?.textContent).toContain('Mercado');
+
+      el.querySelector<HTMLElement>('[aria-label="Remover filtro Parceladas"]')!.click();
+      await atualizar();
+      http
+        .expectOne(`${BASE}?categoryIds=c-mercado`)
+        .flush(faturaDetalhada({ purchases: [compra()], filteredTotalCents: 1295 }));
+      await atualizar();
+      expect(el.querySelectorAll('[data-testid="compra"]')).toHaveLength(1);
+    });
+
+    it('o painel tem conferência, compra, categorias de Saída e tags', async () => {
+      await abrir();
+      http
+        .match((r) => r.url.startsWith('/api/v1/categories'))
+        .forEach((r) =>
+          r.flush([
+            categoria({ id: 'c-mercado', name: 'Mercado', kind: 'expense' }),
+            categoria({ id: 'c-salario', name: 'Salário', kind: 'income' }),
+          ]),
+        );
+      await abrirPainel([bruna]);
+      expect(el.querySelector('[data-testid="filtro-conferida-sim"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="filtro-compra-avista"]')).not.toBeNull();
+      expect(texto('filtro-categorias')).toContain('Mercado');
+      expect(texto('filtro-categorias')).not.toContain('Salário');
+      expect(el.querySelectorAll('[data-testid="filtro-tag"]')).toHaveLength(1);
     });
   });
 });

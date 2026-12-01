@@ -55,6 +55,25 @@ public sealed class InstallmentPlan : TenantEntity
     /// <summary>Fatura (mês de vencimento, dia 1) da parcela <see cref="FirstNumber"/>.</summary>
     public DateOnly FirstInvoiceDueMonth { get; private set; }
 
+    /// <summary>
+    /// Data da compra original (a da parcela 1), para ordenar a fatura como o app do banco. No modo em andamento, quem
+    /// lança costuma informar o dia da compra já no mês da parcela atual (é assim que outros apps mostram a parcela): se
+    /// a data cai numa fatura posterior à da parcela 1, volta tantos meses quantos forem precisos. Nos outros modos a
+    /// data informada já é a da compra.
+    /// </summary>
+    public DateOnly OriginalPurchaseDate(int closingDay, int dueDay)
+    {
+        if (Mode != InstallmentMode.InProgress || FirstNumber == 1)
+        {
+            return PurchaseDate;
+        }
+
+        var firstParcelInvoice = YearMonth.From(FirstInvoiceDueMonth).AddMonths(-(FirstNumber - 1));
+        var dateInvoice = InvoiceCycle.InvoiceFor(PurchaseDate, closingDay, dueDay);
+        var shift = ((dateInvoice.Year - firstParcelInvoice.Year) * 12) + dateInvoice.Month - firstParcelInvoice.Month;
+        return shift > 0 ? PurchaseDate.AddMonths(-shift) : PurchaseDate;
+    }
+
     public void ChangeDescription(string description) =>
         Description = Rules.RequiredText(description, Rules.DescriptionMaxLength, "description", "description", "a descrição");
 

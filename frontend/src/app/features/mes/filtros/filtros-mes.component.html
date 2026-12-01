@@ -1,261 +1,70 @@
-<div class="barra" data-testid="filtros-mes">
-  <button
-    #abridor
-    type="button"
-    class="chip abrir"
-    data-testid="filtros-abrir"
-    aria-haspopup="dialog"
-    aria-controls="filtros-mes-painel"
-    [attr.aria-expanded]="aberto()"
-    [attr.aria-pressed]="quantos() > 0"
-    [attr.aria-label]="quantos() > 0 ? 'Filtros, ' + quantos() + ' ligados' : 'Filtros'"
-    (click)="abrir()"
-  >
-    <app-icone nome="filter" tamanho="1rem" />
-    Filtros
-    @if (quantos() > 0) {
-      <span class="contador" data-testid="filtros-contador">{{ quantos() }}</span>
-    }
-  </button>
-
-  @if (chips().length > 0) {
-    <ul class="ativos" aria-label="Filtros ligados" data-testid="filtros-ativos">
-      @for (c of chips(); track c.grupo + c.id) {
-        <li>
-          <button
-            type="button"
-            class="ativo"
-            data-testid="filtro-ativo"
-            [attr.data-grupo]="c.grupo"
-            [attr.aria-label]="rotuloRemover(c)"
-            (click)="remover(c)"
-          >
-            @if (c.cor) {
-              <span class="cor" [style.background]="c.cor" aria-hidden="true"></span>
-            }
-            <span class="ativo-texto">{{ c.rotulo }}</span>
-            <app-icone nome="close" tamanho="0.875rem" />
-          </button>
-        </li>
-      }
-      @if (chips().length > 1) {
-        <li>
-          <button
-            type="button"
-            class="limpar-tudo"
-            data-testid="filtros-limpar-tudo"
-            (click)="limparTudo()"
-          >
-            Limpar
-          </button>
-        </li>
-      }
-    </ul>
-  }
-</div>
-
-<dialog
-  #dialogo
-  id="filtros-mes-painel"
-  class="folha"
-  aria-labelledby="filtros-mes-titulo"
-  data-testid="filtros-painel"
-  (close)="aoFechar()"
+<app-painel-filtros
+  nome="filtros-mes"
+  [chips]="chips()"
+  [quantos]="quantos()"
+  [quantosNoRascunho]="quantosNoRascunho()"
+  (aoAbrir)="abrir()"
+  (aplicar)="aplicar()"
+  (limparRascunho)="limparRascunho()"
+  (remover)="remover($event)"
+  (limparTudo)="limparTudo()"
 >
-  <div class="conteudo">
-    <header class="topo">
-      <h2 id="filtros-mes-titulo">Filtros</h2>
-      <button
-        type="button"
-        class="fechar"
-        aria-label="Fechar filtros"
-        data-testid="filtros-fechar"
-        (click)="fechar()"
-      >
-        <app-icone nome="close" />
-      </button>
-    </header>
-
-    @if (aberto()) {
-      <div class="corpo">
-        @if (carteiras().length > 1) {
-          <fieldset class="secao">
-            <legend>Carteiras</legend>
-            <div class="chips">
-              <button
-                type="button"
-                class="chip"
-                data-testid="filtro-todas-carteiras"
-                [attr.aria-pressed]="rascunho().carteiras.length === 0"
-                (click)="todasCarteiras()"
-              >
-                Todas
-              </button>
-              @for (w of carteiras(); track w.id) {
-                <button
-                  type="button"
-                  class="chip"
-                  data-testid="filtro-carteira"
-                  [attr.aria-pressed]="rascunho().carteiras.includes(w.id)"
-                  (click)="alternarCarteira(w.id)"
-                >
-                  <span class="cor" [style.background]="w.color" aria-hidden="true"></span>
-                  {{ w.name }}
-                </button>
-              }
-            </div>
-          </fieldset>
-        }
-
-        <fieldset class="secao">
-          <legend>Situação</legend>
-          <div class="chips" role="radiogroup" aria-label="Situação">
-            <button
-              type="button"
-              role="radio"
-              class="chip"
-              data-testid="filtro-situacao-todas"
-              [attr.aria-checked]="rascunho().situacao === null"
-              (click)="escolherSituacao(null)"
-            >
-              Todas
-            </button>
-            <button
-              type="button"
-              role="radio"
-              class="chip"
-              data-testid="filtro-situacao-planned"
-              [attr.aria-checked]="rascunho().situacao === 'planned'"
-              (click)="escolherSituacao('planned')"
-            >
-              Previstas
-            </button>
-            <button
-              type="button"
-              role="radio"
-              class="chip"
-              data-testid="filtro-situacao-settled"
-              [attr.aria-checked]="rascunho().situacao === 'settled'"
-              (click)="escolherSituacao('settled')"
-            >
-              Realizadas
-            </button>
-          </div>
-        </fieldset>
-
-        @if (comTipo() && tipos().length > 1) {
-          <fieldset class="secao">
-            <legend>Tipo</legend>
-            <div class="chips" role="radiogroup" aria-label="Tipo" data-testid="filtro-tipo">
-              <button
-                type="button"
-                role="radio"
-                class="chip"
-                data-testid="filtro-tipo-todos"
-                [attr.aria-checked]="rascunho().tipo === null"
-                (click)="escolherTipo(null)"
-              >
-                Todos
-              </button>
-              @for (t of tipos(); track t.id) {
-                <button
-                  type="button"
-                  role="radio"
-                  class="chip"
-                  [attr.data-testid]="'filtro-tipo-' + t.id"
-                  [attr.aria-checked]="rascunho().tipo === t.id"
-                  (click)="escolherTipo(t.id)"
-                >
-                  {{ t.rotulo }}
-                </button>
-              }
-            </div>
-          </fieldset>
-        }
-
-        @if (categoriasDeSaida().length + categoriasDeEntrada().length > 0) {
-          <fieldset class="secao" data-testid="filtro-categorias">
-            <legend>Categorias</legend>
-            @for (
-              grupo of [
-                { id: 'expense', titulo: 'Saídas', itens: categoriasDeSaida() },
-                { id: 'income', titulo: 'Entradas', itens: categoriasDeEntrada() },
-              ];
-              track grupo.id
-            ) {
-              @if (grupo.itens.length > 0) {
-                <p class="subtitulo">{{ grupo.titulo }}</p>
-                <div class="chips">
-                  @for (c of grupo.itens; track c.id) {
-                    <button
-                      type="button"
-                      class="chip"
-                      data-testid="filtro-categoria"
-                      [attr.data-categoria]="c.name"
-                      [attr.aria-pressed]="rascunho().categorias.includes(c.id)"
-                      (click)="alternarCategoria(c)"
-                    >
-                      <span class="bolha" [style.--cor]="c.color" aria-hidden="true">
-                        <app-icone-categoria [icone]="c.icon" [tamanho]="12" />
-                      </span>
-                      {{ c.name }}
-                    </button>
-                  }
-                </div>
-              }
-            }
-          </fieldset>
-        }
-
-        <fieldset class="secao" data-testid="filtro-tags">
-          <legend>Tags</legend>
-          @if (carregandoTags()) {
-            <p class="ajuda" role="status">Carregando tags…</p>
-          } @else if (erroTags(); as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-filtro-tags">{{ mensagem }}</p>
-          } @else if (tagsDoPainel().length === 0) {
-            <p class="ajuda" data-testid="filtro-tags-vazio">Você ainda não tem tags.</p>
-          } @else {
-            <div class="chips">
-              @for (t of tagsDoPainel(); track t.id) {
-                <button
-                  type="button"
-                  class="chip"
-                  data-testid="filtro-tag"
-                  [attr.data-tag]="t.name"
-                  [attr.aria-pressed]="rascunho().tags.includes(t.id)"
-                  (click)="alternarTag(t)"
-                >
-                  <span class="cor" [style.background]="t.color" aria-hidden="true"></span>
-                  @if (t.isSettlement) {
-                    <app-icone nome="person" tamanho="1rem" />
-                  }
-                  {{ t.name }}
-                  @if (t.archived) {
-                    <small>(arquivada)</small>
-                  }
-                </button>
-              }
-            </div>
-          }
-        </fieldset>
-      </div>
-
-      <footer class="rodape">
+  @if (carteiras().length > 1) {
+    <fieldset class="secao">
+      <legend>Carteiras</legend>
+      <div class="chips">
         <button
-          z-button
-          zType="outline"
           type="button"
-          data-testid="filtros-limpar"
-          [disabled]="quantosNoRascunho() === 0"
-          (click)="limparRascunho()"
+          class="chip"
+          data-testid="filtro-todas-carteiras"
+          [attr.aria-pressed]="rascunho().carteiras.length === 0"
+          (click)="todasCarteiras()"
         >
-          Limpar
+          Todas
         </button>
-        <button z-button type="button" data-testid="filtros-aplicar" (click)="aplicar()">
-          Aplicar
-        </button>
-      </footer>
-    }
-  </div>
-</dialog>
+        @for (w of carteiras(); track w.id) {
+          <button
+            type="button"
+            class="chip"
+            data-testid="filtro-carteira"
+            [attr.aria-pressed]="rascunho().carteiras.includes(w.id)"
+            (click)="alternarCarteira(w.id)"
+          >
+            <span class="cor" [style.background]="w.color" aria-hidden="true"></span>
+            {{ w.name }}
+          </button>
+        }
+      </div>
+    </fieldset>
+  }
+
+  <app-filtro-opcoes
+    legenda="Situação"
+    [opcoes]="opcoesSituacao"
+    [valor]="rascunho().situacao"
+    (escolher)="escolherSituacao($any($event))"
+  />
+
+  @if (comTipo() && tipos().length > 1) {
+    <app-filtro-opcoes
+      legenda="Tipo"
+      testid="filtro-tipo"
+      [opcoes]="opcoesTipo()"
+      [valor]="rascunho().tipo"
+      (escolher)="escolherTipo($any($event))"
+    />
+  }
+
+  <app-filtro-categorias
+    [selecionadas]="rascunho().categorias"
+    (alternar)="alternarCategoria($event)"
+  />
+
+  <app-filtro-tags
+    [tags]="tagsFiltro.tags()"
+    [carregando]="tagsFiltro.carregando()"
+    [erro]="tagsFiltro.erro()"
+    [selecionadas]="rascunho().tags"
+    (alternar)="alternarTag($event)"
+  />
+</app-painel-filtros>

@@ -12,6 +12,7 @@
         class="seta"
         data-testid="fatura-anterior"
         [routerLink]="['/cartoes', cardId(), 'faturas', f.previousMonth]"
+        queryParamsHandling="preserve"
         aria-label="Fatura anterior"
         >‹</a
       >
@@ -28,6 +29,7 @@
         class="seta"
         data-testid="fatura-seguinte"
         [routerLink]="['/cartoes', cardId(), 'faturas', f.nextMonth]"
+        queryParamsHandling="preserve"
         aria-label="Próxima fatura"
         >›</a
       >
@@ -163,20 +165,18 @@
 
     <section aria-labelledby="titulo-compras">
       <h2 id="titulo-compras">Compras</h2>
-      <app-tag-filter [ids]="tagIds()" (idsChange)="aoMudarTags($event)" />
-      @if (
-        tagIds().length > 0 && f.filteredTotalCents !== null && f.filteredTotalCents !== undefined
-      ) {
+      <app-filtros-fatura [filtros]="filtros()" (filtrosChange)="aoMudarFiltros($event)" />
+      @if (temFiltro() && f.filteredTotalCents !== null && f.filteredTotalCents !== undefined) {
         <p class="total-filtro" data-testid="total-filtrado">
-          Total das compras com estas tags:
+          Total das compras filtradas:
           <strong>{{ f.filteredTotalCents | brl }}</strong>
         </p>
       }
       @if (f.purchases.length === 0) {
         <p class="vazio" data-testid="sem-compras">
           {{
-            tagIds().length > 0
-              ? 'Nenhuma compra com estas tags nesta fatura.'
+            temFiltro()
+              ? 'Nenhuma compra com estes filtros nesta fatura.'
               : 'Nenhuma compra nesta fatura.'
           }}
         </p>
@@ -275,7 +275,7 @@
         </span>
         <span class="meta">
           <span class="meta-texto"
-            >{{ diaEMes(c.date) }}
+            ><span data-testid="data-compra">{{ diaEMes(dataDaCompra(c)) }}</span>
             @if (ehParcela(c)) {
               ·
               <span data-testid="parcela">{{ c.installmentNumber }}/{{ c.installmentTotal }}</span>

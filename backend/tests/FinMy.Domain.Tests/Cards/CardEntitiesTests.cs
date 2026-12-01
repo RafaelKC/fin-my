@@ -139,6 +139,27 @@ public class CardEntitiesTests
     }
 
     [Theory]
+    // Cartão fecha 5 e vence 12. Parcela 5 na fatura de dezembro: a parcela 1 é a de agosto.
+    [InlineData("2026-11-08", "2026-07-08")] // dia da compra no mês da parcela atual: volta 4 meses
+    [InlineData("2026-07-08", "2026-07-08")] // já é a data da compra
+    [InlineData("2026-03-31", "2026-03-31")] // antes da fatura da parcela 1: fica como está
+    public void Data_da_compra_original_do_parcelamento_em_andamento(string informada, string esperada)
+    {
+        var plano = InstallmentPlan.Create(
+            Guid.CreateVersion7(), "TV", InstallmentMode.InProgress, 8, 5, Dinheiro.FromCents(9_000), DateOnly.Parse(informada, System.Globalization.CultureInfo.InvariantCulture), YearMonth.Of(2026, 12));
+
+        plano.OriginalPurchaseDate(5, 12).ShouldBe(DateOnly.Parse(esperada, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void Data_da_compra_original_fora_do_andamento_e_a_data_do_plano()
+    {
+        var plano = InstallmentPlan.Create(Guid.CreateVersion7(), "TV", InstallmentMode.TotalAmount, 3, 1, Dinheiro.FromCents(30_000), Hoje, YearMonth.Of(2026, 4));
+
+        plano.OriginalPurchaseDate(5, 15).ShouldBe(Hoje);
+    }
+
+    [Theory]
     [InlineData(0, 1, "installment.total_invalid")]
     [InlineData(49, 1, "installment.total_invalid")]
     [InlineData(10, 0, "installment.first_number_invalid")]

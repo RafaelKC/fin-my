@@ -38,7 +38,7 @@ public sealed class ListInvoicesHandler(ICreditCardStore cards, IInvoiceStore in
         var result = new List<InvoiceSummaryView>(months);
         for (var month = first; month <= last; month = month.Next())
         {
-            result.Add((await invoices.GetDetailAsync(card, month, today, [], cancellationToken)).Summary);
+            result.Add((await invoices.GetDetailAsync(card, month, today, InvoiceFilter.None, cancellationToken)).Summary);
         }
 
         return result;

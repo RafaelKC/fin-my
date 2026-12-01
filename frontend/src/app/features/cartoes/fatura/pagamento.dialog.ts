@@ -4,13 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { parseValueExpression, today } from '../../../core/money';
 import { asProblem, problemMessage } from '../../../core/errors/problem-details';
 import { AmountInput } from '../../../shared/amount-input/amount-input';
+import { CampoData } from '../../../shared/campo-data/campo-data';
 import { Wallet } from '../../carteiras/wallet.models';
 import { centavosParaExpressao, novaChaveIdempotencia } from '../../lancamento/lancamento-logic';
 import { InvoicePayment } from './invoice.models';
 import { InvoicesService } from './invoices.service';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 
@@ -32,12 +32,12 @@ export interface PagamentoDialogData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ZardButtonComponent,
-    CampoDirective,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
     ZardNativeSelectDirective,
     FormsModule,
     AmountInput,
+    CampoData,
   ],
   template: `
     <h2 z-dialog-title>{{ data.pagamento ? 'Editar pagamento' : 'Pagar fatura' }}</h2>
@@ -49,13 +49,12 @@ export interface PagamentoDialogData {
         [ngModelOptions]="{ standalone: true }"
       />
       <label for="pagamento-data">Data</label>
-      <input
-        appCampo
-        id="pagamento-data"
-        class="campo"
-        type="date"
-        [value]="dataPagamento()"
-        (input)="dataPagamento.set($any($event.target).value)"
+      <app-campo-data
+        class="campo-data"
+        inputId="pagamento-data"
+        [ngModel]="dataPagamento()"
+        (ngModelChange)="dataPagamento.set($event)"
+        [ngModelOptions]="{ standalone: true }"
       />
       <label for="pagamento-carteira">Carteira</label>
       <select
@@ -93,6 +92,10 @@ export interface PagamentoDialogData {
     label {
       display: block;
       margin-top: 12px;
+    }
+    .campo-data {
+      display: block;
+      margin-top: 4px;
     }
     .campo {
       box-sizing: border-box;

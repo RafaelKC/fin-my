@@ -36,12 +36,60 @@ internal static class InvoiceInput
 /// <summary>Fatura de um cartão num mês de vencimento (US5, US6.2), exista a linha ou não (research R2). Cartão arquivado também.</summary>
 public sealed class GetInvoiceHandler(ICreditCardStore cards, IInvoiceStore invoices, IClock clock)
 {
+    /// <summary>Até quantas categorias o filtro <c>categoryIds=</c> aceita (o mesmo limite do mês).</summary>
+    public const int MaxCategories = 50;
+
     /// <param name="tagIds">Filtro por tags (004 FR-004): compras com qualquer uma delas; vazio/ausente = todas.</param>
-    public async Task<InvoiceDetailView> HandleAsync(Guid creditCardId, string? month, string? tagIds, CancellationToken cancellationToken)
+    public Task<InvoiceDetailView> HandleAsync(Guid creditCardId, string? month, string? tagIds, CancellationToken cancellationToken) =>
+        HandleAsync(creditCardId, month, tagIds, null, null, null, cancellationToken);
+
+    /// <param name="categoryIds">Categorias (uuids separados por vírgula): compras numa delas; sem categoria = a padrão de Saída.</param>
+    /// <param name="reconciled"><c>true</c> = só as conferidas; <c>false</c> = só as não conferidas.</param>
+    /// <param name="installment"><c>true</c> = só parcelas; <c>false</c> = só compras à vista.</param>
+    public async Task<InvoiceDetailView> HandleAsync(
+        Guid creditCardId, string? month, string? tagIds, string? categoryIds, string? reconciled, string? installment, CancellationToken cancellationToken)
     {
         var card = await cards.FindAsync(creditCardId, cancellationToken) ?? throw new DomainException(CreditCardErrors.NotFound);
-        return await invoices.GetDetailAsync(card, InvoiceInput.ParseMonth(month), clock.Today, TagSelector.ParseFilter(tagIds), cancellationToken);
+        var parsedMonth = InvoiceInput.ParseMonth(month);
+        var filter = new InvoiceFilter(
+            TagSelector.ParseFilter(tagIds),
+            ParseCategoryIds(categoryIds),
+            ParseFlag(reconciled, "reconciled"),
+            ParseFlag(installment, "installment"));
+        return await invoices.GetDetailAsync(card, parsedMonth, clock.Today, filter, cancellationToken);
     }
+
+    private static List<Guid> ParseCategoryIds(string? categoryIds)
+    {
+        var ids = new List<Guid>();
+        foreach (var part in (categoryIds ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!Guid.TryParse(part, out var id))
+            {
+                throw Invalid("categoryIds.invalid", "categoryIds", "Informe ids de categoria válidos, separados por vírgula");
+            }
+
+            if (!ids.Contains(id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids.Count <= MaxCategories
+            ? ids
+            : throw Invalid("categoryIds.invalid", "categoryIds", $"Use no máximo {MaxCategories} categorias no filtro");
+    }
+
+    private static bool? ParseFlag(string? text, string field) => text?.Trim().ToLowerInvariant() switch
+    {
+        null or "" => null,
+        "true" => true,
+        "false" => false,
+        _ => throw Invalid($"{field}.invalid", field, "Use true ou false"),
+    };
+
+    private static DomainException Invalid(string code, string field, string message) =>
+        new(new DomainError(code, message, DomainErrorKind.Validation, new Dictionary<string, string[]> { [field] = [message] }));
 }
 
 /// <summary>
@@ -67,7 +115,7 @@ public sealed class SetInvoiceEstimateHandler(ICreditCardStore cards, IInvoiceSt
             await invoices.SaveAsync(cancellationToken);
         }
 
-        return await invoices.GetDetailAsync(card, month, clock.Today, [], cancellationToken);
+        return await invoices.GetDetailAsync(card, month, clock.Today, InvoiceFilter.None, cancellationToken);
     }
 }
 
@@ -111,7 +159,7 @@ public sealed class RegisterInvoicePaymentHandler(
         await invoices.SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return await invoices.GetDetailAsync(card, month, clock.Today, [], cancellationToken);
+        return await invoices.GetDetailAsync(card, month, clock.Today, InvoiceFilter.None, cancellationToken);
     }
 }
 
@@ -246,7 +294,7 @@ public sealed class CarryOverInvoiceHandler(
         await purchases.SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return await invoices.GetDetailAsync(card, parsed, today, [], cancellationToken);
+        return await invoices.GetDetailAsync(card, parsed, today, InvoiceFilter.None, cancellationToken);
     }
 
     private static string Label(YearMonth month) => $"{month.Month:00}/{month.Year}";
