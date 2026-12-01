@@ -10,7 +10,7 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 
-/** Valor em centavos com o texto pt-BR vindo do servidor. */
+/** Valor em centavos com o texto vindo do servidor (no separador decimal da pessoa). */
 @Serializable
 data class Money(val cents: Long, val text: String)
 
@@ -40,6 +40,8 @@ data class OverviewResponse(
     val settlements: List<OverviewSettlement> = emptyList(),
     val monthPath: String,
     val settlementsPath: String,
+    /** Idioma e formatos da pessoa; servidor antigo não manda (vale o padrão). */
+    val preferences: WidgetPreferences? = null,
 )
 
 /** O que os widgets de resumo guardam: o último resumo e o estado da busca. */

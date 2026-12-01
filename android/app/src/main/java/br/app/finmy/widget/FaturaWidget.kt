@@ -66,6 +66,7 @@ class FaturaWidget : GlanceAppWidget() {
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val density = context.resources.displayMetrics.density
         AccentStore.load(context)
+        WidgetLocale.init(context)
         provideContent {
             val prefs: Preferences = currentState()
             val ui = WidgetUi.from(WidgetState.decode(prefs[WidgetState.snapshotKey]))
@@ -143,17 +144,17 @@ fun FaturaWidgetContent(ui: WidgetUi, openIntent: Intent?, configIntent: Intent,
     val root = GlanceModifier.fillMaxSize().background(Surface).cornerRadius(24.dp).padding(16.dp)
     when (ui) {
         is WidgetUi.Content -> ContentBody(ui, root.clickable(actionStartActivity(requireNotNull(openIntent))), night, density)
-        WidgetUi.NotConfigured -> Message(root.clickable(actionStartActivity(configIntent)), "Fatura do cartão", "Toque para escolher o cartão")
+        WidgetUi.NotConfigured -> Message(root.clickable(actionStartActivity(configIntent)), tr("Fatura do cartão"), tr("Toque para escolher o cartão"))
         is WidgetUi.Loading -> Message(
             root.clickable(actionRunCallback<RefreshAction>()),
             ui.cardName,
-            if (ui.offline) "Sem conexão. Toque para tentar de novo" else "Carregando…",
+            if (ui.offline) tr("Sem conexão. Toque para tentar de novo") else tr("Carregando…"),
         )
-        WidgetUi.NeedsLogin -> Message(root.clickable(actionStartActivity(configIntent)), "Conecte o widget", "Toque e abra o app Fin-My")
+        WidgetUi.NeedsLogin -> Message(root.clickable(actionStartActivity(configIntent)), tr("Conecte o widget"), tr("Toque e abra o app Fin-My"))
         WidgetUi.CardUnavailable -> Message(
             root.clickable(actionStartActivity(configIntent)),
-            "Cartão indisponível",
-            "Toque para escolher outro",
+            tr("Cartão indisponível"),
+            tr("Toque para escolher outro"),
         )
     }
 }
@@ -193,7 +194,7 @@ private fun ContentBody(ui: WidgetUi.Content, modifier: GlanceModifier, night: B
             }
             Image(
                 provider = ImageProvider(R.drawable.ic_refresh),
-                contentDescription = "Atualizar",
+                contentDescription = tr("Atualizar"),
                 colorFilter = ColorFilter.tint(Muted),
                 modifier = GlanceModifier.size(28.dp).padding(4.dp).clickable(actionRunCallback<RefreshAction>()),
             )
@@ -220,7 +221,7 @@ private fun ContentBody(ui: WidgetUi.Content, modifier: GlanceModifier, night: B
         Spacer(GlanceModifier.size(6.dp))
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Planejado ${ui.plannedText}",
+                tr("Planejado {valor}", "valor" to ui.plannedText),
                 modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
@@ -248,7 +249,7 @@ private fun ContentBody(ui: WidgetUi.Content, modifier: GlanceModifier, night: B
             val heightPx = (chartHeight.value * density).toInt()
             Image(
                 provider = ImageProvider(WidgetChart.render(ui.chart, ui.cardColor, night, widthPx, heightPx, density)),
-                contentDescription = "Últimas faturas: " + ui.chart.joinToString { "${it.label} ${PtBr.cents(it.cents)}" },
+                contentDescription = tr("Últimas faturas: ") + ui.chart.joinToString { "${it.label} ${PtBr.cents(it.cents)}" },
                 modifier = GlanceModifier.fillMaxWidth().height(chartHeight),
             )
         }
@@ -256,8 +257,8 @@ private fun ContentBody(ui: WidgetUi.Content, modifier: GlanceModifier, night: B
         Spacer(GlanceModifier.defaultWeight())
         Text(
             listOfNotNull(
-                if (ui.paid) null else "Falta ${ui.remainingText}",
-                if (ui.offline) "sem conexão" else null,
+                if (ui.paid) null else tr("Falta {valor}", "valor" to ui.remainingText),
+                if (ui.offline) tr("sem conexão") else null,
                 ui.updatedLabel.ifEmpty { null },
             ).joinToString(" · "),
             style = TextStyle(color = if (ui.offline) Warning else Muted, fontSize = 12.sp),
