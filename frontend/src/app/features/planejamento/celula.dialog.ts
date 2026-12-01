@@ -10,12 +10,14 @@ export interface CelulaData {
   titulo: string;
   /** Valor atual no formato do campo (`1.200,00` sem o ponto de milhar → `1200,00`); vazio se não há. */
   valorInicial: string;
+  /** O que acontece ao salvar (011 RD-005). */
+  ajuda?: string;
 }
 
 /** Resultado: `null` se cancelou; senão o texto do valor (`''` apaga a célula). */
 export type CelulaResultado = string | null;
 
-/** Edição de célula por diálogo (celular, research R5): o campo com calculadora e "Limpar". */
+/** Valor planejado de um item num mês (011 RD-005): campo com calculadora, explicação e "Limpar". */
 @Component({
   selector: 'app-celula-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +32,9 @@ export type CelulaResultado = string | null;
   template: `
     <h2 z-dialog-title>{{ data.titulo }}</h2>
     <div class="dialogo-corpo">
+      @if (data.ajuda) {
+        <p class="ajuda" data-testid="celula-ajuda">{{ data.ajuda }}</p>
+      }
       <app-amount-input [formControl]="valor" />
       @if (erro(); as mensagem) {
         <p class="erro" role="alert">{{ mensagem }}</p>

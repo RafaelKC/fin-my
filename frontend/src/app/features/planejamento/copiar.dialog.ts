@@ -28,6 +28,11 @@ export type CopiarResultado = PlanningCopyResult | null;
   template: `
     <h2 z-dialog-title>Copiar de {{ data.ano - 1 }} para {{ data.ano }}</h2>
     <div class="dialogo-corpo">
+      <p class="ajuda" data-testid="copiar-ajuda">
+        Traz para {{ data.ano }} os itens avulsos que você planejou em {{ data.ano - 1 }} (como 13º,
+        IPVA e presentes), nos mesmos meses e valores, e as estimativas de cartão. Recorrências não
+        aparecem aqui porque já se repetem sozinhas. Depois é só ajustar.
+      </p>
       @if (carregando()) {
         <p role="status">Carregando…</p>
       } @else if (candidatos(); as c) {

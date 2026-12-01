@@ -1,28 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Icone } from '@/shared/ui/icone';
-import { ZardDropdownImports } from '@/shared/components/dropdown';
-import { ChartAnual } from '../../shared/chart-anual/chart-anual';
-import { PontoAnual } from '../../shared/chart-anual/chart-anual-logic';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, concatMap, of, switchMap, tap } from 'rxjs';
 import { asProblem, problemMessage } from '../../core/errors/problem-details';
-import {
-  BrlPipe,
-  monthShortLabel,
-  parseValueExpression,
-  today,
-  valueExpressionMessages,
-} from '../../core/money';
+import { parseValueExpression, today, valueExpressionMessages } from '../../core/money';
 import { centavosParaCampo } from '../carteiras/carteira-form.page';
 import { Wallet } from '../carteiras/wallet.models';
 import { WalletsService } from '../carteiras/wallets.service';
@@ -30,25 +12,33 @@ import { EntriesService } from '../lancamento/entries.service';
 import { ExclusaoService } from '../lancamento/exclusao.service';
 import { LancamentoLauncher } from '../lancamento/lancamento.launcher';
 import { ANO_MAXIMO, ANO_MINIMO, lerAno } from '../painel/painel-logic';
+import { YearPanel } from '../painel/panel.models';
+import { PanelService } from '../painel/panel.service';
 import { CopiarData, CopiarDialog, CopiarResultado } from './copiar.dialog';
 import { CelulaData, CelulaDialog, CelulaResultado } from './celula.dialog';
 import { ItensCelulaData, ItensCelulaDialog, ItensCelulaResultado } from './itens-celula.dialog';
 import { NovaLinhaData, NovaLinhaDialog, NovaLinhaResultado } from './nova-linha.dialog';
+import { EdicaoCelula, GradeAnual } from './grade-anual';
+import { MesPlanejamento } from './mes-planejamento';
+import { ResumoMeses } from './resumo-meses';
 import {
-  CelulaRef,
+  LinhaTabela,
+  anoVazio,
   aplicarFatura,
   aplicarLinha,
+  celulaPlanejada,
   linhaVazia,
   mesclar,
   mesesDoAno,
+  nomeDoMes,
   primeiroMesComValor,
+  resumoDosMeses,
+  textoInicial,
   valorMaisFrequente,
-  vizinha,
   chaveDaLinha,
 } from './planejamento-logic';
 import {
   CELULA_NAO_EDITAVEL,
-  InvoiceCell,
   InvoiceRow,
   PlanningCell,
   PlanningCellInput,
@@ -63,38 +53,21 @@ import { PreencherData, PreencherDialog, PreencherResultado } from './preencher.
 import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 
-/** Largura a partir da qual a grade é editada inline (abaixo disso, por diálogo). */
+/** Largura a partir da qual a visão "Planilha" fica disponível (011 RD-010). */
 const DESKTOP = '(min-width: 1024px)';
 
-/** Linha da tabela (de Entrada/Saída ou de fatura) já com um id estável para navegar entre células. */
-interface LinhaTabela {
-  id: string;
-  tipo: 'income' | 'expense' | 'invoice';
-  rotulo: string;
-  arquivada: boolean;
-  nova: boolean;
-  cells: (PlanningCell | InvoiceCell)[];
-  entrada?: PlanningRow;
-  fatura?: InvoiceRow;
-}
-
-interface Edicao {
-  linha: string;
-  mes: string;
-  texto: string;
-}
+export type Visao = 'meses' | 'planilha';
 
 /**
- * Tela `/planejamento/:ano` (007 US1, FR-001 a FR-008; research R5): grade do ano com edição inline
- * (Enter/Tab salvam e andam, Esc cancela), totais que se atualizam a cada edição, "Nova linha",
- * "Preencher meses", "Transformar em recorrência" e a lista de lançamentos das células não editáveis.
- * No celular, a 1ª coluna fica fixa, os meses rolam e a célula é editada por diálogo. Não calcula
- * valores: exibe o que a API devolve.
+ * Tela `/planejamento/:ano` (007; redesenho 011). Visão padrão "Por mês": 12 cartões com planejado x
+ * realizado; tocar num mês (`?mes=AAAA-MM`) abre os itens dele para editar o valor planejado por
+ * diálogo. No computador, a visão "Planilha" (`?visao=planilha`) mostra a grade anual da 007. Todas
+ * as gravações passam por aqui, numa fila (FR-008). Não calcula valores: exibe o que a API devolve.
  */
 @Component({
   selector: 'app-planejamento-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, BrlPipe, Icone, ...ZardDropdownImports, ChartAnual],
+  imports: [ZardButtonComponent, Icone, RouterLink, GradeAnual, MesPlanejamento, ResumoMeses],
   templateUrl: './planejamento.page.html',
   styleUrl: './planejamento.page.scss',
 })
@@ -102,13 +75,13 @@ export class PlanejamentoPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly service = inject(PlanningService);
+  private readonly panel = inject(PanelService);
   private readonly wallets = inject(WalletsService);
   private readonly entries = inject(EntriesService);
   private readonly exclusao = inject(ExclusaoService);
   private readonly launcher = inject(LancamentoLauncher);
   private readonly dialog = inject(Dialogo);
 
-  private readonly campo = viewChild<ElementRef<HTMLInputElement>>('campoCelula');
   private readonly fila = new Subject<{ linha: LinhaTabela; mes: string; texto: string }>();
   private readonly consulta = typeof matchMedia === 'function' ? matchMedia(DESKTOP) : null;
 
@@ -116,32 +89,45 @@ export class PlanejamentoPage {
   protected readonly ano = signal(0);
   protected readonly grade = signal<PlanningGrid | null>(null);
   protected readonly totais = signal<PlanningTotals | null>(null);
-  /** Pontos do gráfico do ano planejado (mesmo componente do Painel). */
-  protected readonly pontosGrafico = computed<PontoAnual[]>(() =>
-    (this.totais()?.months ?? []).map((m) => ({
-      rotulo: monthShortLabel(m.month).slice(0, 3),
-      entradasCents: m.incomeCents,
-      saidasCents: m.expenseCents,
-      saldoCents: m.finalBalanceCents,
-    })),
-  );
+  /** Painel do ano, só para o Realizado de cada mês; `null` enquanto carrega ou se falhar. */
+  protected readonly painel = signal<YearPanel | null>(null);
   protected readonly novas = signal<PlanningRow[]>([]);
   protected readonly carteiras = signal<Wallet[]>([]);
-  protected readonly editando = signal<Edicao | null>(null);
   protected readonly erro = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
   protected readonly ocupado = signal(0);
+  /** `?mes=AAAA-MM`: mês aberto (só vale se for do ano mostrado). */
+  private readonly mesPedido = signal<string | null>(null);
+  /** `?visao=planilha`: grade anual (só no computador). */
+  private readonly visaoPedida = signal<Visao>('meses');
 
   protected readonly noMinimo = computed(() => this.ano() <= ANO_MINIMO);
   protected readonly noMaximo = computed(() => this.ano() >= ANO_MAXIMO);
   protected readonly meses = computed(() => mesesDoAno(this.ano()));
-  protected readonly rotulosMeses = computed(() =>
-    this.meses().map((m) => ({ mes: m, rotulo: monthShortLabel(m).slice(0, 3) })),
+  protected readonly visao = computed<Visao>(() =>
+    this.desktop() && this.visaoPedida() === 'planilha' ? 'planilha' : 'meses',
   );
+  protected readonly mesAberto = computed(() => {
+    const m = this.mesPedido();
+    return m !== null && this.meses().includes(m) ? m : null;
+  });
+  protected readonly hoje = computed(() => this.grade()?.today ?? today());
   protected readonly mesDeHoje = computed(() => {
-    const hoje = this.grade()?.today ?? today();
+    const hoje = this.hoje();
     return hoje.startsWith(`${this.ano()}-`) ? hoje.slice(0, 7) : null;
   });
+  protected readonly vazio = computed(() => {
+    const g = this.grade();
+    return g !== null && anoVazio(g) && this.novas().length === 0;
+  });
+
+  protected readonly resumo = computed(() => {
+    const t = this.totais();
+    return t === null ? [] : resumoDosMeses(t, this.painel()?.months ?? null, this.hoje());
+  });
+  protected readonly resumoDoMesAberto = computed(() =>
+    this.resumo().find((r) => r.mes === this.mesAberto()),
+  );
 
   protected readonly entradas = computed(() =>
     this.tabela('income', mesclar(this.grade()?.incomeRows ?? [], this.novasDe('income'))),
@@ -160,12 +146,6 @@ export class PlanejamentoPage {
       fatura: f,
     })),
   );
-  private readonly todasAsLinhas = computed(() => [
-    ...this.entradas(),
-    ...this.saidas(),
-    ...this.faturas(),
-  ]);
-  private readonly idsDasLinhas = computed(() => this.todasAsLinhas().map((l) => l.id));
 
   constructor() {
     this.consulta?.addEventListener?.('change', (e) => this.desktop.set(e.matches));
@@ -174,6 +154,11 @@ export class PlanejamentoPage {
       .list()
       .pipe(takeUntilDestroyed())
       .subscribe({ next: (lista) => this.carteiras.set(lista), error: () => undefined });
+
+    this.route.queryParamMap?.pipe(takeUntilDestroyed()).subscribe((q) => {
+      this.mesPedido.set(q.get('mes'));
+      this.visaoPedida.set(q.get('visao') === 'planilha' ? 'planilha' : 'meses');
+    });
 
     this.route.paramMap
       .pipe(
@@ -188,10 +173,11 @@ export class PlanejamentoPage {
           this.ano.set(ano);
           this.grade.set(null);
           this.totais.set(null);
+          this.painel.set(null);
           this.novas.set([]);
-          this.editando.set(null);
           this.erro.set(null);
           this.aviso.set(null);
+          this.carregarRealizado(ano);
           return this.service.grid(ano).pipe(
             catchError((error: unknown) => {
               this.erro.set(problemMessage(error));
@@ -215,71 +201,53 @@ export class PlanejamentoPage {
 
     // Desfazer uma exclusão (RT-09) muda a grade por fora.
     this.exclusao.mudou$.pipe(takeUntilDestroyed()).subscribe(() => this.recarregar());
+  }
 
-    // Foco no campo da célula que acabou de abrir.
-    effect(() => {
-      const el = this.campo()?.nativeElement;
-      if (el) {
-        el.focus();
-        el.select();
-      }
+  // ---- Navegação: ano, mês aberto e visão ----
+
+  protected ir(delta: -1 | 1): void {
+    this.mesPedido.set(null);
+    void this.router.navigate(['/planejamento', this.ano() + delta], {
+      queryParams: this.visaoPedida() === 'planilha' ? { visao: 'planilha' } : {},
     });
   }
 
-  protected ir(delta: -1 | 1): void {
-    void this.router.navigate(['/planejamento', this.ano() + delta]);
+  protected abrirMes(mes: string | null): void {
+    this.mesPedido.set(mes);
+    void this.router.navigate(['/planejamento', this.ano()], {
+      queryParams: mes === null ? {} : { mes },
+    });
   }
 
-  // ---- Células ----
-
-  protected valorDaCelula(c: PlanningCell | InvoiceCell): number | null {
-    if ('itemCount' in c) return c.itemCount > 0 ? c.plannedCents : null;
-    return c.plannedCents > 0 || c.estimateCents ? c.plannedCents : null;
+  protected trocarMes(delta: -1 | 1): void {
+    const meses = this.meses();
+    const i = meses.indexOf(this.mesAberto() ?? '');
+    const destino = meses[i + delta];
+    if (destino) this.abrirMes(destino);
   }
 
-  protected temEstimativa(c: PlanningCell | InvoiceCell): c is InvoiceCell {
-    return 'estimateCents' in c && c.estimateCents !== null && c.estimateCents !== undefined;
+  protected trocarVisao(visao: Visao): void {
+    this.visaoPedida.set(visao);
+    void this.router.navigate(['/planejamento', this.ano()], {
+      queryParams: visao === 'planilha' ? { visao } : {},
+    });
   }
 
-  protected todosEfetivados(c: PlanningCell | InvoiceCell): boolean {
-    return 'allSettled' in c && c.itemCount > 0 && c.allSettled;
-  }
+  // ---- Editar um item num mês (RD-005) ----
 
-  protected naoEditavel(c: PlanningCell | InvoiceCell): boolean {
-    return !c.editable;
-  }
-
-  protected emEdicao(linha: LinhaTabela, mes: string): boolean {
-    const e = this.editando();
-    return e !== null && e.linha === linha.id && e.mes === mes;
-  }
-
-  protected rotuloDaCelula(linha: LinhaTabela, mes: string): string {
-    return `${linha.rotulo}, ${monthShortLabel(mes).slice(0, 3)}`;
-  }
-
-  /** Texto inicial do campo: o valor da célula (da estimativa, na fatura) ou vazio. */
-  private textoInicial(c: PlanningCell | InvoiceCell): string {
-    if ('itemCount' in c) return c.itemCount > 0 ? centavosParaCampo(c.plannedCents) : '';
-    return c.estimateCents ? centavosParaCampo(c.estimateCents) : '';
-  }
-
-  protected clicarCelula(linha: LinhaTabela, cell: PlanningCell | InvoiceCell): void {
+  /** Mês aberto: tocar num item edita o valor daquele mês por diálogo. */
+  protected editarItem(linha: LinhaTabela): void {
+    const mes = this.mesAberto();
+    const cell = mes === null ? undefined : linha.cells.find((c) => c.month === mes);
+    if (cell === undefined) return;
     if (!cell.editable) {
       this.abrirItens(linha, cell as PlanningCell);
       return;
     }
-    if (this.desktop()) {
-      this.editando.set({ linha: linha.id, mes: cell.month, texto: this.textoInicial(cell) });
-      return;
-    }
-    this.editarPorDialogo(linha, cell);
-  }
-
-  private editarPorDialogo(linha: LinhaTabela, cell: PlanningCell | InvoiceCell): void {
     const data: CelulaData = {
-      titulo: this.rotuloDaCelula(linha, cell.month),
-      valorInicial: this.textoInicial(cell),
+      titulo: `${linha.rotulo} — ${nomeDoMes(cell.month).toLowerCase()}`,
+      valorInicial: textoInicial(cell),
+      ajuda: ajudaDaCelula(linha, cell.month, celulaPlanejada(cell)),
     };
     this.dialog
       .open<CelulaDialog, CelulaData, CelulaResultado>(CelulaDialog, { data })
@@ -289,60 +257,13 @@ export class PlanejamentoPage {
       });
   }
 
-  protected digitar(evento: Event): void {
-    const e = this.editando();
-    if (e !== null) this.editando.set({ ...e, texto: (evento.target as HTMLInputElement).value });
+  /** Planilha: a grade já validou que o texto mudou. */
+  protected salvarDaGrade(e: EdicaoCelula): void {
+    this.enfileirar(e.linha, e.mes, e.texto);
   }
 
-  protected teclar(evento: KeyboardEvent, linha: LinhaTabela, mes: string): void {
-    if (evento.key === 'Escape') {
-      evento.preventDefault();
-      this.editando.set(null);
-      return;
-    }
-    let direcao: 'baixo' | 'direita' | 'esquerda' | null = null;
-    if (evento.key === 'Enter') direcao = 'baixo';
-    else if (evento.key === 'Tab') direcao = evento.shiftKey ? 'esquerda' : 'direita';
-    if (direcao === null) return;
-    evento.preventDefault();
-    this.confirmar(linha, mes, direcao);
-  }
-
-  protected sairDoCampo(linha: LinhaTabela, mes: string): void {
-    this.confirmar(linha, mes, null);
-  }
-
-  /** Salva o texto da célula em edição e, se pedido, abre a vizinha. */
-  private confirmar(
-    linha: LinhaTabela,
-    mes: string,
-    direcao: 'baixo' | 'direita' | 'esquerda' | null,
-  ): void {
-    const atual = this.editando();
-    if (atual === null || atual.linha !== linha.id || atual.mes !== mes) return;
-
-    const destino =
-      direcao === null
-        ? null
-        : vizinha(this.idsDasLinhas(), this.meses(), { linha: linha.id, mes }, direcao);
-    const alvo = destino === null ? null : this.celulaDe(destino);
-    this.editando.set(
-      destino !== null && alvo !== null && alvo.cell.editable
-        ? { linha: destino.linha, mes: destino.mes, texto: this.textoInicial(alvo.cell) }
-        : null,
-    );
-
-    const original = this.celulaDe({ linha: linha.id, mes })?.cell;
-    if (original !== undefined && atual.texto.trim() === this.textoInicial(original).trim()) return;
-    this.enfileirar(linha, mes, atual.texto);
-  }
-
-  private celulaDe(
-    ref: CelulaRef,
-  ): { linha: LinhaTabela; cell: PlanningCell | InvoiceCell } | null {
-    const linha = this.todasAsLinhas().find((l) => l.id === ref.linha);
-    const cell = linha?.cells.find((c) => c.month === ref.mes);
-    return linha && cell ? { linha, cell } : null;
+  private rotuloDaCelula(linha: LinhaTabela, mes: string): string {
+    return `${linha.rotulo}, ${nomeDoMes(mes).toLowerCase()}`;
   }
 
   private enfileirar(linha: LinhaTabela, mes: string, texto: string): void {
@@ -350,7 +271,7 @@ export class PlanejamentoPage {
     this.aviso.set(null);
     const cell = linha.cells.find((c) => c.month === mes);
     const vazio = texto.trim() === '';
-    if (vazio && cell !== undefined && this.textoInicial(cell) === '') return;
+    if (vazio && cell !== undefined && textoInicial(cell) === '') return;
     if (!vazio) {
       const analise = parseValueExpression(texto, false);
       if (!analise.ok) {
@@ -417,7 +338,7 @@ export class PlanejamentoPage {
    * Célula não editável: a API devolve os lançamentos no 409 de uma edição. O valor reenviado é o
    * que já está na célula, então nada muda (a célula continua não editável).
    */
-  private abrirItens(linha: LinhaTabela, cell: PlanningCell): void {
+  protected abrirItens(linha: LinhaTabela, cell: PlanningCell): void {
     if (linha.fatura) return;
     this.service
       .setCell(this.ano(), {
@@ -451,72 +372,100 @@ export class PlanejamentoPage {
     });
   }
 
-  // ---- Menus da linha ----
+  // ---- Novo item (RD-006) ----
 
-  protected novaLinha(): void {
+  protected novoItem(): void {
     const ativas = this.carteiras().filter((w) => !w.archived);
+    const mes = this.mesAberto();
     const data: NovaLinhaData = {
       carteiras: ativas.map((w) => ({ id: w.id, name: w.name })),
       carteiraPadrao: (ativas.find((w) => w.isPrimary) ?? ativas[0])?.id ?? '',
+      meses: this.meses(),
+      mesesMarcados: mes === null ? [] : [mes],
     };
+    const chave = crypto.randomUUID();
     this.dialog
       .open<NovaLinhaDialog, NovaLinhaData, NovaLinhaResultado | null>(NovaLinhaDialog, { data })
       .afterClosed()
       .subscribe((r) => {
-        if (r) this.criarLinha(r);
+        if (r) this.criarItem(r, chave);
       });
   }
 
-  private criarLinha(r: NovaLinhaResultado): void {
-    const chave = chaveDaLinha(r.kind, r.description);
-    const existe = [...(this.grade()?.incomeRows ?? []), ...(this.grade()?.expenseRows ?? [])]
+  private criarItem(r: NovaLinhaResultado, chave: string): void {
+    const key = chaveDaLinha(r.kind, r.description);
+    const existente = [...(this.grade()?.incomeRows ?? []), ...(this.grade()?.expenseRows ?? [])]
       .concat(this.novas())
-      .some((l) => l.key === chave);
-    if (existe) {
-      this.erro.set(`Já existe uma linha "${r.description}" neste tipo.`);
+      .find((l) => l.key === key);
+    const temValor = r.amount !== '' && r.months.length > 0;
+    if (existente && !temValor) {
+      this.erro.set(`Já existe um item "${existente.description}" deste tipo.`);
       return;
     }
     this.erro.set(null);
-    this.novas.update((l) => [
-      ...l,
-      linhaVazia(this.ano(), r.kind, r.description, r.walletId, r.day),
-    ]);
+    if (!temValor) {
+      this.novas.update((l) => [
+        ...l,
+        linhaVazia(this.ano(), r.kind, r.description, r.walletId, r.day),
+      ]);
+      return;
+    }
+    // Com valor e meses: cria tudo de uma vez; num item que já existe, só nos meses vazios.
+    this.executarPreenchimento(
+      r.description,
+      {
+        kind: r.kind,
+        description: existente?.description ?? r.description,
+        amount: r.amount,
+        months: r.months,
+        ...(existente ? {} : { walletId: r.walletId, day: r.day }),
+      },
+      chave,
+    );
   }
 
+  // ---- Repetir em vários meses (RD-007) e recorrência ----
+
   protected preencher(linha: LinhaTabela): void {
+    const mes = this.mesAberto();
+    const meses = this.meses();
     const data: PreencherData = {
-      titulo: `Preencher meses — ${linha.rotulo}`,
-      meses: this.meses(),
-      mesesComValor: linha.cells
-        .filter((c) => ('itemCount' in c ? c.itemCount > 0 : !!c.estimateCents))
-        .map((c) => c.month),
+      titulo: `Repetir em vários meses — ${linha.rotulo}`,
+      ehCartao: !!linha.fatura,
+      meses,
+      mesesComValor: linha.cells.filter((c) => celulaPlanejada(c)).map((c) => c.month),
+      marcados: mes === null ? meses : meses.filter((m) => m >= mes),
     };
     const chave = crypto.randomUUID();
     this.dialog
       .open<PreencherDialog, PreencherData, PreencherResultado | null>(PreencherDialog, { data })
       .afterClosed()
       .subscribe((r) => {
-        if (r) this.executarPreenchimento(linha, r, chave);
+        if (r)
+          this.executarPreenchimento(linha.rotulo, this.entradaDoPreenchimento(linha, r), chave);
       });
   }
 
-  private executarPreenchimento(linha: LinhaTabela, r: PreencherResultado, chave: string): void {
-    const input: PlanningFillInput = linha.fatura
-      ? {
-          kind: 'invoice',
-          creditCardId: linha.fatura.creditCardId,
-          amount: r.amount,
-          months: r.months,
-        }
-      : {
-          kind: linha.entrada!.kind,
-          description: linha.entrada!.description,
-          amount: r.amount,
-          months: r.months,
-          ...(linha.nova
-            ? { walletId: linha.entrada!.latestWalletId, day: linha.entrada!.latestDay }
-            : {}),
-        };
+  private entradaDoPreenchimento(linha: LinhaTabela, r: PreencherResultado): PlanningFillInput {
+    if (linha.fatura) {
+      return {
+        kind: 'invoice',
+        creditCardId: linha.fatura.creditCardId,
+        amount: r.amount,
+        months: r.months,
+      };
+    }
+    const row = linha.entrada!;
+    return {
+      kind: row.kind,
+      description: row.description,
+      amount: r.amount,
+      months: r.months,
+      ...(linha.nova ? { walletId: row.latestWalletId, day: row.latestDay } : {}),
+    };
+  }
+
+  private executarPreenchimento(rotulo: string, input: PlanningFillInput, chave: string): void {
     this.erro.set(null);
     this.aviso.set(null);
     this.ocupado.update((n) => n + 1);
@@ -528,7 +477,7 @@ export class PlanejamentoPage {
           this.aplicar(resultado.row, resultado.totals);
           this.aviso.set(textoDoPreenchimento(resultado.created, resultado.skipped));
         },
-        error: (error: unknown) => this.erro.set(`${linha.rotulo}: ${problemMessage(error)}`),
+        error: (error: unknown) => this.erro.set(`${rotulo}: ${problemMessage(error)}`),
       });
   }
 
@@ -563,6 +512,15 @@ export class PlanejamentoPage {
   }
 
   // ---- Estado ----
+
+  private carregarRealizado(ano: number): void {
+    this.panel.year(ano).subscribe({
+      next: (p) => {
+        if (p.year === this.ano()) this.painel.set(p);
+      },
+      error: () => undefined,
+    });
+  }
 
   private recarregar(): void {
     const ano = this.ano();
@@ -610,6 +568,25 @@ export class PlanejamentoPage {
       entrada: l,
     }));
   }
+}
+
+/** Texto do diálogo de valor: o que acontece ao salvar (011 RD-005). */
+function ajudaDaCelula(linha: LinhaTabela, mes: string, temValor: boolean): string {
+  const nome = nomeDoMes(mes).toLowerCase();
+  if (linha.fatura) {
+    return (
+      `Quanto você espera gastar no cartão ${linha.fatura.creditCardName} na fatura de ${nome}. ` +
+      'Não cria compra: até a fatura fechar, o previsto usa o maior valor entre a estimativa e o ' +
+      'que já foi lançado. Deixe vazio para remover a estimativa.'
+    );
+  }
+  if (temValor) {
+    return `Altera o lançamento previsto de ${nome}. Use "Limpar" para excluí-lo.`;
+  }
+  return (
+    `Cria um lançamento previsto "${linha.rotulo}" em ${nome}. Ele aparece na tela do mês e no ` +
+    'Painel; quando acontecer, é só efetivá-lo.'
+  );
 }
 
 function textoDoPreenchimento(criados: number, pulados: number): string {

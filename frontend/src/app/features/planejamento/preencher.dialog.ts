@@ -12,6 +12,10 @@ export interface PreencherData {
   meses: string[];
   /** Meses que já têm valor (só informativo: o servidor os pula). */
   mesesComValor: string[];
+  /** Meses marcados de início (padrão: todos). */
+  marcados?: string[];
+  /** Linha de cartão: o valor é a estimativa da fatura. */
+  ehCartao?: boolean;
 }
 
 export interface PreencherResultado {
@@ -19,7 +23,7 @@ export interface PreencherResultado {
   months: string[];
 }
 
-/** Diálogo "Preencher meses" (US1.8, US2.5): um valor e os meses a receber. */
+/** Diálogo "Repetir em vários meses" (antigo "Preencher meses"; US1.8, US2.5, 011 RD-007). */
 @Component({
   selector: 'app-preencher-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,11 +38,29 @@ export interface PreencherResultado {
   template: `
     <h2 z-dialog-title>{{ data.titulo }}</h2>
     <div class="dialogo-corpo">
+      <p class="ajuda" data-testid="preencher-ajuda">
+        {{
+          data.ehCartao
+            ? 'Define a mesma estimativa de gasto nas faturas dos meses marcados.'
+            : 'Cria o mesmo lançamento previsto em cada mês marcado.'
+        }}
+        Meses que já têm valor não mudam.
+      </p>
       <app-amount-input [formControl]="valor" />
       <fieldset class="meses" data-testid="preencher-meses">
-        <legend>Meses</legend>
+        <legend class="legenda-meses">
+          Meses
+          <span class="atalhos">
+            <button type="button" class="link" data-testid="meses-todos" (click)="marcarTodos()">
+              Todos
+            </button>
+            <button type="button" class="link" data-testid="meses-nenhum" (click)="limpar()">
+              Nenhum
+            </button>
+          </span>
+        </legend>
         @for (m of data.meses; track m) {
-          <label>
+          <label [class.ocupado]="comValor.has(m)">
             <input
               type="checkbox"
               [attr.data-mes]="m"
@@ -46,10 +68,15 @@ export interface PreencherResultado {
               (change)="alternar(m)"
             />
             {{ rotulo(m) }}
+            @if (comValor.has(m)) {
+              <span class="so-leitor">(já tem valor)</span>
+            }
           </label>
         }
       </fieldset>
-      <p class="nota">Meses que já têm valor não são alterados.</p>
+      @if (data.mesesComValor.length > 0) {
+        <p class="nota">Meses em cinza já têm valor e serão pulados.</p>
+      }
       @if (erro(); as mensagem) {
         <p class="erro" role="alert">{{ mensagem }}</p>
       }
@@ -73,7 +100,7 @@ export interface PreencherResultado {
         [disabled]="escolhidos().size === 0"
         (click)="confirmar()"
       >
-        Preencher
+        Repetir
       </button>
     </footer>
   `,
@@ -84,10 +111,21 @@ export class PreencherDialog {
     inject<DialogoRef<PreencherDialog, PreencherResultado | null>>(DialogoRef);
 
   protected readonly valor = new FormControl('', { nonNullable: true });
-  protected readonly escolhidos = signal<ReadonlySet<string>>(new Set(this.data.meses));
+  protected readonly escolhidos = signal<ReadonlySet<string>>(
+    new Set(this.data.marcados ?? this.data.meses),
+  );
+  protected readonly comValor = new Set(this.data.mesesComValor);
   protected readonly erro = signal<string | null>(null);
   protected readonly rotulo = (m: string): string => monthShortLabel(m).slice(0, 3);
   protected readonly todos = computed(() => this.escolhidos().size === this.data.meses.length);
+
+  protected marcarTodos(): void {
+    this.escolhidos.set(new Set(this.data.meses));
+  }
+
+  protected limpar(): void {
+    this.escolhidos.set(new Set());
+  }
 
   protected alternar(mes: string): void {
     const novo = new Set(this.escolhidos());
