@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mesPorTipo } from './navegacao';
+
+// Estes testes usam as listas por tipo da visão do mês (o padrão é o extrato, issue #247).
+test.beforeEach(async ({ page }) => mesPorTipo(page));
 
 // 007 T006 — Estimativa de fatura na tela da fatura e na linha de fatura do mês (US2.1, US2.3).
 // Exemplo da US2: cartão Azul (fecha 18, vence 25), fatura 2027-05 com estimativa R$ 800,00, Total

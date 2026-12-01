@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { comecarEmSaida } from './navegacao';
+import { comecarEmSaida, mesPorTipo } from './navegacao';
 import { HOJE, TAGS, carteiraAzul, criarEspacoReal, sessao } from './tags-api';
+
+// Estes testes usam as listas por tipo da visão do mês (o padrão é o extrato, issue #247).
+test.beforeEach(async ({ page }) => mesPorTipo(page));
 
 // 004 T009 — "Dividir" no formulário rápido (US4.1–US4.5; FR-012..FR-014). A API simulada guarda o
 // que o app envia; a stack real confere a divisão (RT-02), as partes independentes e o selo.

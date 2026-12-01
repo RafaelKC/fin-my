@@ -35,16 +35,18 @@ export function lerSituacao(valor: string | null): FiltroSituacao {
   return valor === 'planned' || valor === 'settled' ? valor : null;
 }
 
-/** Query string a manter ao navegar entre meses; omite o que está no padrão. */
+/** Query string a manter ao navegar entre meses; omite o que está no padrão (`tipo` é o filtro do extrato). */
 export function montarQuery(
   carteiras: readonly string[],
   situacao: FiltroSituacao,
   tags: readonly string[] = [],
+  tipo: string | null = null,
 ): Record<string, string | null> {
   return {
     carteiras: carteiras.length > 0 ? carteiras.join(',') : null,
     situacao,
     ...(tags.length > 0 ? { tags: tags.join(',') } : {}),
+    ...(tipo !== null ? { tipo } : {}),
   };
 }
 

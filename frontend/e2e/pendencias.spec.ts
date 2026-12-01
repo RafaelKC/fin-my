@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mesPorTipo } from './navegacao';
+
+// Estes testes usam as listas por tipo da visão do mês (o padrão é o extrato, issue #247).
+test.beforeEach(async ({ page }) => mesPorTipo(page));
 
 const sessao = {
   accessToken: 'token',

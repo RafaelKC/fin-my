@@ -48,6 +48,24 @@ export interface FilterTotals {
   purchasesNetCents: number;
 }
 
+/** Tipo da linha do extrato: lançamento, transferência, fatura (no vencimento) ou compra (só com filtro de tags). */
+export type TimelineKind = 'entry' | 'transfer' | 'invoice' | 'purchase';
+
+/**
+ * Linha do extrato do mês (`timeline`, issue #247), já em ordem. `refId` aponta para o item em
+ * `entries`, `transfers`, `invoices` (id do cartão) ou `purchases`. Valores com sinal (positivo
+ * entra); os saldos são o acumulado depois do item, `null` com filtro de tags.
+ */
+export interface MonthTimelineItem {
+  kind: TimelineKind;
+  refId: string;
+  date: string;
+  plannedCents: number;
+  actualCents: number;
+  plannedBalanceCents: number | null;
+  actualBalanceCents: number | null;
+}
+
 /** `MonthView` do contrato: resposta de `GET /months/{month}`. */
 export interface MonthView {
   month: string;
@@ -65,4 +83,6 @@ export interface MonthView {
   purchases?: CardPurchase[];
   /** Só com filtro de tags; o resumo continua o do mês inteiro. */
   filterTotals?: FilterTotals | null;
+  /** Extrato do mês: todos os itens acima numa lista só, com o saldo acumulado (issue #247). */
+  timeline?: MonthTimelineItem[];
 }

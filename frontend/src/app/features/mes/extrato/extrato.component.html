@@ -1,0 +1,276 @@
+<section class="extrato" aria-labelledby="titulo-extrato" data-testid="extrato">
+  <div class="topo">
+    <h2 id="titulo-extrato">Extrato</h2>
+    @if (comSaldo()) {
+      <div class="leitura" role="radiogroup" aria-label="Saldo acumulado">
+        <button
+          type="button"
+          role="radio"
+          data-testid="extrato-leitura-planned"
+          [attr.aria-checked]="leitura() === 'planned'"
+          (click)="leituraChange.emit('planned')"
+        >
+          Previsto
+        </button>
+        <button
+          type="button"
+          role="radio"
+          data-testid="extrato-leitura-actual"
+          [attr.aria-checked]="leitura() === 'actual'"
+          (click)="leituraChange.emit('actual')"
+        >
+          Realizado
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (comSaldo()) {
+    <p class="saldo-borda" data-testid="extrato-saldo-inicial">
+      <span>Saldo inicial</span>
+      <strong [class.negativo]="saldoInicial() < 0">{{ saldoInicial() | brl }}</strong>
+    </p>
+  }
+
+  @if (dias().length === 0) {
+    <p class="vazio" data-testid="extrato-vazio">Nada neste extrato com estes filtros.</p>
+  }
+
+  @for (dia of dias(); track dia.data) {
+    <section class="dia" data-testid="extrato-dia" [attr.aria-label]="rotuloDia(dia.data)">
+      <header class="dia-topo">
+        <h3 class="dia-data">{{ rotuloDia(dia.data) }}</h3>
+        <span
+          class="dia-subtotal"
+          data-testid="extrato-dia-subtotal"
+          [class.positivo]="dia.subtotalCents > 0"
+          [class.negativo]="dia.subtotalCents < 0"
+          >{{ dia.subtotalCents | brl }}</span
+        >
+        @if (dia.saldoCents !== null) {
+          <span class="dia-saldo" data-testid="extrato-dia-saldo">
+            Saldo
+            <strong [class.negativo]="dia.saldoCents < 0">{{ dia.saldoCents | brl }}</strong>
+          </span>
+        }
+      </header>
+
+      <ul class="itens">
+        @for (l of dia.linhas; track l.chave) {
+          <li
+            class="item"
+            data-testid="extrato-linha"
+            [attr.data-tipo]="l.tipo"
+            [class.fora]="fora(l)"
+          >
+            @switch (l.tipo) {
+              @case ('transfer') {
+                <span class="marca transferencia" aria-hidden="true">
+                  <app-icone nome="swap" tamanho="1rem" />
+                </span>
+                <div class="linha estatica">
+                  <span class="descricao">
+                    {{ l.transfer.description }}
+                    <app-selo-via-claude [via]="l.transfer.createdVia" />
+                  </span>
+                  <span class="valor-item" data-testid="extrato-valor">{{ valor(l) | brl }}</span>
+                  <span class="meta">
+                    {{ rotuloTransferencia(l.transfer) }} ·
+                    {{ nomeCarteira(l.transfer.fromWalletId) }} →
+                    {{ nomeCarteira(l.transfer.toWalletId) }}
+                  </span>
+                </div>
+              }
+              @case ('invoice') {
+                <label class="caixinha">
+                  <input
+                    type="checkbox"
+                    data-testid="extrato-fatura-caixinha"
+                    [checked]="faturaPaga(l.fatura)"
+                    [disabled]="alterandoId() === idFatura(l.fatura) || faturaSemAcao(l.fatura)"
+                    [attr.aria-label]="'Fatura ' + l.fatura.creditCardName + ': paga'"
+                    (change)="alternarFatura.emit(l.fatura)"
+                  />
+                </label>
+                <button
+                  type="button"
+                  class="linha"
+                  data-testid="extrato-fatura-expandir"
+                  [attr.aria-expanded]="aberta(l.fatura)"
+                  (click)="alternarCompras(l.fatura)"
+                >
+                  <span class="descricao">
+                    <span
+                      class="marca cartao"
+                      [style.--cor-cartao]="corCartao(l.fatura.creditCardId)"
+                      aria-hidden="true"
+                    >
+                      <app-icone nome="credit_card" tamanho="1rem" />
+                    </span>
+                    Fatura {{ l.fatura.creditCardName }}
+                    <app-icone
+                      class="seta"
+                      [nome]="aberta(l.fatura) ? 'expand_less' : 'expand_more'"
+                      tamanho="1rem"
+                    />
+                  </span>
+                  <span class="valor-item saida" data-testid="extrato-valor">{{
+                    valor(l) | brl
+                  }}</span>
+                  <span class="meta">
+                    <span class="estado" [attr.data-situacao]="l.fatura.status">{{
+                      rotuloFatura(l.fatura)
+                    }}</span>
+                    @if (carteiraDaFatura(l.fatura); as carteira) {
+                      · {{ carteira }}
+                    }
+                    · Total {{ l.fatura.totalCents | brl }} · Pago {{ l.fatura.paidCents | brl }} ·
+                    Restante {{ l.fatura.remainingCents | brl }}
+                    @if (l.fatura.estimateCents) {
+                      · {{ textoEstimativa(l.fatura) }}
+                    }
+                  </span>
+                </button>
+              }
+              @case ('purchase') {
+                <span
+                  class="marca cartao"
+                  [style.--cor-cartao]="corCartao(l.compra.creditCardId)"
+                  aria-hidden="true"
+                >
+                  <app-icone nome="credit_card" tamanho="1rem" />
+                </span>
+                <button
+                  type="button"
+                  class="linha"
+                  data-testid="extrato-compra"
+                  (click)="editarCompra.emit(l.compra)"
+                >
+                  <span class="descricao">
+                    <app-categoria-badge [categoryId]="l.compra.categoryId" />
+                    {{ l.compra.displayDescription }}
+                    <app-selo-via-claude [via]="l.compra.createdVia" />
+                  </span>
+                  <span
+                    class="valor-item"
+                    data-testid="extrato-valor"
+                    [class.entrada]="l.compra.nature === 'credit'"
+                    [class.saida]="l.compra.nature !== 'credit'"
+                    >{{ valor(l) | brl }}</span
+                  >
+                  <span class="meta">
+                    {{ nomeCartao(l.compra.creditCardId) }}
+                    @if (l.compra.nature === 'credit') {
+                      · crédito
+                    }
+                  </span>
+                </button>
+              }
+              @default {
+                @if (l.tipo === 'income' || l.tipo === 'expense') {
+                  <label class="caixinha">
+                    <input
+                      type="checkbox"
+                      data-testid="extrato-situacao"
+                      [checked]="l.entry.status === 'settled'"
+                      [disabled]="alterandoId() === l.entry.id"
+                      [attr.aria-label]="l.entry.description + ': ' + rotuloRealizada(l.entry)"
+                      (change)="alternarSituacao.emit(l.entry)"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    class="linha"
+                    data-testid="extrato-lancamento"
+                    (click)="editar.emit(l.entry)"
+                  >
+                    <span class="descricao">
+                      <app-categoria-badge
+                        [categoryId]="l.entry.categoryId"
+                        [tipo]="l.entry.kind"
+                      />
+                      {{ l.entry.description }}
+                      <app-selo-via-claude [via]="l.entry.createdVia" />
+                      <app-selo-recorrencia
+                        [recorrenciaId]="l.entry.recurrenceId"
+                        [alterada]="l.entry.recurrenceModified"
+                      />
+                      @if (atrasada(l.entry)) {
+                        <span class="selo" data-testid="extrato-atrasada">Atrasada</span>
+                      }
+                    </span>
+                    <span
+                      class="valor-item"
+                      data-testid="extrato-valor"
+                      [class.entrada]="l.tipo === 'income'"
+                      [class.saida]="l.tipo === 'expense'"
+                      >{{ valor(l) | brl }}</span
+                    >
+                    <span class="meta">
+                      <span class="cor" [style.background]="corCarteira(l.entry.walletId)"></span>
+                      {{ nomeCarteira(l.entry.walletId) }} ·
+                      <span class="estado" [class.previsto]="l.entry.status !== 'settled'">{{
+                        rotuloSituacao(l.entry)
+                      }}</span>
+                      @if (l.entry.date !== dia.data) {
+                        · {{ data(l.entry.date) }}
+                      }
+                    </span>
+                  </button>
+                }
+              }
+            }
+          </li>
+          @if (l.tipo === 'invoice' && aberta(l.fatura)) {
+            <li class="compras" data-testid="extrato-fatura-compras">
+              @if (comprasProntas(l.fatura); as lista) {
+                @if (lista.length === 0) {
+                  <p class="nota">Nenhuma compra nesta fatura.</p>
+                }
+                <ul>
+                  @for (c of lista; track c.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="compra"
+                        data-testid="extrato-fatura-compra"
+                        (click)="editarCompra.emit(c)"
+                      >
+                        <app-categoria-badge [categoryId]="c.categoryId" [tamanho]="12" />
+                        <span class="compra-descricao">{{ c.displayDescription }}</span>
+                        <span class="compra-data">{{ data(c.date) }}</span>
+                        <span class="compra-valor" [class.entrada]="c.nature === 'credit'">{{
+                          valorCompra(c) | brl
+                        }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else if (erroCompras(l.fatura); as mensagem) {
+                <p class="nota" role="alert">{{ mensagem }}</p>
+              } @else {
+                <p class="nota" role="status">Carregando compras…</p>
+              }
+              <button
+                type="button"
+                class="ver-fatura"
+                data-testid="extrato-ver-fatura"
+                (click)="abrirFatura.emit(l.fatura)"
+              >
+                Ver fatura completa
+                <app-icone nome="chevron_right" tamanho="1rem" />
+              </button>
+            </li>
+          }
+        }
+      </ul>
+    </section>
+  }
+
+  @if (comSaldo() && dias().length > 0) {
+    <p class="saldo-borda" data-testid="extrato-saldo-final">
+      <span>Saldo final</span>
+      <strong [class.negativo]="saldoFinal() < 0">{{ saldoFinal() | brl }}</strong>
+    </p>
+  }
+</section>

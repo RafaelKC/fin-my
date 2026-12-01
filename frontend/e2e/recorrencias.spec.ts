@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { irPara } from './navegacao';
+import { irPara, mesPorTipo } from './navegacao';
 import { carteiraAzul, criarEspacoReal, problema, sessao } from './tags-api';
+
+// Estes testes usam as listas por tipo da visão do mês (o padrão é o extrato, issue #247).
+test.beforeEach(async ({ page }) => mesPorTipo(page));
 
 /** Recorrência como a API simulada a guarda (só o que as telas usam). */
 interface Recorrencia {

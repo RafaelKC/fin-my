@@ -73,6 +73,17 @@ describe('DevicePrefsService', () => {
     expect(prefs.homeScreen()).toBe('mes');
   });
 
+  it('visão do mês: extrato e Previsto por padrão; a escolha é lembrada sem apagar o resto (#247)', () => {
+    expect(prefs.monthLayout()).toBe('extrato');
+    expect(prefs.monthReading()).toBe('planned');
+    prefs.rememberSaved('expense', 'w-azul');
+    prefs.setMonthLayout('tipo');
+    prefs.setMonthReading('actual');
+    expect(prefs.monthLayout()).toBe('tipo');
+    expect(prefs.monthReading()).toBe('actual');
+    expect(prefs.lastWalletId('expense')).toBe('w-azul');
+  });
+
   it('com o armazenamento bloqueado, nada quebra', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('bloqueado');
@@ -87,6 +98,8 @@ describe('DevicePrefsService', () => {
     expect(() => prefs.rememberSaved('income', 'w')).not.toThrow();
     expect(prefs.homeScreen()).toBe('mes');
     expect(() => prefs.setHomeScreen('painel')).not.toThrow();
+    expect(prefs.monthLayout()).toBe('extrato');
+    expect(() => prefs.setMonthLayout('tipo')).not.toThrow();
     expect(() => prefs.saveDraft({})).not.toThrow();
     expect(() => prefs.clearDraft()).not.toThrow();
     expect(prefs.readDraft()).toBeNull();

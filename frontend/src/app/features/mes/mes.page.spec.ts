@@ -12,7 +12,13 @@ import { CardPurchasesService } from '../lancamento/card-purchases.service';
 import { Entry } from '../lancamento/entry.models';
 import { LancamentoLauncher } from '../lancamento/lancamento.launcher';
 import { TransfersService } from '../lancamento/transfers.service';
-import { MonthInvoiceLine, MonthView, SummaryColumn, Transfer } from './month.models';
+import {
+  MonthInvoiceLine,
+  MonthTimelineItem,
+  MonthView,
+  SummaryColumn,
+  Transfer,
+} from './month.models';
 import { MesPage } from './mes.page';
 import { Avisos } from '@/shared/ui/avisos';
 
@@ -136,7 +142,10 @@ describe('MesPage', () => {
   }
   const txt = (id: string) =>
     el.querySelector(`[data-testid="${id}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+  // Estes testes são das listas por tipo; o extrato (padrão) tem o seu bloco no fim.
+  beforeEach(() => localStorage.setItem('finmy.prefs.v1', JSON.stringify({ monthLayout: 'tipo' })));
   afterEach(() => {
+    localStorage.removeItem('finmy.prefs.v1');
     http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
@@ -644,6 +653,251 @@ describe('MesPage', () => {
         .mockReturnValue(undefined as never);
       el.querySelector<HTMLElement>('[data-testid="compra-filtro"] button')!.click();
       expect(abrirCompra).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+    });
+  });
+  describe('extrato (issue #247)', () => {
+    beforeEach(() => localStorage.removeItem('finmy.prefs.v1'));
+
+    const item = (
+      kind: MonthTimelineItem['kind'],
+      refId: string,
+      date: string,
+      plannedCents: number,
+      actualCents: number,
+      plannedBalanceCents: number | null,
+      actualBalanceCents: number | null,
+    ): MonthTimelineItem => ({
+      kind,
+      refId,
+      date,
+      plannedCents,
+      actualCents,
+      plannedBalanceCents,
+      actualBalanceCents,
+    });
+    /** Saldo inicial 500,00; Duda (prevista) em 02/03, Salário em 05/03, Léo Casa e Tim em 20/03, fatura em 25/03. */
+    const comExtrato = (): MonthView =>
+      visao({
+        entries: [
+          entry({
+            id: '2',
+            description: 'Duda',
+            amountCents: 1827,
+            status: 'planned',
+            date: '2026-03-02',
+          }),
+          entry({ id: '1', categoryId: null }),
+          entry({
+            id: '3',
+            kind: 'expense',
+            description: 'Léo Casa',
+            amountCents: 77003,
+            date: '2026-03-20',
+            status: 'planned',
+          }),
+          entry({
+            id: '4',
+            kind: 'expense',
+            description: 'Tim',
+            amountCents: 4499,
+            date: '2026-03-20',
+          }),
+        ],
+        transfers: [transferencia({ date: '2026-03-20' })],
+        invoices: [faturaDoMes()],
+        timeline: [
+          item('entry', '2', '2026-03-02', 1827, 0, 51827, 50000),
+          item('entry', '1', '2026-03-05', 150000, 150000, 201827, 200000),
+          item('entry', '3', '2026-03-20', -77003, 0, 124824, 200000),
+          item('entry', '4', '2026-03-20', -4499, -4499, 120325, 195501),
+          item('transfer', 't1', '2026-03-20', 0, 0, 120325, 195501),
+          item('invoice', 'c-azul', '2026-03-25', -20000, 0, 100325, 195501),
+        ],
+      });
+    const dias = () => [...el.querySelectorAll('[data-testid="extrato-dia"]')];
+    const texto = (e: Element | null | undefined) => e?.textContent?.replace(/\s+/g, ' ').trim();
+
+    it('é o padrão: agrupa por dia com subtotal e saldo acumulado Previsto', async () => {
+      await abrir('/mes/2026-03', comExtrato());
+      expect(el.querySelector('[data-testid="extrato"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="lancamento"]')).toBeNull();
+      expect(el.querySelector('[data-testid="layout-extrato"]')?.getAttribute('aria-checked')).toBe(
+        'true',
+      );
+      expect(txt('extrato-saldo-inicial')).toContain('R$ 500,00');
+      expect(dias().map((d) => texto(d.querySelector('h3')))).toEqual([
+        'Seg, 02/03',
+        'Qui, 05/03',
+        'Sex, 20/03',
+        'Qua, 25/03',
+      ]);
+      const dia20 = dias()[2];
+      expect(dia20.querySelectorAll('[data-testid="extrato-linha"]')).toHaveLength(3);
+      expect(texto(dia20.querySelector('[data-testid="extrato-dia-subtotal"]'))).toBe('-R$ 815,02');
+      expect(texto(dia20.querySelector('[data-testid="extrato-dia-saldo"]'))).toContain(
+        'R$ 1.203,25',
+      );
+      const tipos = [...el.querySelectorAll('[data-testid="extrato-linha"]')].map((l) =>
+        l.getAttribute('data-tipo'),
+      );
+      expect(tipos).toEqual(['income', 'income', 'expense', 'expense', 'transfer', 'invoice']);
+      const valores = [...el.querySelectorAll('[data-testid="extrato-valor"]')].map(texto);
+      expect(valores).toEqual([
+        'R$ 18,27',
+        'R$ 1.500,00',
+        '-R$ 770,03',
+        '-R$ 44,99',
+        'R$ 20,00',
+        '-R$ 200,00',
+      ]);
+      // badge de categoria nos lançamentos
+      expect(
+        el.querySelector('[data-testid="extrato-lancamento"] app-categoria-badge'),
+      ).not.toBeNull();
+    });
+
+    it('Realizado troca o saldo, apaga as previstas e fica lembrado no aparelho', async () => {
+      await abrir('/mes/2026-03', comExtrato());
+      el.querySelector<HTMLButtonElement>('[data-testid="extrato-leitura-actual"]')!.click();
+      harness.detectChanges();
+      expect(txt('extrato-saldo-inicial')).toContain('R$ 500,00');
+      expect(texto(dias()[2].querySelector('[data-testid="extrato-dia-subtotal"]'))).toBe(
+        '-R$ 44,99',
+      );
+      expect(texto(dias()[2].querySelector('[data-testid="extrato-dia-saldo"]'))).toContain(
+        'R$ 1.955,01',
+      );
+      expect(dias()[0].querySelector('[data-testid="extrato-linha"]')?.classList).toContain('fora');
+      expect(JSON.parse(localStorage.getItem('finmy.prefs.v1')!)).toEqual({
+        monthReading: 'actual',
+      });
+    });
+
+    it('filtro de tipo vai para a query e mantém o saldo do dia', async () => {
+      await abrir('/mes/2026-03?tipo=invoice', comExtrato());
+      expect(
+        el.querySelector('[data-testid="filtro-tipo-invoice"]')?.getAttribute('aria-checked'),
+      ).toBe('true');
+      expect(dias()).toHaveLength(1);
+      expect(txt('extrato-dia-saldo')).toContain('R$ 1.003,25');
+      el.querySelector<HTMLButtonElement>('[data-testid="filtro-tipo-income"]')!.click();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/mes/2026-03?tipo=income');
+    });
+
+    it('filtro Realizadas: transferência fica, previstas e fatura não paga saem', async () => {
+      await abrir('/mes/2026-03?situacao=settled', comExtrato());
+      const tipos = [...el.querySelectorAll('[data-testid="extrato-linha"]')].map((l) =>
+        l.getAttribute('data-tipo'),
+      );
+      expect(tipos).toEqual(['income', 'expense', 'transfer']);
+    });
+
+    it('abre a fatura ali mesmo com as compras e a categoria', async () => {
+      await abrir('/mes/2026-03', comExtrato());
+      const expandir = el.querySelector<HTMLButtonElement>(
+        '[data-testid="extrato-fatura-expandir"]',
+      )!;
+      expandir.click();
+      harness.detectChanges();
+      expect(expandir.getAttribute('aria-expanded')).toBe('true');
+      expect(txt('extrato-fatura-compras')).toContain('Carregando');
+      http.expectOne('/api/v1/credit-cards/c-azul/invoices/2026-03').flush({
+        ...faturaDoMes(),
+        reconciledCents: 0,
+        canCarryOver: false,
+        payments: [],
+        previousMonth: '2026-02',
+        nextMonth: '2026-04',
+        purchases: [
+          {
+            id: 'p1',
+            creditCardId: 'c-azul',
+            dueMonth: '2026-03',
+            description: 'Uber',
+            displayDescription: 'Uber',
+            amountCents: 1295,
+            nature: 'debit',
+            date: '2026-03-10',
+            origin: 'manual',
+            reconciled: false,
+            manuallyMoved: false,
+            createdAt: '',
+            version: 1,
+          },
+        ],
+      });
+      harness.detectChanges();
+      const compra = el.querySelector('[data-testid="extrato-fatura-compra"]');
+      expect(texto(compra)).toContain('Uber');
+      expect(texto(compra)).toContain('-R$ 12,95');
+      expect(compra?.querySelector('app-categoria-badge')).not.toBeNull();
+      const abrirCompra = vi
+        .spyOn(TestBed.inject(LancamentoLauncher), 'abrirCompra')
+        .mockReturnValue(undefined as never);
+      (compra as HTMLButtonElement).click();
+      expect(abrirCompra).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+      el.querySelector<HTMLButtonElement>('[data-testid="extrato-ver-fatura"]')!.click();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/cartoes/c-azul/faturas/2026-03');
+    });
+
+    it('a caixinha do lançamento muda a situação', async () => {
+      await abrir('/mes/2026-03', comExtrato());
+      el.querySelector<HTMLInputElement>('[data-testid="extrato-situacao"]')!.click();
+      const req = http.expectOne('/api/v1/entries/2/status');
+      expect(req.request.method).toBe('PATCH');
+      expect(req.request.body).toEqual({ status: 'settled' });
+      req.flush(entry({ id: '2', status: 'settled' }));
+      http.expectOne((r) => r.url.startsWith('/api/v1/months/')).flush(comExtrato());
+    });
+
+    it('"Por tipo" volta às listas e fica lembrado no aparelho', async () => {
+      await abrir('/mes/2026-03', comExtrato());
+      el.querySelector<HTMLButtonElement>('[data-testid="layout-tipo"]')!.click();
+      harness.detectChanges();
+      expect(el.querySelector('[data-testid="extrato"]')).toBeNull();
+      expect(el.querySelectorAll('[data-testid="lancamento"]').length).toBeGreaterThan(0);
+      expect(el.querySelector('[data-testid="filtro-tipo"]')).toBeNull();
+      expect(JSON.parse(localStorage.getItem('finmy.prefs.v1')!)).toEqual({ monthLayout: 'tipo' });
+    });
+
+    it('com filtro de tags mostra as compras e não mostra saldo', async () => {
+      await abrir(
+        '/mes/2026-03?tags=t-bruna',
+        visao({
+          entries: [
+            entry({ id: 'x1', kind: 'expense', description: 'Presente Bruna', amountCents: 4000 }),
+          ],
+          purchases: [
+            {
+              id: 'p1',
+              creditCardId: 'c-azul',
+              dueMonth: '2026-03',
+              description: 'Ifood',
+              displayDescription: 'Ifood',
+              amountCents: 15681,
+              nature: 'debit',
+              date: '2026-03-04',
+              origin: 'manual',
+              reconciled: false,
+              manuallyMoved: false,
+              createdAt: '',
+              version: 1,
+            },
+          ],
+          filterTotals: { incomeCents: 0, expenseCents: 4000, purchasesNetCents: 15681 },
+          timeline: [
+            item('purchase', 'p1', '2026-03-04', -15681, -15681, null, null),
+            item('entry', 'x1', '2026-03-05', -4000, -4000, null, null),
+          ],
+        }),
+      );
+      http.match((r) => r.url.startsWith('/api/v1/tags'));
+      expect(texto(el.querySelector('[data-testid="extrato-compra"]'))).toContain('Ifood');
+      expect(el.querySelector('[data-testid="extrato-dia-saldo"]')).toBeNull();
+      expect(el.querySelector('[data-testid="extrato-saldo-inicial"]')).toBeNull();
+      expect(el.querySelector('[data-testid="extrato-leitura-planned"]')).toBeNull();
     });
   });
 });

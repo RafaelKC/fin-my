@@ -6,6 +6,12 @@ export type LancamentoKind = 'card' | 'expense' | 'income' | 'transfer';
 /** Tela inicial do aparelho (006 FR-006, research R6). */
 export type HomeScreen = 'mes' | 'painel';
 
+/** Como a visão do mês mostra os itens (issue #247): extrato em ordem de data ou listas por tipo. */
+export type MonthLayout = 'extrato' | 'tipo';
+
+/** Leitura do saldo acumulado do extrato: Previsto ou Realizado. */
+export type MonthReading = 'planned' | 'actual';
+
 const PREFS_KEY = 'finmy.prefs.v1';
 const DRAFT_KEY = 'finmy.draft.lancamento';
 
@@ -16,6 +22,10 @@ interface Prefs {
   lastCardId?: string;
   /** Tela inicial escolhida no Perfil (006 R6). */
   homeScreen?: HomeScreen;
+  /** Visão do mês escolhida neste aparelho (issue #247). */
+  monthLayout?: MonthLayout;
+  /** Leitura do saldo no extrato do mês. */
+  monthReading?: MonthReading;
 }
 
 function isKind(value: unknown): value is LancamentoKind {
@@ -68,6 +78,24 @@ export class DevicePrefsService {
 
   setHomeScreen(homeScreen: HomeScreen): void {
     this.write(PREFS_KEY, { ...this.readPrefs(), homeScreen });
+  }
+
+  /** Visão do mês deste aparelho; sem escolha, o extrato (issue #247). */
+  monthLayout(): MonthLayout {
+    return this.readPrefs().monthLayout === 'tipo' ? 'tipo' : 'extrato';
+  }
+
+  setMonthLayout(monthLayout: MonthLayout): void {
+    this.write(PREFS_KEY, { ...this.readPrefs(), monthLayout });
+  }
+
+  /** Leitura do saldo do extrato; sem escolha, o Previsto. */
+  monthReading(): MonthReading {
+    return this.readPrefs().monthReading === 'actual' ? 'actual' : 'planned';
+  }
+
+  setMonthReading(monthReading: MonthReading): void {
+    this.write(PREFS_KEY, { ...this.readPrefs(), monthReading });
   }
 
   readDraft<T>(): T | null {

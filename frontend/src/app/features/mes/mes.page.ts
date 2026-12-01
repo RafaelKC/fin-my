@@ -59,6 +59,20 @@ import { MonthInvoiceLine, MonthView, SummaryColumn, Transfer } from './month.mo
 import { MonthsService } from './months.service';
 import { PendenciasComponent } from './pendencias/pendencias.component';
 import { PendenciasService } from './pendencias/pendencias.service';
+import { ExtratoComponent } from './extrato/extrato.component';
+import {
+  FiltroTipo,
+  TIPOS_EXTRATO,
+  TipoExtrato,
+  lerTipo,
+  linhasDoExtrato,
+  tiposPresentes,
+} from './extrato/extrato-logic';
+import {
+  DevicePrefsService,
+  MonthLayout,
+  MonthReading,
+} from '../../core/prefs/device-prefs.service';
 import { ZardButtonComponent } from '@/shared/components/button';
 
 const DESKTOP = '(min-width: 1024px)';
@@ -86,7 +100,8 @@ interface LinhaResumo {
  * listas de Entradas, Saídas e Transferências, caixinha de situação de um toque, navegação por
  * setas e deslizar (filtros ficam na query string `carteiras` e `situacao`). A lista vira tabela
  * ordenável a partir de 1024 px. O aviso de pendências (T014) é do componente `app-pendencias`; o recorte por carteira das transferências
- * (T016) ficam para as próximas tarefas.
+ * (T016) ficam para as próximas tarefas. Por padrão o mês abre no extrato (`app-mes-extrato`, issue #247): tudo numa lista por
+ * dia com o saldo acumulado do servidor; "Por tipo" mostra as listas acima. A escolha fica no aparelho.
  */
 @Component({
   selector: 'app-mes-page',
@@ -98,6 +113,7 @@ interface LinhaResumo {
     BrlPipe,
     Icone,
     PendenciasComponent,
+    ExtratoComponent,
     TagFilter,
     SeloViaClaude,
     SeloRecorrencia,
@@ -118,6 +134,7 @@ export class MesPage {
   private readonly cardsApi = inject(CardsService);
   private readonly invoicesApi = inject(InvoicesService);
   private readonly compras = inject(CardPurchasesService);
+  private readonly prefs = inject(DevicePrefsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly recarregar$ = new Subject<void>();
 
@@ -136,6 +153,19 @@ export class MesPage {
   protected readonly transferenciasAbertas = signal(false);
   protected readonly alterandoId = signal<string | null>(null);
   protected readonly desktop = signal(false);
+  /** Extrato (padrão) ou listas por tipo; lembrado por aparelho (issue #247). */
+  protected readonly layout = signal<MonthLayout>(this.prefs.monthLayout());
+  /** Leitura do saldo acumulado do extrato; lembrada por aparelho. */
+  protected readonly leitura = signal<MonthReading>(this.prefs.monthReading());
+  /** Filtro de tipo do extrato (query `tipo`). */
+  protected readonly tipo = signal<FiltroTipo>(null);
+  /** Só os tipos que aparecem no extrato do mês (e o escolhido, para poder desmarcar). */
+  protected readonly tiposDoExtrato = computed(() => {
+    const v = this.visao();
+    const presentes = v === null ? new Set<TipoExtrato>() : tiposPresentes(linhasDoExtrato(v));
+    const escolhido = this.tipo();
+    return TIPOS_EXTRATO.filter((t) => presentes.has(t.id) || t.id === escolhido);
+  });
 
   protected readonly rotuloMes = computed(() => (this.mes() ? monthLabel(this.mes()) : ''));
   /** FR-019: o aviso só aparece no mês de hoje e quando há pendências. */
@@ -293,6 +323,7 @@ export class MesPage {
         this.mes.set(mes);
         this.carteirasSelecionadas.set(carteiras);
         this.situacao.set(lerSituacao(query.get('situacao')));
+        this.tipo.set(lerTipo(query.get('tipo')));
         const tags = lerTags(query.get('tags'));
         this.tagsSelecionadas.set(tags);
 
@@ -446,6 +477,20 @@ export class MesPage {
     void this.router.navigate(['/mes', destino], { queryParamsHandling: 'preserve' });
   }
 
+  protected escolherLayout(layout: MonthLayout): void {
+    this.layout.set(layout);
+    this.prefs.setMonthLayout(layout);
+  }
+
+  protected escolherLeitura(leitura: MonthReading): void {
+    this.leitura.set(leitura);
+    this.prefs.setMonthReading(leitura);
+  }
+
+  protected escolherTipo(tipo: FiltroTipo): void {
+    this.filtrar(this.carteirasSelecionadas(), this.situacao(), this.tagsSelecionadas(), tipo);
+  }
+
   protected alternarCarteira(id: string): void {
     const atual = this.carteirasSelecionadas();
     const proximas = atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id];
@@ -545,10 +590,11 @@ export class MesPage {
     carteiras: readonly string[],
     situacao: FiltroSituacao,
     tags: readonly string[],
+    tipo: FiltroTipo = this.tipo(),
   ): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: montarQuery(carteiras, situacao, tags),
+      queryParams: montarQuery(carteiras, situacao, tags, tipo),
     });
   }
 
