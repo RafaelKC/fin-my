@@ -18,7 +18,8 @@ import br.app.finmy.R
 import kotlinx.coroutines.launch
 
 /**
- * Configuração do widget: escolhe o cartão. A conexão vem da sessão do app (010, [br.app.finmy.WidgetBridgePlugin]):
+ * Configuração do widget: escolhe o cartão e qual fatura mostrar (a atual, aberta, ou a última fechada não paga); a escolha
+ * fica no estado deste widget. Com `widgetFeatures="reconfigurable"`, dá para trocar depois (tocar e segurar → Configurações). A conexão vem da sessão do app (010, [br.app.finmy.WidgetBridgePlugin]):
  * sem ela, a tela pede para abrir o app (já logado, ele conecta o widget sozinho) e, ao voltar, lista os cartões.
  * Também serve para "Entre de novo" e "Cartão indisponível — toque para escolher outro".
  */
@@ -94,16 +95,27 @@ class WidgetConfigActivity : ComponentActivity() {
         action.visibility = View.GONE
         message.setText(R.string.widget_config_pick)
         cardList.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, cards.map { it.name })
-        cardList.setOnItemClickListener { _, _, position, _ -> choose(cards[position]) }
+        cardList.setOnItemClickListener { _, _, position, _ -> showInvoiceChoices(cards[position]) }
         cardList.visibility = View.VISIBLE
     }
 
-    private fun choose(card: CardItem) {
+    /** Segundo passo: qual fatura do cartão o widget mostra. */
+    private fun showInvoiceChoices(card: CardItem) {
+        val choices = listOf(
+            InvoiceChoice.CURRENT to getString(R.string.widget_invoice_current),
+            InvoiceChoice.LAST_UNPAID to getString(R.string.widget_invoice_last_unpaid),
+        )
+        message.setText(R.string.widget_config_pick_invoice)
+        cardList.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, choices.map { it.second })
+        cardList.setOnItemClickListener { _, _, position, _ -> choose(card, choices[position].first) }
+    }
+
+    private fun choose(card: CardItem, choice: InvoiceChoice) {
         cardList.isEnabled = false
         lifecycleScope.launch {
             val manager = GlanceAppWidgetManager(this@WidgetConfigActivity)
             val glanceId = manager.getGlanceIds(FaturaWidget::class.java).first { manager.getAppWidgetId(it) == appWidgetId }
-            WidgetState.write(this@WidgetConfigActivity, glanceId, WidgetSnapshot.chosen(card))
+            WidgetState.write(this@WidgetConfigActivity, glanceId, WidgetSnapshot.chosen(card, choice))
             WidgetWork.schedule(this@WidgetConfigActivity)
             // Busca já os valores para o widget nascer preenchido.
             WidgetState.refresh(this@WidgetConfigActivity, glanceId)

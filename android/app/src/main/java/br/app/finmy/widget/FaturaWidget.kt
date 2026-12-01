@@ -51,7 +51,7 @@ import androidx.glance.unit.ColorProvider as ColorProviderType
 import br.app.finmy.BuildConfig
 import br.app.finmy.R
 
-/** Widget "Fatura do cartão" (Glance): Atual, Planejado, vencimento, situação e restante do cartão escolhido. */
+/** Widget "Fatura do cartão" (Glance): a fatura escolhida (atual ou última não paga), Planejado, vencimento, situação e restante do cartão escolhido. */
 class FaturaWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
 
@@ -200,8 +200,9 @@ private fun ContentBody(ui: WidgetUi.Content, modifier: GlanceModifier, night: B
         }
         Spacer(GlanceModifier.size(if (tall) 10.dp else 6.dp))
 
-        // Valor atual em destaque.
-        Text("Fatura atual", style = TextStyle(color = Muted, fontSize = 13.sp), maxLines = 1)
+        // Valor da fatura escolhida (atual ou última não paga) em destaque.
+        Text(ui.heading, style = TextStyle(color = Muted, fontSize = 13.sp), maxLines = 1)
+        ui.note?.let { Text(it, style = TextStyle(color = Muted, fontSize = 12.sp), maxLines = 1) }
         Text(
             ui.totalText,
             style = TextStyle(color = OnSurface, fontSize = valueSize(ui.totalText, wide), fontWeight = FontWeight.Bold),

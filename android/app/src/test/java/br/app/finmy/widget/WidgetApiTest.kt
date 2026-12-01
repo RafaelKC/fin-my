@@ -55,6 +55,24 @@ class WidgetApiTest {
     }
 
     @Test
+    fun `ultima nao paga pede invoice=last-unpaid e le qual fatura veio`() = runTest {
+        server.enqueue(json(Fixtures.invoiceJson(shown = "last_unpaid")))
+        val ok = rig.api.currentInvoice(Fixtures.CARD_ID, InvoiceChoice.LAST_UNPAID) as ApiResult.Ok
+
+        assertEquals("/api/v1/widget/credit-cards/${Fixtures.CARD_ID}/current-invoice?invoice=last-unpaid", server.takeRequest().path)
+        assertEquals("last_unpaid", ok.value.shown)
+        assertEquals(false, ok.value.lastUnpaidMissing)
+    }
+
+    @Test
+    fun `resposta antiga sem shown vale como a fatura atual`() = runTest {
+        server.enqueue(json(Fixtures.invoiceJson()))
+        val ok = rig.api.currentInvoice(Fixtures.CARD_ID) as ApiResult.Ok
+        assertEquals("current", ok.value.shown)
+        assertEquals(false, ok.value.lastUnpaidMissing)
+    }
+
+    @Test
     fun `campos novos e estimativa ausente nao quebram a leitura`() = runTest {
         server.enqueue(json(Fixtures.invoiceJson().replace("\"estimateCents\":80000,", "\"campoNovo\":1,")))
         val ok = rig.api.currentInvoice(Fixtures.CARD_ID) as ApiResult.Ok

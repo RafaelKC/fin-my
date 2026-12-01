@@ -65,6 +65,18 @@ class FaturaWidgetContentTest {
     }
 
     @Test
+    fun `ultima nao paga e o aviso sem fatura fechada em aberto aparecem no widget`() {
+        render(content("closed").copy(heading = WidgetUi.HEADING_LAST_UNPAID)) {
+            onNode(hasText("Última não paga")).assertExists()
+            onNode(hasText("Fatura atual")).assertDoesNotExist()
+        }
+        render(content().copy(note = WidgetUi.NOTE_NO_UNPAID), DpSize(300.dp, 146.dp)) {
+            onNode(hasText("Fatura atual")).assertExists()
+            onNode(hasText("sem fatura fechada em aberto")).assertExists()
+        }
+    }
+
+    @Test
     fun `largo mostra a situacao em selo e o vencimento ao lado do planejado`() = render(content(), DpSize(300.dp, 146.dp)) {
         onNode(hasText("Aberta")).assertExists()
         onNode(hasText("Vence 25/12")).assertExists()

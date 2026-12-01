@@ -60,10 +60,13 @@ class WidgetApi(
             post(json.toRequestBody("application/json".toMediaType()))
         }
 
-    suspend fun currentInvoice(cardId: String): ApiResult<CurrentInvoiceResponse> =
-        get("/api/v1/widget/credit-cards/$cardId/current-invoice", notFound = ApiResult.CardUnavailable) {
+    /** Fatura do cartão: a atual (padrão) ou, com [InvoiceChoice.LAST_UNPAID], a última fechada não paga. */
+    suspend fun currentInvoice(cardId: String, choice: InvoiceChoice = InvoiceChoice.CURRENT): ApiResult<CurrentInvoiceResponse> {
+        val query = if (choice == InvoiceChoice.CURRENT) "" else "?invoice=${choice.query}"
+        return get("/api/v1/widget/credit-cards/$cardId/current-invoice$query", notFound = ApiResult.CardUnavailable) {
             WidgetJson.decodeFromString<CurrentInvoiceResponse>(it)
         }
+    }
 
     private suspend fun <T> get(path: String, notFound: ApiResult<Nothing>?, parse: (String) -> T): ApiResult<T> =
         request(path, notFound, parse) { get() }

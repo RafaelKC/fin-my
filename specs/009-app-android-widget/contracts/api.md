@@ -21,9 +21,16 @@ JWT do app ou token do Claude → 401. Respostas em JSON, valores em centavos + 
     "estimateCents": 80000,
     "paidCents": 0, "remainingCents": 30000, "remainingText": "R$ 300,00"
   },
-  "appPath": "/cartoes/…/faturas/2026-12"
+  "appPath": "/cartoes/…/faturas/2026-12",
+  "shown": "current|last_unpaid",
+  "lastUnpaidMissing": false
 }
 ```
+
+Adendo — escolha da fatura (configuração de cada widget): `?invoice=current` (padrão: a fatura atual, aberta) ou
+`?invoice=last-unpaid` (a fatura mais recente entre as 5 anteriores à atual que já fechou e tem valor a pagar — situação
+`closed` ou `overdue`). Sem nenhuma, vem a atual com `lastUnpaidMissing: true` (o widget mostra "sem fatura fechada em aberto").
+`shown` diz qual veio; `history` e o resto do contrato não mudam. Valor desconhecido → 422 `widget.invoice.invalid`.
 
 ## Telas
 

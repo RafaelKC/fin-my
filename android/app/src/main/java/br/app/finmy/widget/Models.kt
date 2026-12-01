@@ -24,6 +24,10 @@ data class CurrentInvoiceResponse(
     val appPath: String,
     /** As últimas faturas até a atual (gráfico). Snapshots antigos não têm: lista vazia. */
     val history: List<HistoryPoint> = emptyList(),
+    /** Fatura mostrada: `current` (a atual, aberta) ou `last_unpaid` (a última fechada não paga). */
+    val shown: String = "current",
+    /** Pediu a última não paga, mas não há fatura fechada em aberto: veio a atual. */
+    val lastUnpaidMissing: Boolean = false,
 )
 
 @Serializable
