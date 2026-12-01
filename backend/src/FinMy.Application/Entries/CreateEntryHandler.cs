@@ -19,10 +19,11 @@ public sealed record CreateEntryCommand(
     string? Status,
     string? ReferenceMonth,
     string? Notes,
-    IReadOnlyList<Guid>? TagIds = null);
+    IReadOnlyList<Guid>? TagIds = null,
+    Guid? CategoryId = null);
 
 /// <summary>Cria Entrada ou Saída (US2): valor pelo parser do servidor, situação por <c>IClock.Today</c>, carteira ativa.</summary>
-public sealed class CreateEntryHandler(IEntryStore store, ITagStore tags, IClock clock)
+public sealed class CreateEntryHandler(IEntryStore store, ITagStore tags, IClock clock, Categories.CategoryDefaultsHandler? categories = null)
 {
     public async Task<EntryView> HandleAsync(CreateEntryCommand command, CancellationToken cancellationToken)
     {
@@ -47,6 +48,11 @@ public sealed class CreateEntryHandler(IEntryStore store, ITagStore tags, IClock
 
         var selection = await TagSelector.ResolveAsync(tags, command.TagIds, [], cancellationToken);
         entry.ChangeSettlementTag(selection.SettlementTagId);
+        if (categories is not null)
+        {
+            entry.ChangeCategory(await categories.ValidateAsync(command.CategoryId, Categories.CategoryDefaultsHandler.KindOf(kind), cancellationToken));
+        }
+
         return await store.AddAsync(entry, selection.CommonTagIds, cancellationToken);
     }
 }

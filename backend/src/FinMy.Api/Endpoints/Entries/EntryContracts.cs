@@ -15,7 +15,8 @@ public sealed record EntryCreateRequest(
     string? Status,
     string? ReferenceMonth,
     string? Notes,
-    IReadOnlyList<Guid>? TagIds = null);
+    IReadOnlyList<Guid>? TagIds = null,
+    Guid? CategoryId = null);
 
 /// <summary>Corpo de <c>PUT /entries/{id}</c> (<c>EntryUpdate</c>).</summary>
 public sealed record EntryUpdateRequest(
@@ -28,7 +29,8 @@ public sealed record EntryUpdateRequest(
     string? ReferenceMonth,
     string? Notes,
     long? Version,
-    IReadOnlyList<Guid>? TagIds = null);
+    IReadOnlyList<Guid>? TagIds = null,
+    Guid? CategoryId = null);
 
 /// <summary>Corpo de <c>PATCH /entries/{id}/status</c>.</summary>
 public sealed record EntryStatusRequest(string? Status);
@@ -59,7 +61,8 @@ public sealed record EntryResponse(
     int SplitCount,
     Guid? RecurrenceId,
     string? RecurrenceMonth,
-    bool RecurrenceModified)
+    bool RecurrenceModified,
+    Guid? CategoryId)
 {
     public static EntryResponse From(EntryView e) => new(
         e.Id,
@@ -80,7 +83,8 @@ public sealed record EntryResponse(
         e.SplitCount,
         e.RecurrenceId,
         e.RecurrenceMonth?.ToString(),
-        e.RecurrenceModified);
+        e.RecurrenceModified,
+        e.CategoryId);
 }
 
 /// <summary>Item de <c>GET /entries/suggestions</c>.</summary>

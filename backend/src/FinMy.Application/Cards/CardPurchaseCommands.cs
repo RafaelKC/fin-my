@@ -21,7 +21,8 @@ public sealed record CreateCardPurchaseCommand(
     string? Notes,
     InstallmentsCommand? Installments,
     bool ConfirmPaidInvoice,
-    IReadOnlyList<Guid>? TagIds = null);
+    IReadOnlyList<Guid>? TagIds = null,
+    Guid? CategoryId = null);
 
 /// <param name="Scope"><c>this</c> (padrão) ou <c>all</c>: vale para descrição, observação e tags das parcelas.</param>
 /// <param name="TagIds">Substitui as tags (004 R1); ausente = não mexe nas tags.</param>
@@ -37,7 +38,8 @@ public sealed record UpdateCardPurchaseCommand(
     string? Scope,
     bool ConfirmPaidInvoice,
     long? Version,
-    IReadOnlyList<Guid>? TagIds = null);
+    IReadOnlyList<Guid>? TagIds = null,
+    Guid? CategoryId = null);
 
 /// <param name="Direction"><c>previous</c> ou <c>next</c>.</param>
 /// <param name="Scope"><c>this</c> (padrão) ou <c>this_and_following</c>.</param>

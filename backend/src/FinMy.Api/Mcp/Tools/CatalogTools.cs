@@ -9,10 +9,10 @@ namespace FinMy.Api.Mcp.Tools;
 
 /// <summary>Catálogo do Espaço e saldos das carteiras (008 contracts: <c>list_catalog</c>, <c>get_wallet_balances</c>).</summary>
 [McpServerToolType]
-public sealed class CatalogTools(CatalogResolver catalog, ListWalletsHandler wallets, IClock clock)
+public sealed class CatalogTools(CatalogResolver catalog, ListWalletsHandler wallets, FinMy.Application.Categories.ListCategoriesHandler categories, IClock clock)
 {
     [McpServerTool(Name = "list_catalog", Title = "Catálogo", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Lista as carteiras, os cartões de crédito e as tags ativos do Espaço, e a data de hoje. Use antes de lançar ou consultar por nome.")]
+    [Description("Lista as carteiras, os cartões de crédito, as categorias (com tipo, ícone e cor) e as tags ativos do Espaço, e a data de hoje. Use antes de lançar ou consultar por nome.")]
     public Task<CallToolResult> ListCatalog(CancellationToken cancellationToken) => McpResult.RunAsync(async () =>
     {
         var view = await catalog.GetAsync(cancellationToken);
@@ -20,6 +20,14 @@ public sealed class CatalogTools(CatalogResolver catalog, ListWalletsHandler wal
             .Set("today", view.Today)
             .Set("wallets", view.Wallets.Select(w => new { w.Name, w.IsPrimary }))
             .Set("creditCards", view.CreditCards.Select(c => new { c.Name, c.ClosingDay, c.DueDay }))
+            .Set("categories", (await categories.HandleAsync(null, cancellationToken)).Select(c => new
+            {
+                c.Name,
+                Kind = FinMy.Application.Categories.CategoryErrors.ToText(c.Kind),
+                c.Icon,
+                c.Color,
+                c.IsDefault,
+            }))
             .Set("tags", view.Tags.Select(t => new { t.Name, t.IsSettlement }));
     });
 

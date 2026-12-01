@@ -90,6 +90,7 @@ describe('LancamentoSheet — campo Tags (004 US1, FR-003)', () => {
   afterEach(() => {
     fixture.destroy();
     http.match((r) => r.url.startsWith('/api/v1/entries/suggestions'));
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
     localStorage.clear();
   });

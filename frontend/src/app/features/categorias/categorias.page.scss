@@ -1,0 +1,176 @@
+.pagina {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+h1 {
+  font: var(--fonte-titulo-g);
+  margin: 0 0 4px;
+}
+
+h2 {
+  font: var(--fonte-titulo-p);
+  margin: 0;
+}
+
+.ajuda,
+.vazio {
+  font: var(--fonte-corpo-p);
+  color: var(--muted-foreground);
+  margin: 4px 0;
+}
+
+.filtro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.erro {
+  color: var(--destructive);
+}
+
+.grupo {
+  margin-top: 16px;
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.categoria {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+}
+
+.bolha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--cor);
+  background: color-mix(in srgb, var(--cor) 18%, transparent);
+}
+
+.nome {
+  font: var(--fonte-titulo-p);
+}
+
+.selo {
+  font: var(--fonte-corpo-p);
+  color: var(--muted-foreground);
+}
+
+.espaco {
+  flex: 1;
+}
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+}
+
+.previa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.previa input {
+  flex: 1;
+  min-width: 0;
+}
+
+.rotulo {
+  margin: 4px 0 0;
+  font: var(--fonte-corpo-p);
+  color: var(--muted-foreground);
+}
+
+.grade-icones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+}
+
+.opcao-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 10px);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.opcao-icone.escolhida {
+  border-color: var(--cor);
+  color: var(--cor);
+  background: color-mix(in srgb, var(--cor) 16%, transparent);
+}
+
+.cores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.opcao-cor {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.opcao-cor.escolhida {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.cor-livre {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.perigo {
+  color: var(--destructive);
+}

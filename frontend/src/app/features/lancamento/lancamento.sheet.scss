@@ -228,3 +228,14 @@ textarea:focus-visible {
 .parte-valor {
   font: var(--fonte-titulo-p);
 }
+
+.categoria {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rotulo-categoria {
+  font: var(--fonte-corpo-p);
+  color: var(--muted-foreground);
+}

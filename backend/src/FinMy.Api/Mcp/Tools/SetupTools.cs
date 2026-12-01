@@ -22,6 +22,7 @@ public sealed class SetupTools(
     CreateWalletHandler createWallet,
     CreateCreditCardHandler createCard,
     CreateTagHandler createTag,
+    FinMy.Application.Categories.CreateCategoryHandler createCategory,
     McpIdempotency idempotency,
     IClock clock)
 {
@@ -150,6 +151,27 @@ public sealed class SetupTools(
                 .Set("name", tag.Name)
                 .Set("isSettlement", tag.IsSettlement)
                 .Set("color", tag.Color));
+    });
+
+    [McpServerTool(Name = "create_category", Title = "Criar categoria", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [Description("Cria uma categoria de entrada ou de saída, com ícone e cor. Cada lançamento e compra tem uma categoria (padrão: \"Entrada\" ou \"Saída\"); use o nome dela em `category` de create_entry e create_card_purchase. Para editar, arquivar ou excluir, use api_request em /api/v1/categories.")]
+    public Task<CallToolResult> CreateCategory(
+        [Description("Nome da categoria, ex.: \"Mercado\".")] string name,
+        [Description("`income` (entrada) ou `expense` (saída).")] string kind,
+        [Description("Ícone Lucide em kebab-case, ex.: shopping-cart, utensils, car, house, heart-pulse, graduation-cap, plane, gift, wallet, briefcase, dumbbell, paw-print, shirt, gamepad-2, fuel, bus, receipt, piggy-bank, baby, smartphone. Padrão: tag.")] string? icon = null,
+        [Description("Cor #RRGGBB. Padrão: uma da paleta.")] string? color = null,
+        CancellationToken cancellationToken = default) => McpResult.RunAsync(async () =>
+    {
+        var count = (await catalog.GetAsync(cancellationToken)).Tags.Count;
+        var category = await createCategory.HandleAsync(
+            new FinMy.Application.Categories.CategoryInput(name, kind, McpArgs.NullIfBlank(icon) ?? "tag", McpArgs.NullIfBlank(color) ?? Palette[count % Palette.Length]),
+            cancellationToken);
+        return new McpObject().Set("category", new McpObject()
+            .Set("id", category.Id)
+            .Set("name", category.Name)
+            .Set("kind", FinMy.Application.Categories.CategoryErrors.ToText(category.Kind))
+            .Set("icon", category.Icon)
+            .Set("color", category.Color));
     });
 
     private static (string Code, string Name, string Color)? ResolveBank(string? bank)

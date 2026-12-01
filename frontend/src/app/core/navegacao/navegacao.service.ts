@@ -18,6 +18,7 @@ export const ITENS_DE_MENU: readonly ItemDeMenu[] = [
   { id: 'carteiras', rotulo: 'Carteiras', icone: 'account_balance_wallet', rota: '/carteiras' },
   { id: 'recorrencias', rotulo: 'Recorrências', icone: 'repeat', rota: '/recorrencias' },
   { id: 'busca', rotulo: 'Busca', icone: 'search', rota: '/busca' },
+  { id: 'categorias', rotulo: 'Categorias', icone: 'shapes', rota: '/categorias' },
   { id: 'tags', rotulo: 'Tags', icone: 'sell', rota: '/tags' },
   { id: 'sugestoes', rotulo: 'Sugestões', icone: 'inbox', rota: '/sugestoes' },
 ];

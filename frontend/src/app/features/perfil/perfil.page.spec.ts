@@ -40,6 +40,7 @@ describe('PerfilPage', () => {
   });
 
   afterEach(() => {
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
     // A preferência de tela inicial grava em localStorage; não deixa vazar para outros testes.
     localStorage.clear();

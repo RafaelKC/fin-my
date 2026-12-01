@@ -74,6 +74,7 @@ describe('WidgetBridgeService (010)', () => {
     await pronto;
 
     expect(chamadas).toEqual(['status', 'begin', 'complete:tk-1:t1']);
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 
@@ -86,6 +87,7 @@ describe('WidgetBridgeService (010)', () => {
     await servico.conectar();
 
     expect(chamadas).toEqual(['status']);
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 
@@ -107,6 +109,8 @@ describe('WidgetBridgeService (010)', () => {
 
     await servico.conectar();
     await servico.desconectar();
+
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
 
     http.verify();
   });
@@ -140,6 +144,7 @@ describe('WidgetBridgeService (010)', () => {
     await pronto;
 
     expect(chamadas).toEqual(['status', 'disconnect', 'begin', 'complete:tk-2:t1']);
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 });

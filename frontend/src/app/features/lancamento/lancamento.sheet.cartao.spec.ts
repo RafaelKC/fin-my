@@ -83,6 +83,7 @@ describe('LancamentoSheet — aba Cartão (003 US2–US4)', () => {
     fixture.destroy();
     http.match((r) => r.url.startsWith('/api/v1/entries/suggestions'));
     try {
+      http.match((r) => r.url.startsWith('/api/v1/categories'));
       http.verify();
     } finally {
       localStorage.clear();
@@ -106,6 +107,7 @@ describe('LancamentoSheet — aba Cartão (003 US2–US4)', () => {
     await abrir();
     expect(cartaoEscolhido()).toBe('c-verde');
     fixture.destroy();
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
     TestBed.resetTestingModule();
 

@@ -54,6 +54,11 @@ public sealed class Recurrence : TenantEntity
 
     public Guid? SettlementTagId { get; private set; }
 
+    /// <summary>Categoria; nula = a categoria padrão do tipo ("Entrada" ou "Saída").</summary>
+    public Guid? CategoryId { get; private set; }
+
+    public void ChangeCategory(Guid? categoryId) => CategoryId = categoryId;
+
     /// <summary>Primeiro mês (dia 1).</summary>
     public DateOnly StartMonth { get; private set; }
 

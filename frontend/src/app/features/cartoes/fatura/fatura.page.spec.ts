@@ -69,7 +69,10 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
   const respondeDialogo = (valor: unknown) =>
     dialog.mockReturnValue({ afterClosed: () => of(valor) } as never);
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
+    http.verify();
+  });
 
   it('FR-011: bloco "Por pessoa" com subtotais por Tag de acerto e "Sem tag de acerto" somando o Total', async () => {
     launcher = { abrirCompra: vi.fn() };

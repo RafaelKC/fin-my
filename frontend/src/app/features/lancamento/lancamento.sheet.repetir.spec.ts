@@ -77,6 +77,7 @@ describe('LancamentoSheet: Repetir todo mês (005 US4)', () => {
   afterEach(() => {
     fixture.destroy();
     http.match((r) => r.url.startsWith('/api/v1/entries/suggestions'));
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 

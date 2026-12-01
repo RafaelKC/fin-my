@@ -22,7 +22,7 @@ public sealed class EntryEndpoints : IEndpointModule
         group.MapPost("/", async (EntryCreateRequest body, CreateEntryHandler handler, CancellationToken cancellationToken) =>
         {
             var entry = await handler.HandleAsync(
-                new CreateEntryCommand(body.Kind, body.Description, body.Amount, body.Date, body.WalletId, body.Status, body.ReferenceMonth, body.Notes, body.TagIds),
+                new CreateEntryCommand(body.Kind, body.Description, body.Amount, body.Date, body.WalletId, body.Status, body.ReferenceMonth, body.Notes, body.TagIds, body.CategoryId),
                 cancellationToken);
             return Results.Created($"/api/v1/entries/{entry.Id}", EntryResponse.From(entry));
         }).WithIdempotency();
@@ -64,7 +64,7 @@ public sealed class EntryEndpoints : IEndpointModule
         group.MapPut("/{id:guid}", async (Guid id, EntryUpdateRequest body, UpdateEntryHandler handler, CancellationToken cancellationToken) =>
         {
             var entry = await handler.HandleAsync(
-                new UpdateEntryCommand(id, body.Kind, body.Description, body.Amount, body.Date, body.WalletId, body.Status, body.ReferenceMonth, body.Notes, body.Version, body.TagIds),
+                new UpdateEntryCommand(id, body.Kind, body.Description, body.Amount, body.Date, body.WalletId, body.Status, body.ReferenceMonth, body.Notes, body.Version, body.TagIds, body.CategoryId),
                 cancellationToken);
             return Results.Ok(EntryResponse.From(entry));
         });

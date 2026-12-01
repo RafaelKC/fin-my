@@ -1,3 +1,4 @@
+using FinMy.Domain.Categories;
 using FinMy.Domain.Cards;
 using FinMy.Domain.Identity;
 using FinMy.Domain.Recurrences;
@@ -85,5 +86,10 @@ internal sealed class RecurrenceConfiguration : IEntityTypeConfiguration<Recurre
         builder.HasIndex(r => new { r.TenantId, r.WalletId });
         builder.HasIndex(r => new { r.TenantId, r.CreditCardId });
         builder.HasIndex(r => new { r.TenantId, r.SettlementTagId });
+
+        builder.HasOne<Category>().WithMany()
+            .HasForeignKey(nameof(Recurrence.TenantId), nameof(Recurrence.CategoryId))
+            .HasPrincipalKey(nameof(Category.TenantId), nameof(Category.Id))
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

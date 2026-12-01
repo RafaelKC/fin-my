@@ -14,6 +14,7 @@ describe('PanelService', () => {
     http.expectOne('/api/v1/years/2026/panel').flush({});
     service.now().subscribe();
     http.expectOne('/api/v1/now').flush({});
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 });

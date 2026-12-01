@@ -353,6 +353,13 @@
     }
 
     @if (!ehTransferencia()) {
+      <div class="categoria" data-testid="categoria">
+        <span class="rotulo-categoria">Categoria</span>
+        <app-categoria-picker [tipo]="tipoCategoria()" [(id)]="categoryId" />
+      </div>
+    }
+
+    @if (!ehTransferencia()) {
       <app-tag-picker
         [(ids)]="tagIds"
         [dividirDisponivel]="podeDividir()"

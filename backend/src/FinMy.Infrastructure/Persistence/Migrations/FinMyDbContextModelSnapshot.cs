@@ -36,6 +36,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("carry_over_pair_id");
 
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -174,6 +178,9 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "CarryOverPairId")
                         .HasDatabaseName("ix_card_purchases_tenant_id_carry_over_pair_id")
                         .HasFilter("carry_over_pair_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "CategoryId")
+                        .HasDatabaseName("ix_card_purchases_tenant_id_category_id");
 
                     b.HasIndex("TenantId", "CreditCardId")
                         .HasDatabaseName("ix_card_purchases_tenant_id_credit_card_id");
@@ -664,6 +671,124 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FinMy.Domain.Categories.Category", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("color");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("CreatedVia")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_via");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<Guid?>("DeletionBatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deletion_batch_id");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("icon");
+
+                    b.Property<bool>("IsDefault")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_default");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("name_normalized");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("UpdatedVia")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("updated_via");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_categories");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_category_tenant_id_id");
+
+                    b.HasIndex("TenantId", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("ux_categories_default_per_kind")
+                        .HasFilter("is_default AND deleted_at IS NULL");
+
+                    b.HasIndex("TenantId", "Kind", "NameNormalized")
+                        .IsUnique()
+                        .HasDatabaseName("ix_categories_tenant_id_kind_name_normalized")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("categories", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_categories_color", "color ~ '^#[0-9A-Fa-f]{6}$'");
+
+                            t.HasCheckConstraint("ck_categories_kind", "kind IN ('income', 'expense')");
+                        });
+                });
+
             modelBuilder.Entity("FinMy.Domain.Entries.Entry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -673,6 +798,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                     b.Property<long>("AmountCents")
                         .HasColumnType("bigint")
                         .HasColumnName("amount_cents");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -788,6 +917,9 @@ namespace FinMy.Infrastructure.Persistence.Migrations
 
                     b.HasAlternateKey("TenantId", "Id")
                         .HasName("ak_entries_tenant_id_id");
+
+                    b.HasIndex("TenantId", "CategoryId")
+                        .HasDatabaseName("ix_entries_tenant_id_category_id");
 
                     b.HasIndex("TenantId", "DescriptionNormalized")
                         .HasDatabaseName("ix_entries_tenant_id_description_normalized");
@@ -1235,6 +1367,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("amount_cents");
 
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1346,6 +1482,9 @@ namespace FinMy.Infrastructure.Persistence.Migrations
 
                     b.HasAlternateKey("TenantId", "Id")
                         .HasName("ak_recurrence_tenant_id_id");
+
+                    b.HasIndex("TenantId", "CategoryId")
+                        .HasDatabaseName("ix_recurrences_tenant_id_category_id");
 
                     b.HasIndex("TenantId", "CreditCardId")
                         .HasDatabaseName("ix_recurrences_tenant_id_credit_card_id");
@@ -2203,6 +2342,13 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_card_purchases_tenant_tenant_id");
 
+                    b.HasOne("FinMy.Domain.Categories.Category", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CategoryId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_card_purchases_category_tenant_id_category_id");
+
                     b.HasOne("FinMy.Domain.Cards.CreditCard", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "CreditCardId")
@@ -2321,6 +2467,16 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_invoice_payments_wallet_tenant_id_wallet_id");
                 });
 
+            modelBuilder.Entity("FinMy.Domain.Categories.Category", b =>
+                {
+                    b.HasOne("FinMy.Domain.Identity.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_categories_tenant_tenant_id");
+                });
+
             modelBuilder.Entity("FinMy.Domain.Entries.Entry", b =>
                 {
                     b.HasOne("FinMy.Domain.Identity.Tenant", null)
@@ -2329,6 +2485,13 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_entries_tenant_tenant_id");
+
+                    b.HasOne("FinMy.Domain.Categories.Category", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CategoryId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_entries_categories_tenant_id_category_id");
 
                     b.HasOne("FinMy.Domain.Recurrences.Recurrence", null)
                         .WithMany()
@@ -2418,6 +2581,13 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_recurrences_tenant_tenant_id");
+
+                    b.HasOne("FinMy.Domain.Categories.Category", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CategoryId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_recurrences_categories_tenant_id_category_id");
 
                     b.HasOne("FinMy.Domain.Cards.CreditCard", null)
                         .WithMany()

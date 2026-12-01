@@ -47,6 +47,7 @@ describe('ConectarClaude', () => {
     await new Promise((r) => setTimeout(r));
 
     expect(escrito).toEqual(['---\nname: fin-my\n---\nInstruções']);
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 

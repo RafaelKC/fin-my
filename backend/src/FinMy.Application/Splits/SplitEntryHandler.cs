@@ -10,7 +10,7 @@ namespace FinMy.Application.Splits;
 /// Divide uma Saída entre pessoas (004 US4, FR-012/FR-013): cria uma Saída independente por parte, com os demais campos
 /// iguais e o mesmo <c>split_group_id</c>, numa única gravação. Só <c>expense</c>.
 /// </summary>
-public sealed class SplitEntryHandler(IEntryStore store, ITagStore tags, IClock clock)
+public sealed class SplitEntryHandler(IEntryStore store, ITagStore tags, IClock clock, Categories.CategoryDefaultsHandler? categories = null)
 {
     public async Task<IReadOnlyList<EntryView>> HandleAsync(CreateEntryCommand command, SplitCommand? split, CancellationToken cancellationToken)
     {
@@ -38,6 +38,9 @@ public sealed class SplitEntryHandler(IEntryStore store, ITagStore tags, IClock 
         var parts = await SplitResolver.PlanAsync(tags, total.Cents, split, cancellationToken);
         var commonTagIds = await SplitResolver.CommonTagsAsync(tags, command.TagIds, cancellationToken);
 
+        var categoryId = categories is null
+            ? null
+            : await categories.ValidateAsync(command.CategoryId, Domain.Categories.CategoryKind.Expense, cancellationToken);
         var groupId = Guid.CreateVersion7();
         var items = new List<(Entry Entry, IReadOnlyCollection<Guid> CommonTagIds)>(parts.Count);
         foreach (var part in parts)
@@ -46,6 +49,7 @@ public sealed class SplitEntryHandler(IEntryStore store, ITagStore tags, IClock 
                 EntryKind.Expense, command.Description!, Money.FromCents(part.AmountCents), date, walletId, status, referenceMonth, command.Notes, clock.Today);
             entry.ChangeSettlementTag(part.SettlementTagId);
             entry.ChangeSplitGroup(groupId);
+            entry.ChangeCategory(categoryId);
             items.Add((entry, commonTagIds));
         }
 

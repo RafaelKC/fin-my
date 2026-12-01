@@ -54,6 +54,7 @@ public sealed class CreateRecurrenceFromItemHandler(
         var recurrence = Recurrence.Create(
             item.Kind, item.Description, item.Amount, item.Date.Day, item.WalletId, item.CreditCardId, selection.SettlementTagId,
             startMonth, endType, endMonth, command.OccurrenceLimit, item.Rule);
+        recurrence.ChangeCategory(item.CategoryId);
 
         if (item.WalletId is { } walletId)
         {
@@ -99,7 +100,8 @@ public sealed class CreateRecurrenceFromItemHandler(
         return new Source(
             entry.Kind == EntryKind.Income ? RecurrenceKind.Income : RecurrenceKind.Expense,
             entry.Description, entry.Amount, entry.EntryDate, entry.WalletId, null, rule, view.TagIds,
-            (recurrenceId, month) => entry.LinkToRecurrence(recurrenceId, month));
+            (recurrenceId, month) => entry.LinkToRecurrence(recurrenceId, month),
+            entry.CategoryId);
     }
 
     private async Task<Source> LoadPurchaseAsync(Guid id, CancellationToken cancellationToken)
@@ -113,7 +115,8 @@ public sealed class CreateRecurrenceFromItemHandler(
         var tagIds = await purchases.GetTagIdsAsync(purchase, cancellationToken);
         return new Source(
             RecurrenceKind.CardPurchase, purchase.Description, purchase.Amount, purchase.PurchaseDate, null, purchase.CreditCardId, null, tagIds,
-            (recurrenceId, month) => purchase.LinkToRecurrence(recurrenceId, month));
+            (recurrenceId, month) => purchase.LinkToRecurrence(recurrenceId, month),
+            purchase.CategoryId);
     }
 
     /// <summary>O que a recorrência herda do lançamento e como ele se liga a ela.</summary>
@@ -126,7 +129,8 @@ public sealed class CreateRecurrenceFromItemHandler(
         Guid? CreditCardId,
         ReferenceMonthRule? Rule,
         IReadOnlyList<Guid> TagIds,
-        Action<Guid, YearMonth> Attach)
+        Action<Guid, YearMonth> Attach,
+        Guid? CategoryId = null)
     {
         public void Link(Guid recurrenceId, YearMonth month) => Attach(recurrenceId, month);
     }

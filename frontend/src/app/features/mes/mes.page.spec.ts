@@ -136,7 +136,10 @@ describe('MesPage', () => {
   }
   const txt = (id: string) =>
     el.querySelector(`[data-testid="${id}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
+    http.verify();
+  });
 
   it('mostra o resumo e o saldo inicial de carteiras (US3.1)', async () => {
     await abrir();

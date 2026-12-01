@@ -82,6 +82,7 @@ describe('LancamentoSheet — Transferência (US5)', () => {
     fixture.destroy();
     http.match((r) => r.url.startsWith('/api/v1/entries/suggestions'));
     try {
+      http.match((r) => r.url.startsWith('/api/v1/categories'));
       http.verify();
     } finally {
       localStorage.clear();

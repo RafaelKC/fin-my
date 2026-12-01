@@ -63,13 +63,14 @@ describe('LancamentoSheet — editar compra no cartão (003 T009, FR-015)', () =
   afterEach(() => {
     fixture.destroy();
     http.match((r) => r.url.startsWith('/api/v1/entries/suggestions'));
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 
   it('abre preenchido, sem abas de tipo, parcelas nem duplicar', async () => {
     await abrir();
     expect(el.querySelector('#lancamento-titulo')!.textContent).toContain('Editar compra');
-    expect(el.querySelector('[role="radiogroup"]')).toBeNull();
+    expect(el.querySelector('[role="radiogroup"]:not([aria-label="Categoria"])')).toBeNull();
     expect(el.querySelector<HTMLInputElement>('#amount-field')!.value).toBe('12,95');
     expect(el.querySelector<HTMLInputElement>('#lancamento-descricao')!.value).toBe('Uber');
     expect(el.querySelector<HTMLInputElement>('#lancamento-data')!.value).toBe('2026-03-10');

@@ -309,7 +309,8 @@ public sealed class EntryStore(FinMyDbContext db) : IEntryStore
         splitCount,
         e.RecurrenceId,
         e.RecurrenceMonth is { } month ? YearMonth.From(month) : null,
-        e.RecurrenceModified);
+        e.RecurrenceModified,
+        e.CategoryId);
 
     internal static string EscapeLike(string text) =>
         text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);

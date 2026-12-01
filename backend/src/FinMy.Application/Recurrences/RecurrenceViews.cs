@@ -24,7 +24,8 @@ public sealed record RecurrenceView(
     DateOnly? NextOccurrenceDate,
     bool NeedsReview,
     string? ReviewReason,
-    long Version);
+    long Version,
+    Guid? CategoryId = null);
 
 /// <summary>Lista de recorrências com o total mensal previsto das ativas (005 FR-009).</summary>
 public sealed record RecurrenceListView(IReadOnlyList<RecurrenceView> Items, long MonthlyIncomeCents, long MonthlyExpenseCents);
@@ -71,7 +72,8 @@ public sealed class RecurrenceViewBuilder(IRecurrenceStore store, RecurrenceRevi
                 next.TryGetValue(r.Id, out var date) ? date : null,
                 reason is not null,
                 reason,
-                store.VersionOf(r)));
+                store.VersionOf(r),
+                r.CategoryId));
         }
 
         return views;

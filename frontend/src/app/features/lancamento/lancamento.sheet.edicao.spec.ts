@@ -59,6 +59,7 @@ describe('LancamentoSheet em edição', () => {
     });
     put.flush({ ...original, version: 4 });
     expect(fechar).toHaveBeenCalledWith(expect.objectContaining({ version: 4 }));
+    http.match((r) => r.url.startsWith('/api/v1/categories'));
     http.verify();
   });
 });

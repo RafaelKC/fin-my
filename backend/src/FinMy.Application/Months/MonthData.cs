@@ -27,7 +27,8 @@ public sealed record MonthEntryItem(
     int SplitCount,
     Guid? RecurrenceId,
     DateOnly? RecurrenceMonth,
-    bool RecurrenceModified);
+    bool RecurrenceModified,
+    Guid? CategoryId = null);
 
 /// <summary>Transferência da lista do mês (contracts/openapi.yaml <c>Transfer</c>).</summary>
 public sealed record MonthTransferItem(

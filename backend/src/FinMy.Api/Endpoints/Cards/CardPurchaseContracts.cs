@@ -16,7 +16,8 @@ public sealed record CardPurchaseCreateRequest(
     string? Notes,
     InstallmentsRequest? Installments,
     bool? ConfirmPaidInvoice,
-    IReadOnlyList<Guid>? TagIds = null)
+    IReadOnlyList<Guid>? TagIds = null,
+    Guid? CategoryId = null)
 {
     internal CreateCardPurchaseCommand ToCommand() => new(
         Description,
@@ -27,7 +28,8 @@ public sealed record CardPurchaseCreateRequest(
         Notes,
         Installments is null ? null : new InstallmentsCommand(Installments.Total, Installments.Mode, Installments.NextNumber, Installments.FirstInvoiceMonth),
         ConfirmPaidInvoice ?? false,
-        TagIds);
+        TagIds,
+        CategoryId);
 }
 
 /// <summary>Corpo de <c>PUT /card-purchases/{id}</c>.</summary>
@@ -41,10 +43,11 @@ public sealed record CardPurchaseUpdateRequest(
     string? Scope,
     bool? ConfirmPaidInvoice,
     long? Version,
-    IReadOnlyList<Guid>? TagIds = null)
+    IReadOnlyList<Guid>? TagIds = null,
+    Guid? CategoryId = null)
 {
     internal UpdateCardPurchaseCommand ToCommand(Guid id) =>
-        new(id, Description, Amount, Nature, Date, CreditCardId, Notes, Scope, ConfirmPaidInvoice ?? false, Version, TagIds);
+        new(id, Description, Amount, Nature, Date, CreditCardId, Notes, Scope, ConfirmPaidInvoice ?? false, Version, TagIds, CategoryId);
 }
 
 /// <summary>Corpo de <c>PATCH /card-purchases/{id}/reconciled</c>.</summary>
@@ -82,7 +85,8 @@ public sealed record CardPurchaseResponse(
     int SplitCount,
     Guid? RecurrenceId,
     string? RecurrenceMonth,
-    bool RecurrenceModified)
+    bool RecurrenceModified,
+    Guid? CategoryId)
 {
     public static CardPurchaseResponse From(CardPurchaseView p) => new(
         p.Id,
@@ -109,7 +113,8 @@ public sealed record CardPurchaseResponse(
         p.SplitCount,
         p.RecurrenceId,
         p.RecurrenceMonth?.ToString(),
-        p.RecurrenceModified);
+        p.RecurrenceModified,
+        p.CategoryId);
 
     private static string ToText(Domain.Cards.PurchaseNature nature) => nature == Domain.Cards.PurchaseNature.Credit ? "credit" : "debit";
 

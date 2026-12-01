@@ -1,3 +1,4 @@
+import { CategoriaBadge } from '../../shared/categorias/categoria-badge';
 import { SeloRecorrencia } from '../../shared/selo-recorrencia/selo-recorrencia';
 import { SeloViaClaude } from '../../shared/selo-via-claude/selo-via-claude';
 import {
@@ -91,6 +92,7 @@ interface LinhaResumo {
   selector: 'app-mes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CategoriaBadge,
     ZardSkeletonComponent,
     ZardButtonComponent,
     BrlPipe,

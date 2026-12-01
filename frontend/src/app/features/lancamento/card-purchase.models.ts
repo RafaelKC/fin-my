@@ -25,6 +25,8 @@ export interface CardPurchaseCreate {
   confirmPaidInvoice?: boolean;
   /** Todas as tags, de acerto ou não (004 research R1). */
   tagIds?: string[];
+  /** Categoria; nula = a padrão do tipo ("Entrada" ou "Saída"). */
+  categoryId?: string | null;
 }
 
 export type PurchaseOrigin = 'manual' | 'installment' | 'carry_over' | 'recurrence';
@@ -51,6 +53,8 @@ export interface CardPurchase {
   createdVia?: CriadoVia;
   version: number;
   tagIds?: string[];
+  /** Categoria; nula = a padrão do tipo ("Entrada" ou "Saída"). */
+  categoryId?: string | null;
   settlementTagId?: string | null;
   splitGroupId?: string | null;
   splitCount?: number;
@@ -76,6 +80,8 @@ export interface CardPurchaseUpdate {
   version: number;
   /** Aplicado conforme `scope` (research R1); ausente = não mexe nas tags. */
   tagIds?: string[];
+  /** Categoria; nula = a padrão do tipo ("Entrada" ou "Saída"). */
+  categoryId?: string | null;
 }
 
 export interface CardPurchaseResult {

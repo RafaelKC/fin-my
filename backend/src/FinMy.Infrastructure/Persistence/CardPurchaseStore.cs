@@ -141,7 +141,8 @@ public sealed class CardPurchaseStore(FinMyDbContext db) : ICardPurchaseStore
         splitCount,
         p.RecurrenceId,
         p.RecurrenceMonth is { } month ? YearMonth.From(month) : null,
-        p.RecurrenceModified);
+        p.RecurrenceModified,
+        p.CategoryId);
 
     private sealed class CardTransaction(IDbContextTransaction transaction) : ICardTransaction
     {

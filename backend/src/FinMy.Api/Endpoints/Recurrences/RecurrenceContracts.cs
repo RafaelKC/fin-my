@@ -16,10 +16,11 @@ public sealed record RecurrenceRequest(
     string? EndType,
     string? EndMonth,
     int? OccurrenceLimit,
-    string? ReferenceMonthRule)
+    string? ReferenceMonthRule,
+    Guid? CategoryId = null)
 {
     public CreateRecurrenceCommand ToCreateCommand() => new(
-        Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, StartMonth, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule);
+        Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, StartMonth, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, CategoryId);
 }
 
 /// <summary>
@@ -39,10 +40,11 @@ public sealed record RecurrenceUpdateRequest(
     int? OccurrenceLimit,
     string? ReferenceMonthRule,
     string? FromMonth,
-    long? Version)
+    long? Version,
+    Guid? CategoryId = null)
 {
     public UpdateRecurrenceCommand ToCommand(Guid id) => new(
-        id, Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, FromMonth, Version);
+        id, Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, FromMonth, Version, CategoryId);
 }
 
 /// <summary>Corpo de <c>POST /recurrences/from-item</c>: o lançamento a repetir (<c>type</c> <c>entry</c> ou <c>card_purchase</c>) e o término.</summary>
@@ -80,7 +82,8 @@ public sealed record RecurrenceResponse(
     DateOnly? NextOccurrenceDate,
     bool NeedsReview,
     string? ReviewReason,
-    long Version)
+    long Version,
+    Guid? CategoryId)
 {
     /// <summary>Quantas ocorrências a alteração alcançou; só vem na resposta de <c>PUT /recurrences/{id}</c>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -105,7 +108,8 @@ public sealed record RecurrenceResponse(
         r.NextOccurrenceDate,
         r.NeedsReview,
         r.ReviewReason,
-        r.Version);
+        r.Version,
+        r.CategoryId);
 }
 
 /// <summary>Resposta de <c>GET /recurrences</c>: itens e o total mensal previsto das ativas.</summary>
