@@ -61,6 +61,14 @@ export function filtrarPorSituacao(entries: readonly Entry[], situacao: FiltroSi
   return situacao === null ? [...entries] : entries.filter((e) => e.status === situacao);
 }
 
+/**
+ * Listas do servidor vêm em ordem cronológica (data, criação, id); na tela o mais recente fica em
+ * cima, como nos apps de banco.
+ */
+export function maisRecentesPrimeiro<T>(itens: readonly T[]): T[] {
+  return [...itens].reverse();
+}
+
 /** Prevista com data anterior a hoje ganha o selo "Atrasada" (Edge Cases da spec). */
 export function estaAtrasada(entry: Entry, hoje: string): boolean {
   return entry.status === 'planned' && entry.date < hoje;

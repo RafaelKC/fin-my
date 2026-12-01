@@ -178,7 +178,8 @@ describe('MesPage', () => {
         ],
       }),
     );
-    const linhas = [...el.querySelectorAll('[data-testid="lancamento"]')];
+    // Mais recente em cima: a tela mostra a lista do servidor invertida.
+    const linhas = [...el.querySelectorAll('[data-testid="lancamento"]')].reverse();
     expect(linhas[0].querySelector('[data-testid="selo-recorrencia"]')).not.toBeNull();
     expect(linhas[0].querySelector('[data-testid="selo-alterada"]')).toBeNull();
     expect(linhas[1].querySelector('[data-testid="selo-alterada"]')).not.toBeNull();
@@ -196,14 +197,14 @@ describe('MesPage', () => {
         transfers: [transferencia({ createdVia: 'claude' }), transferencia({ id: 't2' })],
       }),
     );
-    const linhas = [...el.querySelectorAll('[data-testid="lancamento"]')];
+    const linhas = [...el.querySelectorAll('[data-testid="lancamento"]')].reverse();
     expect(linhas[0].querySelector('[data-testid="selo-via-claude"]')?.textContent).toContain(
       'via Claude',
     );
     expect(linhas[1].querySelector('[data-testid="selo-via-claude"]')).toBeNull();
     el.querySelector<HTMLButtonElement>('[data-testid="transferencias-alternar"]')!.click();
     harness.detectChanges();
-    const transf = [...el.querySelectorAll('[data-testid="transferencia"]')];
+    const transf = [...el.querySelectorAll('[data-testid="transferencia"]')].reverse();
     expect(transf[0].querySelector('[data-testid="selo-via-claude"]')).not.toBeNull();
     expect(transf[1].querySelector('[data-testid="selo-via-claude"]')).toBeNull();
   });
@@ -215,7 +216,7 @@ describe('MesPage', () => {
     const caixinha = linha.lastElementChild?.querySelector<HTMLInputElement>(
       '[data-testid="situacao"]',
     );
-    expect(caixinha?.getAttribute('aria-label')).toBe('Salário: Recebida');
+    expect(caixinha?.getAttribute('aria-label')).toBe('Duda: Recebida');
   });
 
   it('destaca negativos em vermelho (US3.4)', async () => {
@@ -236,12 +237,12 @@ describe('MesPage', () => {
     const linhas = [...el.querySelectorAll('[data-testid="lancamento"]')];
     expect(linhas).toHaveLength(3);
     expect(el.querySelectorAll('[data-testid="atrasada"]')).toHaveLength(1);
-    expect(linhas[1].textContent).toContain('Atrasada');
+    expect(linhas[0].textContent).toContain('Atrasada');
   });
 
   it('a caixinha faz PATCH e recarrega o resumo (US3.2)', async () => {
     await abrir();
-    const caixa = el.querySelectorAll<HTMLInputElement>('[data-testid="situacao"]')[1];
+    const caixa = el.querySelectorAll<HTMLInputElement>('[data-testid="situacao"]')[0];
     caixa.click();
     const patch = http.expectOne('/api/v1/entries/2/status');
     expect(patch.request.body).toEqual({ status: 'settled' });
@@ -274,7 +275,7 @@ describe('MesPage', () => {
       .spyOn(TestBed.inject(LancamentoLauncher), 'abrir')
       .mockReturnValue(undefined as never);
     el.querySelector<HTMLButtonElement>('[data-testid="lancamento"] .linha')!.click();
-    expect(abrirForm).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }));
+    expect(abrirForm).toHaveBeenCalledWith(expect.objectContaining({ id: '2' }));
   });
 
   it('mostra o aviso de pendências só no mês de hoje (US4.1)', async () => {
@@ -887,13 +888,22 @@ describe('MesPage', () => {
         'true',
       );
       expect(txt('extrato-saldo-inicial')).toContain('R$ 500,00');
+      // Como no extrato do banco: mais recente em cima, saldo final no topo e inicial no pé.
       expect(dias().map((d) => texto(d.querySelector('h3')))).toEqual([
-        'Seg, 02/03',
-        'Qui, 05/03',
-        'Sex, 20/03',
         'Qua, 25/03',
+        'Sex, 20/03',
+        'Qui, 05/03',
+        'Seg, 02/03',
       ]);
-      const dia20 = dias()[2];
+      const blocos = [
+        ...el.querySelectorAll(
+          '[data-testid="extrato-saldo-final"], [data-testid="extrato-dia"], [data-testid="extrato-saldo-inicial"]',
+        ),
+      ].map((b) => b.getAttribute('data-testid'));
+      expect(blocos[0]).toBe('extrato-saldo-final');
+      expect(blocos.at(-1)).toBe('extrato-saldo-inicial');
+      expect(txt('extrato-saldo-final')).toContain('R$ 1.203,25');
+      const dia20 = dias()[1];
       expect(dia20.querySelectorAll('[data-testid="extrato-linha"]')).toHaveLength(3);
       expect(texto(dia20.querySelector('[data-testid="extrato-dia-subtotal"]'))).toBe('-R$ 815,02');
       expect(texto(dia20.querySelector('[data-testid="extrato-dia-saldo"]'))).toContain(
@@ -902,15 +912,15 @@ describe('MesPage', () => {
       const tipos = [...el.querySelectorAll('[data-testid="extrato-linha"]')].map((l) =>
         l.getAttribute('data-tipo'),
       );
-      expect(tipos).toEqual(['income', 'income', 'expense', 'expense', 'transfer', 'invoice']);
+      expect(tipos).toEqual(['invoice', 'transfer', 'expense', 'expense', 'income', 'income']);
       const valores = [...el.querySelectorAll('[data-testid="extrato-valor"]')].map(texto);
       expect(valores).toEqual([
-        'R$ 18,27',
-        'R$ 1.500,00',
-        '-R$ 770,03',
-        '-R$ 44,99',
-        'R$ 20,00',
         '-R$ 200,00',
+        'R$ 20,00',
+        '-R$ 44,99',
+        '-R$ 770,03',
+        'R$ 1.500,00',
+        'R$ 18,27',
       ]);
       // badge de categoria nos lançamentos
       expect(
@@ -937,13 +947,13 @@ describe('MesPage', () => {
       el.querySelector<HTMLButtonElement>('[data-testid="extrato-leitura-actual"]')!.click();
       harness.detectChanges();
       expect(txt('extrato-saldo-inicial')).toContain('R$ 500,00');
-      expect(texto(dias()[2].querySelector('[data-testid="extrato-dia-subtotal"]'))).toBe(
+      expect(texto(dias()[1].querySelector('[data-testid="extrato-dia-subtotal"]'))).toBe(
         '-R$ 44,99',
       );
-      expect(texto(dias()[2].querySelector('[data-testid="extrato-dia-saldo"]'))).toContain(
+      expect(texto(dias()[1].querySelector('[data-testid="extrato-dia-saldo"]'))).toContain(
         'R$ 1.955,01',
       );
-      expect(dias()[0].querySelector('[data-testid="extrato-linha"]')?.classList).toContain('fora');
+      expect(dias()[3].querySelector('[data-testid="extrato-linha"]')?.classList).toContain('fora');
       expect(JSON.parse(localStorage.getItem('finmy.prefs.v1')!)).toEqual({
         monthReading: 'actual',
       });
@@ -969,7 +979,7 @@ describe('MesPage', () => {
       const tipos = [...el.querySelectorAll('[data-testid="extrato-linha"]')].map((l) =>
         l.getAttribute('data-tipo'),
       );
-      expect(tipos).toEqual(['income', 'expense', 'transfer']);
+      expect(tipos).toEqual(['transfer', 'expense', 'income']);
     });
 
     it('abre a fatura ali mesmo com as compras e a categoria', async () => {
@@ -1023,7 +1033,10 @@ describe('MesPage', () => {
 
     it('a caixinha do lançamento muda a situação', async () => {
       await abrir('/mes/2026-03', comExtrato());
-      el.querySelector<HTMLInputElement>('[data-testid="extrato-situacao"]')!.click();
+      // Duda (02/03) é a mais antiga: fica no pé do extrato.
+      [...el.querySelectorAll<HTMLInputElement>('[data-testid="extrato-situacao"]')]
+        .at(-1)!
+        .click();
       const req = http.expectOne('/api/v1/entries/2/status');
       expect(req.request.method).toBe('PATCH');
       expect(req.request.body).toEqual({ status: 'settled' });

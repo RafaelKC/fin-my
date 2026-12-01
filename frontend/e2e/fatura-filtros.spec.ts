@@ -171,14 +171,14 @@ async function simular(page: Page): Promise<string[]> {
 const descricoes = (page: Page) => page.getByTestId('descricao').allTextContents();
 
 test.describe('fatura: filtros e ordem da compra original — API simulada', () => {
-  test('lista na ordem da compra original, com a data dela na linha da parcela', async ({
+  test('lista pela compra original, a mais recente em cima, com a data dela na parcela', async ({
     page,
   }) => {
     await simular(page);
     await page.goto('/cartoes/c-verde/faturas/2026-03');
     await expect(page.getByTestId('compra')).toHaveCount(4);
-    expect(await descricoes(page)).toEqual(['TV', 'Guarda-roupa', 'Feira', 'Padaria']);
-    const tv = page.getByTestId('compra').first();
+    expect(await descricoes(page)).toEqual(['Padaria', 'Feira', 'Guarda-roupa', 'TV']);
+    const tv = page.getByTestId('compra').last();
     await expect(tv.getByTestId('data-compra')).toHaveText('15/01');
     await expect(tv.getByTestId('parcela')).toHaveText('3/10');
     if (SHOTS) {

@@ -24,7 +24,7 @@ describe('acertos-logic', () => {
     expect(podeGerarCobranca(linha({ toChargeCents: -500 }))).toBe(false);
   });
 
-  it('separa os itens de Gasto, Cobrado e Recebido', () => {
+  it('separa os itens de Gasto, Cobrado e Recebido, o mais recente em cima', () => {
     const item = (parcial: Partial<SettlementItem>): SettlementItem => ({
       group: 'spent',
       type: 'expense',
@@ -40,7 +40,7 @@ describe('acertos-logic', () => {
       item({ id: 'c', group: 'charged', type: 'income', received: true }),
     ];
     expect(itensDoNumero(todos, 'spent').map((i) => i.id)).toEqual(['a']);
-    expect(itensDoNumero(todos, 'charged').map((i) => i.id)).toEqual(['b', 'c']);
+    expect(itensDoNumero(todos, 'charged').map((i) => i.id)).toEqual(['c', 'b']);
     expect(itensDoNumero(todos, 'received').map((i) => i.id)).toEqual(['c']);
   });
 });

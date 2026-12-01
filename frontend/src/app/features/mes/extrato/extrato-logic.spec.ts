@@ -96,16 +96,18 @@ describe('extrato-logic', () => {
     expect(tiposPresentes(linhas)).toEqual(new Set(['income', 'expense', 'transfer']));
   });
 
-  it('agrupa por dia: subtotal das linhas visíveis, saldo do fim do dia mesmo filtrado', () => {
+  it('agrupa por dia, mais recente em cima: subtotal das linhas visíveis, saldo do fim do dia mesmo filtrado', () => {
     const todos = agruparPorDia(linhas, null, null, 'planned');
     expect(todos.map((d) => [d.data, d.subtotalCents, d.saldoCents])).toEqual([
-      ['2026-03-05', 3000, 3000],
       ['2026-03-06', -1700, 1300],
+      ['2026-03-05', 3000, 3000],
     ]);
+    // Dentro do dia também: a última linha do servidor vem primeiro.
+    expect(todos[1].linhas.map((l) => l.tipo)).toEqual(['expense', 'income']);
     const soSaidas = agruparPorDia(linhas, 'expense', null, 'actual');
     expect(soSaidas.map((d) => [d.data, d.subtotalCents, d.saldoCents])).toEqual([
-      ['2026-03-05', 0, 5000],
       ['2026-03-06', -1000, 3300],
+      ['2026-03-05', 0, 5000],
     ]);
     expect(agruparPorDia(linhas, null, 'planned', 'planned').map((d) => d.data)).toEqual([
       '2026-03-05',

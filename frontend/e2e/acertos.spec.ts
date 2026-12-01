@@ -167,8 +167,10 @@ test.describe('acertos (US2, US3) — API simulada', () => {
     const b = cartao(page, 'Bruna');
     await b.getByTestId('numero-spent').click();
     await expect(b.getByTestId('item')).toHaveCount(4);
-    await expect(b.getByTestId('item').first()).toContainText('Ifood');
-    await expect(b.getByTestId('item').first()).toContainText('156,81');
+    // Mais recente em cima: Ifood (05/03) é o mais antigo e fica embaixo.
+    await expect(b.getByTestId('item').first()).toContainText('Presente Bruna');
+    await expect(b.getByTestId('item').last()).toContainText('Ifood');
+    await expect(b.getByTestId('item').last()).toContainText('156,81');
 
     await b.getByTestId('numero-received').click();
     await expect(b.getByTestId('item')).toHaveCount(1);

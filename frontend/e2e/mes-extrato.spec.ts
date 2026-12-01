@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { abrirFiltrosDoMes, aplicarFiltrosDoMes } from './navegacao';
 
 // Issue #247 — extrato da visão do mês: lista única por dia, subtotal, saldo acumulado Previsto/Realizado,
@@ -175,12 +175,22 @@ test.describe('extrato do mês (issue #247) — API simulada', () => {
 
     const dias = page.getByTestId('extrato-dia');
     await expect(dias).toHaveCount(5);
+    // Como no extrato do banco: mais recente em cima, saldo final no topo e inicial no pé.
+    await expect(dias.first().locator('h3')).toContainText('25/03');
+    await expect(dias.last().locator('h3')).toContainText('02/03');
+    const topo = async (l: Locator) => (await l.boundingBox())!.y;
+    expect(await topo(page.getByTestId('extrato-saldo-final'))).toBeLessThan(
+      await topo(dias.first()),
+    );
+    expect(await topo(page.getByTestId('extrato-saldo-inicial'))).toBeGreaterThan(
+      await topo(dias.last()),
+    );
     await expect(page.getByTestId('extrato-saldo-inicial')).toContainText('R$ 500,00');
-    await expect(dias.nth(1).getByTestId('extrato-dia-saldo')).toContainText('R$ 2.018,27');
+    await expect(dias.nth(3).getByTestId('extrato-dia-saldo')).toContainText('R$ 2.018,27');
     await expect(page.getByTestId('extrato-saldo-final')).toContainText('R$ 1.003,25');
 
     await page.getByTestId('extrato-leitura-actual').click();
-    await expect(dias.nth(1).getByTestId('extrato-dia-saldo')).toContainText('R$ 2.000,00');
+    await expect(dias.nth(3).getByTestId('extrato-dia-saldo')).toContainText('R$ 2.000,00');
     await expect(page.getByTestId('extrato-saldo-final')).toContainText('R$ 1.955,01');
 
     // Sem rolagem horizontal no celular (e no computador).

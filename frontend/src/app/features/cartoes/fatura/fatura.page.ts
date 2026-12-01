@@ -28,6 +28,7 @@ import { LancamentoLauncher } from '../../lancamento/lancamento.launcher';
 import { CreditCardOverview, InvoiceStatus } from '../card.models';
 import { CardsService } from '../cards.service';
 import { diaEMes, nomeDoMes } from '../cartoes.page';
+import { maisRecentesPrimeiro } from '../../mes/mes-logic';
 import { FiltrosFaturaComponent } from './filtros-fatura.component';
 import {
   FiltrosFatura,
@@ -177,7 +178,7 @@ export class FaturaPage {
     return c.installmentPlanId != null && (c.installmentTotal ?? 1) > 1;
   }
 
-  /** Data da compra original (a da parcela 1), como no app do banco; a lista vem nessa ordem. */
+  /** Data da compra original (a da parcela 1), como no app do banco; a lista segue essa data. */
   protected dataDaCompra(c: InvoicePurchase): string {
     return c.originalDate ?? c.date;
   }
@@ -423,7 +424,12 @@ export class FaturaPage {
     this.invoices.get(id, mes, filtroDaApi(this.filtros())).subscribe({
       next: (f) => {
         if (id !== this.cardId() || mes !== this.mes()) return;
-        this.fatura.set(f);
+        // O servidor manda em ordem cronológica; na tela o mais recente fica em cima.
+        this.fatura.set({
+          ...f,
+          purchases: maisRecentesPrimeiro(f.purchases),
+          payments: maisRecentesPrimeiro(f.payments),
+        });
         this.carregando.set(false);
         this.carregarNomesDasTags(f);
       },

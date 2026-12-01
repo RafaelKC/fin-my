@@ -25,10 +25,11 @@
     }
   </div>
 
-  @if (comSaldo()) {
-    <p class="saldo-borda" data-testid="extrato-saldo-inicial">
-      <span>Saldo inicial</span>
-      <strong [class.negativo]="saldoInicial() < 0">{{ saldoInicial() | brl }}</strong>
+  <!-- Mais recente em cima, como no extrato do banco: saldo final no topo, inicial no pé. -->
+  @if (comSaldo() && dias().length > 0) {
+    <p class="saldo-borda" data-testid="extrato-saldo-final">
+      <span>Saldo final</span>
+      <strong [class.negativo]="saldoFinal() < 0">{{ saldoFinal() | brl }}</strong>
     </p>
   }
 
@@ -286,10 +287,10 @@
     </section>
   }
 
-  @if (comSaldo() && dias().length > 0) {
-    <p class="saldo-borda" data-testid="extrato-saldo-final">
-      <span>Saldo final</span>
-      <strong [class.negativo]="saldoFinal() < 0">{{ saldoFinal() | brl }}</strong>
+  @if (comSaldo()) {
+    <p class="saldo-borda" data-testid="extrato-saldo-inicial">
+      <span>Saldo inicial</span>
+      <strong [class.negativo]="saldoInicial() < 0">{{ saldoInicial() | brl }}</strong>
     </p>
   }
 </section>

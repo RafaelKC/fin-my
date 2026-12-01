@@ -1,5 +1,6 @@
 import { EntradaPreenchida } from '../lancamento/lancamento.sheet';
 import { SettlementItem, SettlementRow } from './settlement.models';
+import { maisRecentesPrimeiro } from '../mes/mes-logic';
 
 /** Número do cartão de acerto que abre a lista de lançamentos que o compõem (FR-009). */
 export type NumeroDetalhavel = 'spent' | 'charged' | 'received';
@@ -28,13 +29,17 @@ export function podeGerarCobranca(row: SettlementRow): boolean {
   return row.toChargeCents > 0;
 }
 
-/** Itens de um número: Gasto = `spent`; Cobrado = `charged`; Recebido = `charged` já recebidas. */
+/**
+ * Itens de um número: Gasto = `spent`; Cobrado = `charged`; Recebido = `charged` já recebidas. O
+ * servidor manda em ordem cronológica; aqui o mais recente fica em cima.
+ */
 export function itensDoNumero(
   itens: readonly SettlementItem[],
   numero: NumeroDetalhavel,
 ): SettlementItem[] {
-  if (numero === 'spent') return itens.filter((i) => i.group === 'spent');
-  const cobrados = itens.filter((i) => i.group === 'charged');
+  const recentes = maisRecentesPrimeiro(itens);
+  if (numero === 'spent') return recentes.filter((i) => i.group === 'spent');
+  const cobrados = recentes.filter((i) => i.group === 'charged');
   return numero === 'charged' ? cobrados : cobrados.filter((i) => i.received === true);
 }
 
