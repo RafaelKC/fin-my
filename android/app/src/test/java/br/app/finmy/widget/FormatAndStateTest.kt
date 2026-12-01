@@ -65,6 +65,30 @@ class WidgetUiTest {
     }
 
     @Test
+    fun `fatura atual tem o rotulo Fatura atual e nenhum aviso`() {
+        val ui = WidgetUi.from(snapshot(), zone) as WidgetUi.Content
+        assertEquals("Fatura atual", ui.heading)
+        assertEquals(null, ui.note)
+    }
+
+    @Test
+    fun `ultima nao paga muda o rotulo`() {
+        val data = WidgetJson.decodeFromString<CurrentInvoiceResponse>(Fixtures.invoiceJson("closed", shown = "last_unpaid"))
+        val ui = WidgetUi.from(snapshot(data = data), zone) as WidgetUi.Content
+        assertEquals("Última não paga", ui.heading)
+        assertEquals("Fechada", ui.statusLabel)
+        assertEquals(null, ui.note)
+    }
+
+    @Test
+    fun `sem fatura fechada em aberto mostra a atual e avisa`() {
+        val data = WidgetJson.decodeFromString<CurrentInvoiceResponse>(Fixtures.invoiceJson(shown = "current", lastUnpaidMissing = true))
+        val ui = WidgetUi.from(snapshot(data = data), zone) as WidgetUi.Content
+        assertEquals("Fatura atual", ui.heading)
+        assertEquals("sem fatura fechada em aberto", ui.note)
+    }
+
+    @Test
     fun `fatura paga mostra Paga e restante zero`() {
         val ui = WidgetUi.from(snapshot(data = invoice("paid", "R$ 0,00")), zone) as WidgetUi.Content
         assertEquals("Paga", ui.statusLabel)
@@ -107,6 +131,25 @@ class InvoiceRefresherTest {
         assertEquals(Fixtures.NOW, result.updatedAtMillis)
         assertEquals(30000L, result.data?.invoice?.totalCents)
         assertEquals(false, result.stale)
+    }
+
+    @Test
+    fun `a escolha do widget vai na chamada e fica guardada no estado`() = runTest {
+        server.enqueue(ok(Fixtures.invoiceJson(shown = "last_unpaid")))
+        val chosen = WidgetSnapshot.chosen(CardItem(Fixtures.CARD_ID, "Azul", "#3b82f6"), InvoiceChoice.LAST_UNPAID)
+
+        val result = rig.refresher.refresh(chosen)
+
+        assertEquals("/api/v1/widget/credit-cards/${Fixtures.CARD_ID}/current-invoice?invoice=last-unpaid", server.takeRequest().path)
+        assertEquals(InvoiceChoice.LAST_UNPAID, result.choice)
+        val stored = WidgetState.decode(WidgetJson.encodeToString(WidgetSnapshot.serializer(), result))
+        assertEquals(InvoiceChoice.LAST_UNPAID, stored?.choice)
+    }
+
+    @Test
+    fun `estado guardado antes da escolha continua na fatura atual`() {
+        val old = """{"cardId":"${Fixtures.CARD_ID}","cardName":"Azul","cardColor":"#3b82f6"}"""
+        assertEquals(InvoiceChoice.CURRENT, WidgetState.decode(old)?.choice)
     }
 
     @Test

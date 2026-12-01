@@ -18,8 +18,9 @@ public sealed class WidgetEndpoints : IEndpointModule
         group.MapGet("/credit-cards", async (ListWidgetCardsHandler handler, CancellationToken cancellationToken) =>
             Results.Ok(WidgetCardsResponse.From(await handler.HandleAsync(cancellationToken))));
 
-        group.MapGet("/credit-cards/{id:guid}/current-invoice", async (Guid id, GetWidgetCurrentInvoiceHandler handler, CancellationToken cancellationToken) =>
-            Results.Ok(WidgetCurrentInvoiceResponse.From(await handler.HandleAsync(id, cancellationToken))));
+        // `?invoice=last-unpaid`: a última fatura fechada ainda não paga (sem nenhuma, a atual); padrão `current`, a aberta.
+        group.MapGet("/credit-cards/{id:guid}/current-invoice", async (Guid id, string? invoice, GetWidgetCurrentInvoiceHandler handler, CancellationToken cancellationToken) =>
+            Results.Ok(WidgetCurrentInvoiceResponse.From(await handler.HandleAsync(id, WidgetCurrentInvoiceResponse.ParseChoice(invoice), cancellationToken))));
 
         // Widgets "Mês atual", "Próximos vencimentos" e "Acertos" (010).
         group.MapGet("/overview", async (GetWidgetOverviewHandler handler, CancellationToken cancellationToken) =>
