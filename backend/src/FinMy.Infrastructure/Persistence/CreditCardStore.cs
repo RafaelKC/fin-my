@@ -150,6 +150,12 @@ public sealed class CreditCardStore(FinMyDbContext db) : ICreditCardStore
             .GroupBy(p => p.InvoiceId)
             .Select(g => new { InvoiceId = g.Key, Total = g.Sum(p => p.Nature == PurchaseNature.Credit ? -p.AmountCents : p.AmountCents) })
             .ToListAsync(cancellationToken)).ToDictionary(t => t.InvoiceId, t => t.Total);
+        // Ocorrências futuras de recorrência ainda não aconteceram: não consomem limite (só parcelas de compras já feitas consomem).
+        var futureRecurring = (await db.Set<CardPurchase>().AsNoTracking()
+            .Where(p => cardIds.Contains(p.CreditCardId) && p.RecurrenceId != null && p.PurchaseDate > today)
+            .GroupBy(p => p.InvoiceId)
+            .Select(g => new { InvoiceId = g.Key, Total = g.Sum(p => p.Nature == PurchaseNature.Credit ? -p.AmountCents : p.AmountCents) })
+            .ToListAsync(cancellationToken)).ToDictionary(t => t.InvoiceId, t => t.Total);
         var paid = (await db.Set<InvoicePayment>().AsNoTracking()
             .Where(p => invoiceIds.Contains(p.InvoiceId))
             .GroupBy(p => p.InvoiceId)
@@ -176,9 +182,11 @@ public sealed class CreditCardStore(FinMyDbContext db) : ICreditCardStore
             var current = InvoiceCycle.CurrentInvoice(today, card.ClosingDay, card.DueDay);
             var summaries = own.Select(Summary).ToList();
 
-            // FR-026: limite − soma de max(Restante, 0) de todas as faturas não pagas, inclusive as futuras.
+            // FR-026: limite − soma de max(Restante, 0) das faturas não pagas, inclusive as futuras, sem as ocorrências de
+            // recorrência com data depois de hoje (#246).
             long? available = card.LimitCents is { } limit
-                ? limit - summaries.Where(s => s.Status != InvoiceStatus.Paid).Sum(s => Math.Max(s.RemainingCents, 0))
+                ? limit - summaries.Where(s => s.Status != InvoiceStatus.Paid)
+                    .Sum(s => Math.Max(s.RemainingCents - (s.Id is { } id ? futureRecurring.GetValueOrDefault(id) : 0), 0))
                 : null;
 
             var openPast = summaries

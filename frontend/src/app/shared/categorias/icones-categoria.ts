@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { NgIcon, provideIcons } from '@ng-icons/core';
+import { NgIcon } from '@ng-icons/core';
 import {
   lucideShoppingCart,
   lucideUtensils,
@@ -129,20 +129,13 @@ const SVGS: Record<string, string> = {
 
 export const ICONES_CATEGORIA: readonly string[] = Object.keys(SVGS);
 
-const PROVIDERS = Object.fromEntries(Object.entries(SVGS).map(([nome, svg]) => [chave(nome), svg]));
-
-function chave(nome: string): string {
-  return 'cat-' + nome;
-}
-
 /** Ícone de categoria; nome desconhecido cai em `tag`. */
 @Component({
   selector: 'app-icone-categoria',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  viewProviders: [provideIcons(PROVIDERS)],
   template: `<ng-icon
-    [name]="nome()"
+    [svg]="svg()"
     [size]="tamanho() + 'px'"
     aria-hidden="true"
     [attr.data-icone]="icone()"
@@ -157,5 +150,6 @@ function chave(nome: string): string {
 export class IconeCategoria {
   readonly icone = input<string | null | undefined>('tag');
   readonly tamanho = input(18);
-  protected readonly nome = computed(() => chave(SVGS[this.icone() ?? ''] ? this.icone()! : 'tag'));
+  /** SVG direto (sem registro): o `ng-icon` converte nomes para camelCase e não acharia chaves em kebab-case. */
+  protected readonly svg = computed(() => SVGS[this.icone() ?? ''] ?? SVGS['tag']);
 }

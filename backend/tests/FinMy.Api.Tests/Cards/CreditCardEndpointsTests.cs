@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using FinMy.Api.Tests.Support;
 using FinMy.Application.Abstractions;
 using FinMy.Application.Tests.Infrastructure;
@@ -43,6 +44,34 @@ public class CreditCardEndpointsTests(PostgresFixture postgres) : ApiTestBase(po
             card.Id, invoice.Id, p.Description, Money.FromCents(p.Cents), p.Nature, new DateOnly(2026, 3, 1), null)));
         await Months.MonthSeeding.SeedAsync(Factory, account, [.. rows]);
         return invoice;
+    }
+
+    // --- #246: recorrência futura não consome limite ---
+
+    [Fact]
+    public async Task Limite_disponivel_desconta_so_a_ocorrencia_ja_feita_da_recorrencia_e_nao_as_futuras()
+    {
+        var (lia, _) = await NewSpaceAsync();
+        var wallet = await CreateWalletAsync(lia, "Azul");
+        var card = await CreateCardAsync(lia, "Azul", wallet.Id, limit: "10.000,00");
+
+        var recurrence = await lia.PostAsJsonAsync("/api/v1/recurrences", new
+        {
+            kind = "card_purchase",
+            description = "Mensalidade",
+            amount = "600,00",
+            dayOfMonth = 10,
+            creditCardId = card.Id,
+            startMonth = "2026-03",
+            endType = "none",
+        });
+        recurrence.StatusCode.ShouldBe(HttpStatusCode.Created, await recurrence.Content.ReadAsStringAsync());
+
+        var cards = await lia.GetFromJsonAsync<JsonElement>(CardTestSupport.CardsUrl);
+        var azul = cards.EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == card.Id);
+
+        // Só a de 10/03 (antes de hoje, 20/03) já aconteceu; as dos meses seguintes ainda não consomem limite.
+        azul.GetProperty("availableLimitCents").GetInt64().ShouldBe(1_000_000 - 60_000);
     }
 
     // --- US1.1 ---
