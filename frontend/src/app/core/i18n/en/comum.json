@@ -22,5 +22,22 @@
   "Nova versão do Fin-My disponível.": "A new version of Fin-My is available.",
   "Atualizar": "Update",
   "Algo deu errado. Tente novamente.": "Something went wrong. Please try again.",
-  "Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.": "Couldn't reach the server. Check your connection and try again."
+  "Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.": "Couldn't reach the server. Check your connection and try again.",
+  "O valor máximo é {valor}": "The maximum amount is {valor}",
+  "Valor inválido. Use números e + − × ÷ ( )": "Invalid amount. Use numbers and + − × ÷ ( )",
+  "Divisão por zero": "Division by zero",
+  "Informe um valor maior que zero": "Enter an amount greater than zero",
+  "Fechar": "Close",
+  "Desfazer": "Undo",
+  "dividir": "divide",
+  "multiplicar": "multiply",
+  "subtrair": "subtract",
+  "vírgula": "comma",
+  "ponto": "period",
+  "apagar": "delete",
+  "somar": "add",
+  "abrir parênteses": "open parenthesis",
+  "fechar parênteses": "close parenthesis",
+  "Valor": "Amount",
+  "Teclado numérico": "Number pad"
 }

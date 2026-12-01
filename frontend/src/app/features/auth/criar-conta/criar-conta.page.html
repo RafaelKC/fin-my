@@ -73,7 +73,7 @@
           <app-icone [nome]="senhaVisivel() ? 'visibility_off' : 'visibility'" />
         </button>
       </div>
-      <span class="ajuda" id="senha-ajuda">Mínimo de {{ senhaMin }} caracteres.</span>
+      <span class="ajuda" id="senha-ajuda">{{ 'Mínimo de {n} caracteres.' | t: { n: senhaMin } }}</span>
       @if (erro('password'); as mensagem) {
         <span class="erro" id="senha-erro">{{ mensagem }}</span>
       }

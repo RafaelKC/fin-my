@@ -16,16 +16,18 @@
           <li class="item" data-testid="aplicativo-conectado">
             <div class="dados">
               <strong class="nome">{{ app.name }}</strong>
-              <span class="detalhe">Conectado em {{ formatar(app.connectedAt) }}</span>
+              <span class="detalhe">{{ 'Conectado em {data}' | t: { data: formatar(app.connectedAt) } }}</span>
               <span class="detalhe" data-testid="ultimo-uso">
                 {{
-                  app.lastUsedAt ? ('Último uso em ' | t) + formatar(app.lastUsedAt) : ('Ainda não usado' | t)
+                  app.lastUsedAt
+                    ? ('Último uso em {data}' | t: { data: formatar(app.lastUsedAt) })
+                    : ('Ainda não usado' | t)
                 }}
               </span>
             </div>
             @if (confirmando() === app.id) {
-              <div class="confirmar" role="group" [attr.aria-label]="('Desconectar ' | t) + app.name">
-                <p>Desconectar {{ app.name }}? Ele perde o acesso na hora.</p>
+              <div class="confirmar" role="group" [attr.aria-label]="'Desconectar {nome}' | t: { nome: app.name }">
+                <p>{{ 'Desconectar {nome}? Ele perde o acesso na hora.' | t: { nome: app.name } }}</p>
                 <div class="botoes">
                   <button
                     type="button"

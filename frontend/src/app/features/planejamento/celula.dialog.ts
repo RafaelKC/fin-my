@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { parseValueExpression, valueExpressionMessages } from '../../core/money';
+import { parseTypedValue, valueExpressionMessage } from '../../core/money';
 import { AmountInput } from '../../shared/amount-input/amount-input';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
@@ -88,9 +88,9 @@ export class CelulaDialog {
       this.ref.close('');
       return;
     }
-    const analise = parseValueExpression(texto, false);
+    const analise = parseTypedValue(texto, false);
     if (!analise.ok) {
-      this.erro.set(valueExpressionMessages[analise.error]);
+      this.erro.set(valueExpressionMessage(analise.error));
       return;
     }
     this.ref.close(texto);

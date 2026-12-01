@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { monthShortLabel, parseValueExpression, valueExpressionMessages } from '../../core/money';
+import { monthShortLabel, parseTypedValue, valueExpressionMessage } from '../../core/money';
 import { AmountInput } from '../../shared/amount-input/amount-input';
 import { DESCRICAO_MAX } from '../lancamento/entry.models';
 import { PlanningKind } from './planning.models';
@@ -203,8 +203,8 @@ export class NovaLinhaDialog {
   protected readonly erroValor = computed(() => {
     const texto = this.textoValor().trim();
     if (texto === '') return null;
-    const analise = parseValueExpression(texto, false);
-    if (!analise.ok) return valueExpressionMessages[analise.error];
+    const analise = parseTypedValue(texto, false);
+    if (!analise.ok) return valueExpressionMessage(analise.error);
     return this.meses().size === 0 ? 'Marque ao menos um mês para o valor.' : null;
   });
 

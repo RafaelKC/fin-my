@@ -26,7 +26,7 @@ import {
   invoiceFor,
   isYearMonth,
   monthOfDate,
-  parseValueExpression,
+  parseTypedValue,
   today,
 } from '../../core/money';
 import { DevicePrefsService, LancamentoKind } from '../../core/prefs/device-prefs.service';
@@ -305,7 +305,7 @@ export class LancamentoSheet {
   );
 
   protected readonly valor = computed(() =>
-    this.ehCartao() ? parseValorCartao(this.amount()) : parseValueExpression(this.amount()),
+    this.ehCartao() ? parseValorCartao(this.amount()) : parseTypedValue(this.amount()),
   );
   protected readonly cartaoEscolhido = computed(
     () => this.cartoes().find((c) => c.id === this.cardId()) ?? null,
@@ -373,7 +373,7 @@ export class LancamentoSheet {
     return envolvidas.some((w) => w !== null && this.date() < w.initialBalanceDate);
   });
   protected readonly previaSaldoNovo = computed(() => {
-    const r = parseValueExpression(this.novaSaldo(), true);
+    const r = parseTypedValue(this.novaSaldo(), true);
     return r.ok ? `= ${formatBrl(r.cents)}` : null;
   });
 
@@ -692,7 +692,7 @@ export class LancamentoSheet {
 
   protected criarCarteira(): void {
     const nome = this.novaNome().trim();
-    const saldo = parseValueExpression(this.novaSaldo(), true);
+    const saldo = parseTypedValue(this.novaSaldo(), true);
     if (nome.length === 0) {
       this.novaErro.set('Informe o nome da carteira.');
       return;

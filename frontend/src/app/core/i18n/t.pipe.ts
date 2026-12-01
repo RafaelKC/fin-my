@@ -2,7 +2,7 @@ import { Pipe, PipeTransform } from '@angular/core';
 import { ParametrosTraducao, t } from './traducao';
 
 /**
- * `{{ 'Salvar' | t }}` e `{{ 'Vence {data}' | t: { data } }}`. Impuro de propósito: lê o idioma de
+ * o pipe `t`, com ou sem parâmetros (`t: { data }`). Impuro de propósito: lê o idioma de
  * um signal, então a troca de idioma reflete sem recarregar (a busca no dicionário é barata).
  */
 @Pipe({ name: 't', pure: false })

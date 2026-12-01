@@ -6,7 +6,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { asProblem, problemMessage } from '../../../core/errors/problem-details';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 export const SENHA_MIN = 8;
 export const SENHA_MAX = 128;
@@ -47,8 +47,8 @@ export class RedefinirSenhaPage {
     const control = this.form.controls.password;
     if ((this.tentou() || control.touched) && control.errors) {
       return control.errors['required']
-        ? 'Informe uma senha.'
-        : `A senha precisa ter pelo menos ${SENHA_MIN} caracteres.`;
+        ? t('Informe uma senha.')
+        : t('A senha precisa ter pelo menos {n} caracteres.', { n: SENHA_MIN });
     }
     return this.erroDoServidor();
   }

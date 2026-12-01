@@ -1,4 +1,4 @@
-import { formatBrl, parseValueExpression, splitMoney } from '../../core/money';
+import { formatBrl, parseTypedValue, splitMoney } from '../../core/money';
 import { SplitInput } from './entry.models';
 
 export const PARTES_MIN = 2;
@@ -103,7 +103,7 @@ export function calcularDivisao(
   }
 
   const valores = partes.map((p) => {
-    const r = parseValueExpression(p.valor);
+    const r = parseTypedValue(p.valor);
     return r.ok ? r.cents : null;
   });
   if (valores.some((v) => v === null)) {

@@ -1,5 +1,6 @@
 import auth from './auth.json';
 import comum from './comum.json';
+import perfil from './perfil.json';
 
 /**
  * Dicionário inglês: chave = texto exato em pt-BR, valor = texto em inglês. Um JSON por área,
@@ -8,4 +9,5 @@ import comum from './comum.json';
 export const EN: Readonly<Record<string, string>> = {
   ...comum,
   ...auth,
+  ...perfil,
 };

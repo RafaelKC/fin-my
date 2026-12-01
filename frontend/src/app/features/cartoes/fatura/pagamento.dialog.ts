@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { FormsModule } from '@angular/forms';
-import { parseValueExpression, today } from '../../../core/money';
+import { parseTypedValue, today } from '../../../core/money';
 import { asProblem, problemMessage } from '../../../core/errors/problem-details';
 import { AmountInput } from '../../../shared/amount-input/amount-input';
 import { CampoData } from '../../../shared/campo-data/campo-data';
@@ -132,7 +132,7 @@ export class PagamentoDialog {
 
   protected salvar(): void {
     if (this.ocupado()) return;
-    const valor = parseValueExpression(this.valor());
+    const valor = parseTypedValue(this.valor());
     if (!valor.ok) {
       this.erro.set('Informe um valor válido.');
       return;

@@ -6,9 +6,9 @@ import { Observable } from 'rxjs';
 import { asProblem, problemMessage } from '../../core/errors/problem-details';
 import {
   isYearMonth,
-  parseValueExpression,
+  parseTypedValue,
   today,
-  valueExpressionMessages,
+  valueExpressionMessage,
 } from '../../core/money';
 import { AmountInput } from '../../shared/amount-input/amount-input';
 import { TagPicker } from '../../shared/tag-picker/tag-picker';
@@ -282,8 +282,8 @@ export class RecorrenciaFormPage {
     else if (descricao.length > DESCRICAO_MAX)
       erros.description = `A descrição pode ter até ${DESCRICAO_MAX} caracteres.`;
 
-    const valor = parseValueExpression(v.amount, false);
-    if (!valor.ok) erros.amount = valueExpressionMessages[valor.error];
+    const valor = parseTypedValue(v.amount, false);
+    if (!valor.ok) erros.amount = valueExpressionMessage(valor.error);
 
     const dia = Number(v.dayOfMonth);
     if (!Number.isInteger(dia) || dia < 1 || dia > 31)

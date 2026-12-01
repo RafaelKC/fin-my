@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Avisos } from '../../shared/ui/avisos';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t, traduzivel } from '@/core/i18n';
 
 /** Onde ficam os conectores no claude.ai (Configurações → Conectores). */
 export const CLAUDE_CONECTORES_URL = 'https://claude.ai/settings/connectors';
@@ -31,7 +31,7 @@ export const SKILL_ZIP_URL =
           type="button"
           class="primario"
           data-testid="copiar-url"
-          (click)="copiar(urlConector, 'Endereço copiado')"
+          (click)="copiar(urlConector, avisoEnderecoCopiado)"
         >
           {{ 'Copiar' | t }}
         </button>
@@ -152,12 +152,14 @@ export class ConectarClaude {
   protected readonly skillZip = SKILL_ZIP_URL;
   protected readonly copiando = signal(false);
 
+  protected readonly avisoEnderecoCopiado = traduzivel('Endereço copiado');
+
   protected async copiar(texto: string, aviso: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(texto);
       this.avisos.open(aviso);
     } catch {
-      this.avisos.open('Não deu para copiar. Selecione e copie à mão.');
+      this.avisos.open(t('Não deu para copiar. Selecione e copie à mão.'));
     }
   }
 
@@ -167,9 +169,9 @@ export class ConectarClaude {
       const skill = await firstValueFrom(
         this.http.get('claude/SKILL.md', { responseType: 'text' }),
       );
-      await this.copiar(skill, 'Instruções copiadas');
+      await this.copiar(skill, t('Instruções copiadas'));
     } catch {
-      this.avisos.open('Não deu para buscar as instruções. Tente de novo.');
+      this.avisos.open(t('Não deu para buscar as instruções. Tente de novo.'));
     } finally {
       this.copiando.set(false);
     }

@@ -6,7 +6,7 @@
     }
     @if (exportado(); as nome) {
       <div class="confirmacao" role="status" data-testid="exportado">
-        <p>Arquivo {{ nome }} baixado.</p>
+        <p>{{ 'Arquivo {nome} baixado.' | t: { nome } }}</p>
       </div>
     }
     <div class="campo">

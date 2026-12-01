@@ -11,9 +11,9 @@ import { asProblem, problemMessage } from '../../core/errors/problem-details';
 import {
   BrlPipe,
   formatBrl,
-  parseValueExpression,
+  parseTypedValue,
   today,
-  valueExpressionMessages,
+  valueExpressionMessage,
 } from '../../core/money';
 import { ConfirmarDialog, ConfirmarData, ConfirmarResultado } from './confirmar.dialog';
 import {
@@ -28,14 +28,14 @@ import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
-import { TPipe } from '@/core/i18n';
+import { TPipe, centavosParaTexto } from '@/core/i18n';
 
 const SO_ATIVA = 'Cadastre outra carteira antes de arquivar esta: ela é a única ativa.';
 const TEM_LANCAMENTOS = 'Esta carteira tem lançamentos. Você pode arquivá-la.';
 
 /** `500,00` / `-150,00` para o campo de saldo inicial a partir dos centavos. */
 export function centavosParaCampo(cents: number): string {
-  return formatBrl(cents).replace('R$ ', '').replace('.', '');
+  return centavosParaTexto(cents);
 }
 
 /** Telas `/carteiras/nova` e `/carteiras/:id` (US1; FR-001, FR-002, FR-004, RT-11). */
@@ -97,10 +97,10 @@ export class CarteiraFormPage {
 
   /** Pré-visualização "= R$ 102,20" ou a mensagem de erro do parser (RT-05). */
   protected previa(): { ok: boolean; texto: string } {
-    const r = parseValueExpression(this.saldoTexto(), true);
+    const r = parseTypedValue(this.saldoTexto(), true);
     return r.ok
       ? { ok: true, texto: `= ${formatBrl(r.cents)}` }
-      : { ok: false, texto: valueExpressionMessages[r.error] };
+      : { ok: false, texto: valueExpressionMessage(r.error) };
   }
 
   constructor() {

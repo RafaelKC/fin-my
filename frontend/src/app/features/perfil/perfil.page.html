@@ -119,7 +119,7 @@
             <app-icone [nome]="senhaVisivel() ? 'visibility_off' : 'visibility'" />
           </button>
         </div>
-        <span class="ajuda" id="senha-nova-ajuda">Mínimo de {{ senhaMin }} caracteres.</span>
+        <span class="ajuda" id="senha-nova-ajuda">{{ 'Mínimo de {n} caracteres.' | t: { n: senhaMin } }}</span>
         @if (erroSenha('newPassword'); as mensagem) {
           <span class="erro" id="senha-nova-erro">{{ mensagem }}</span>
         }
@@ -129,6 +129,65 @@
         {{ trocandoSenha() ? ('Salvando…' | t) : ('Trocar senha' | t) }}
       </button>
     </form>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-idioma" data-testid="preferencias">
+    <h2 id="titulo-idioma">{{ 'Idioma e formatos' | t }}</h2>
+    <p class="ajuda">{{ 'Vale para a sua conta, em todos os aparelhos.' | t }}</p>
+    <div class="campos-preferencias">
+      <div class="campo-preferencia">
+        <label for="pref-idioma">{{ 'Idioma' | t }}</label>
+        <select
+          z-native-select
+          id="pref-idioma"
+          data-testid="pref-idioma"
+          [value]="preferencias().language"
+          [disabled]="salvandoPreferencias()"
+          (change)="escolherPreferencia('language', $event)"
+        >
+          <option value="pt-BR" [selected]="preferencias().language === 'pt-BR'">Português (Brasil)</option>
+          <option value="en" [selected]="preferencias().language === 'en'">English</option>
+        </select>
+      </div>
+      <div class="campo-preferencia">
+        <label for="pref-data">{{ 'Formato de data' | t }}</label>
+        <select
+          z-native-select
+          id="pref-data"
+          data-testid="pref-data"
+          [value]="preferencias().dateFormat"
+          [disabled]="salvandoPreferencias()"
+          (change)="escolherPreferencia('dateFormat', $event)"
+        >
+          @for (f of formatosData; track f) {
+            <option [value]="f" [selected]="preferencias().dateFormat === f">
+              {{ rotuloFormatoData(f) }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="campo-preferencia">
+        <label for="pref-decimal">{{ 'Separador decimal' | t }}</label>
+        <select
+          z-native-select
+          id="pref-decimal"
+          data-testid="pref-decimal"
+          [value]="preferencias().decimalSeparator"
+          [disabled]="salvandoPreferencias()"
+          (change)="escolherPreferencia('decimalSeparator', $event)"
+        >
+          <option value="comma" [selected]="preferencias().decimalSeparator === 'comma'">
+            {{ 'Vírgula (1.234,56)' | t }}
+          </option>
+          <option value="dot" [selected]="preferencias().decimalSeparator === 'dot'">
+            {{ 'Ponto (1,234.56)' | t }}
+          </option>
+        </select>
+      </div>
+    </div>
+    @if (erroPreferencias(); as mensagem) {
+      <div class="aviso" role="alert" data-testid="erro-preferencias">{{ mensagem }}</div>
+    }
   </section>
 
   <section class="secao" aria-labelledby="titulo-tela-inicial">
@@ -174,7 +233,7 @@
             [checked]="tema.currentTheme() === t.valor"
             (change)="tema.toggleTheme(t.valor)"
           />
-          {{ t.rotulo }}
+          {{ t.rotulo | t }}
         </label>
       }
     </div>
@@ -193,7 +252,7 @@
           (click)="acento.escolher(a.id)"
         >
           <img [src]="iconeDoAcento(a)" alt="" width="28" height="28" />
-          <span>{{ a.nome }}</span>
+          <span>{{ a.nome | t }}</span>
         </button>
       }
     </div>
@@ -202,14 +261,16 @@
   <section class="secao" aria-labelledby="titulo-navegacao">
     <h2 id="titulo-navegacao">{{ 'Barra de navegação' | t }}</h2>
     <p class="ajuda">
-      Marque até {{ maxNaBarra }} telas para a barra (duas de cada lado do “+”); as outras ficam em
-      “Mais”, nesta ordem. Vale só para este aparelho.
+      {{
+        'Marque até {n} telas para a barra (duas de cada lado do “+”); as outras ficam em “Mais”, nesta ordem. Vale só para este aparelho.'
+          | t: { n: maxNaBarra }
+      }}
     </p>
     <ol class="nav-lista" data-testid="nav-lista">
       @for (item of navegacao.itens(); track item.id; let i = $index; let ultimo = $last) {
         <li class="nav-item" [attr.data-nav]="item.id">
           <app-icone [nome]="item.icone" />
-          <span class="nav-rotulo">{{ item.rotulo }}</span>
+          <span class="nav-rotulo">{{ item.rotulo | t }}</span>
           <label class="nav-barra">
             <input
               type="checkbox"
@@ -225,7 +286,7 @@
             type="button"
             class="nav-mover"
             [disabled]="i === 0"
-            [attr.aria-label]="('Subir ' | t) + item.rotulo"
+            [attr.aria-label]="'Subir {tela}' | t: { tela: (item.rotulo | t) }"
             (click)="navegacao.mover(item.id, -1)"
           >
             <app-icone nome="expand_less" />
@@ -234,7 +295,7 @@
             type="button"
             class="nav-mover"
             [disabled]="ultimo"
-            [attr.aria-label]="('Descer ' | t) + item.rotulo"
+            [attr.aria-label]="'Descer {tela}' | t: { tela: (item.rotulo | t) }"
             (click)="navegacao.mover(item.id, 1)"
           >
             <app-icone nome="expand_more" />

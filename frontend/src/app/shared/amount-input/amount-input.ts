@@ -9,7 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { formatBrl, parseValueExpression, valueExpressionMessages } from '../../core/money';
+import { formatBrl, parseTypedValue, valueExpressionMessage } from '../../core/money';
+import { separadores, traduzivel } from '../../core/i18n';
 import { TPipe } from '@/core/i18n';
 
 /** Tecla do teclado numérico: o que aparece e o que é inserido no texto (a porta TS só aceita `*` e `-`). */
@@ -37,21 +38,21 @@ export const AMOUNT_KEYS: readonly AmountKey[] = [
   key('7', '7'),
   key('8', '8'),
   key('9', '9'),
-  key('÷', 'dividir'),
+  key('÷', traduzivel('dividir')),
   key('4', '4'),
   key('5', '5'),
   key('6', '6'),
-  key('×', 'multiplicar', '*'),
+  key('×', traduzivel('multiplicar'), '*'),
   key('1', '1'),
   key('2', '2'),
   key('3', '3'),
-  key('−', 'subtrair', '-'),
-  key(',', 'vírgula'),
+  key('−', traduzivel('subtrair'), '-'),
+  key(',', traduzivel('vírgula')),
   key('0', '0'),
-  key('⌫', 'apagar'),
-  key('+', 'somar'),
-  key('(', 'abrir parênteses', '(', true),
-  key(')', 'fechar parênteses', ')', true),
+  key('⌫', traduzivel('apagar')),
+  key('+', traduzivel('somar')),
+  key('(', traduzivel('abrir parênteses'), '(', true),
+  key(')', traduzivel('fechar parênteses'), ')', true),
 ];
 
 const BACKSPACE = '⌫';
@@ -73,13 +74,22 @@ const MAX_LENGTH = 200;
   ],
 })
 export class AmountInput implements ControlValueAccessor {
-  readonly label = input('Valor');
+  readonly label = input<string>(traduzivel('Valor'));
   /** Aceita zero e negativo (ex.: saldo inicial). */
   readonly allowNonPositive = input(false);
 
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
 
-  protected readonly keys = AMOUNT_KEYS;
+  /** Teclas com o separador decimal escolhido no Perfil (vírgula ou ponto). */
+  protected readonly keys = computed<readonly AmountKey[]>(() => {
+    const decimal = separadores().decimal;
+    return AMOUNT_KEYS.map((k) =>
+      k.label === ','
+        ? { ...k, label: decimal, insert: decimal, ariaLabel: decimal === ',' ? traduzivel('vírgula') : traduzivel('ponto') }
+        : k,
+    );
+  });
+  protected readonly placeholder = computed(() => `0${separadores().decimal}00`);
   protected readonly maxLength = MAX_LENGTH;
   protected readonly text = signal('');
   protected readonly disabled = signal(false);
@@ -93,10 +103,10 @@ export class AmountInput implements ControlValueAccessor {
       return null;
     }
 
-    const result = parseValueExpression(text, this.allowNonPositive());
+    const result = parseTypedValue(text, this.allowNonPositive());
     return result.ok
       ? { ok: true, text: `= ${formatBrl(result.cents)}` }
-      : { ok: false, text: valueExpressionMessages[result.error] };
+      : { ok: false, text: valueExpressionMessage(result.error) };
   });
 
   private onChange: (value: string) => void = () => undefined;
@@ -145,7 +155,7 @@ export class AmountInput implements ControlValueAccessor {
 
   /** Operadores e parênteses ganham outra cor no teclado. */
   protected ehOperador(k: AmountKey): boolean {
-    return !/^[0-9,]$/.test(k.label) && !this.isBackspace(k);
+    return !/^[0-9,.]$/.test(k.label) && !this.isBackspace(k);
   }
 
   private update(value: string): void {

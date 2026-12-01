@@ -4,7 +4,7 @@ import { Icone } from '@/shared/ui/icone';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, concatMap, of, switchMap, tap } from 'rxjs';
 import { asProblem, problemMessage } from '../../core/errors/problem-details';
-import { parseValueExpression, today, valueExpressionMessages } from '../../core/money';
+import { parseTypedValue, today, valueExpressionMessage } from '../../core/money';
 import { centavosParaCampo } from '../carteiras/carteira-form.page';
 import { Wallet } from '../carteiras/wallet.models';
 import { WalletsService } from '../carteiras/wallets.service';
@@ -286,10 +286,10 @@ export class PlanejamentoPage {
     const vazio = texto.trim() === '';
     if (vazio && cell !== undefined && textoInicial(cell) === '') return;
     if (!vazio) {
-      const analise = parseValueExpression(texto, false);
+      const analise = parseTypedValue(texto, false);
       if (!analise.ok) {
         this.erro.set(
-          `${this.rotuloDaCelula(linha, mes)}: ${valueExpressionMessages[analise.error]}`,
+          `${this.rotuloDaCelula(linha, mes)}: ${valueExpressionMessage(analise.error)}`,
         );
         return;
       }

@@ -9,7 +9,7 @@ import { SessionResponse } from '../../../core/auth/session';
 import { asProblem, problemMessage } from '../../../core/errors/problem-details';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 export const SENHA_MIN = 8;
 export const SENHA_MAX = 128;
@@ -61,17 +61,17 @@ export class CriarContaPage {
       if (e) {
         if (campo === 'name')
           return e['required']
-            ? 'Informe seu nome.'
-            : `O nome pode ter até ${NOME_MAX} caracteres.`;
+            ? t('Informe seu nome.')
+            : t('O nome pode ter até {n} caracteres.', { n: NOME_MAX });
         if (campo === 'email')
           return e['required']
-            ? 'Informe seu e-mail.'
+            ? t('Informe seu e-mail.')
             : e['email']
-              ? 'Informe um e-mail válido.'
-              : 'O e-mail é grande demais.';
+              ? t('Informe um e-mail válido.')
+              : t('O e-mail é grande demais.');
         return e['required']
-          ? 'Informe uma senha.'
-          : `A senha precisa ter pelo menos ${SENHA_MIN} caracteres.`;
+          ? t('Informe uma senha.')
+          : t('A senha precisa ter pelo menos {n} caracteres.', { n: SENHA_MIN });
       }
     }
     return this.errosDoServidor()[campo] ?? null;

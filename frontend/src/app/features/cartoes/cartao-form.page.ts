@@ -7,7 +7,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
 import { startWith } from 'rxjs/operators';
 import { asProblem, problemMessage } from '../../core/errors/problem-details';
-import { formatBrl, parseValueExpression, valueExpressionMessages } from '../../core/money';
+import { formatBrl, parseTypedValue, valueExpressionMessage } from '../../core/money';
 import { centavosParaCampo } from '../carteiras/carteira-form.page';
 import { ConfirmarDialog, ConfirmarData, ConfirmarResultado } from '../carteiras/confirmar.dialog';
 import { Wallet } from '../carteiras/wallet.models';
@@ -81,8 +81,8 @@ export class CartaoFormPage {
   protected previaLimite(): { ok: boolean; texto: string } {
     const texto = this.limiteTexto().trim();
     if (texto === '') return { ok: true, texto: 'Sem limite' };
-    const r = parseValueExpression(texto, true);
-    if (!r.ok) return { ok: false, texto: valueExpressionMessages[r.error] };
+    const r = parseTypedValue(texto, true);
+    if (!r.ok) return { ok: false, texto: valueExpressionMessage(r.error) };
     if (r.cents < 0) return { ok: false, texto: 'O limite não pode ser negativo.' };
     return { ok: true, texto: `= ${formatBrl(r.cents)}` };
   }

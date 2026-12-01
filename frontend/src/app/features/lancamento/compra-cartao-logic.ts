@@ -7,7 +7,7 @@ import {
   generateInstallments,
   invoiceFor,
   monthLabel,
-  parseValueExpression,
+  parseTypedValue,
   ValueExpressionErrors,
 } from '../../core/money';
 
@@ -15,7 +15,7 @@ export const PARCELAS_MAX = 48;
 
 /** Valor da aba Cartão: aceita negativo (estorno, R6), recusa zero. */
 export function parseValorCartao(text: string): ValueParseResult {
-  const resultado = parseValueExpression(text, true);
+  const resultado = parseTypedValue(text, true);
   if (resultado.ok && resultado.cents === 0) {
     return { ok: false, error: ValueExpressionErrors.mustBePositive };
   }

@@ -164,6 +164,16 @@ export function paraExpressaoDigitada(canonica: string): string {
   return separadorAtual() === 'dot' ? trocarSeparadores(canonica) : canonica;
 }
 
+/**
+ * Centavos → texto para um campo de valor, sem milhar e no separador escolhido: `4499` → `44,99`
+ * (vírgula) ou `44.99` (ponto); `-9990` → `-99,90`.
+ */
+export function centavosParaTexto(cents: number): string {
+  const abs = Math.abs(cents);
+  const canonica = `${cents < 0 ? '-' : ''}${Math.floor(abs / 100)},${(abs % 100).toString().padStart(2, '0')}`;
+  return paraExpressaoDigitada(canonica);
+}
+
 function trocarSeparadores(texto: string): string {
   return texto.replace(/[.,]/g, (c) => (c === ',' ? '.' : ','));
 }

@@ -8,7 +8,7 @@ import { SessionResponse } from '../../../core/auth/session';
 import { asProblem, problemMessage } from '../../../core/errors/problem-details';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 export const EMAIL_MAX = 254;
 export const SENHA_MAX = 128;
@@ -23,7 +23,7 @@ export function formatarTempoRestante(segundos: number): string {
   const total = Math.max(0, Math.ceil(segundos));
   const min = Math.floor(total / 60);
   const seg = total % 60;
-  return min > 0 ? `${min} min ${seg} s` : `${seg} s`;
+  return min > 0 ? t('{min} min {seg} s', { min, seg }) : t('{seg} s', { seg });
 }
 
 /** Tela `/entrar` (US2, contracts/ui-rotas.md): e-mail e senha, erro único e aviso de bloqueio. */

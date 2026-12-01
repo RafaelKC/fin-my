@@ -3,7 +3,7 @@
 
   @if (enviado()) {
     <div class="confirmacao" role="status" data-testid="link-enviado">
-      <p>{{ mensagemConfirmacao }}</p>
+      <p>{{ mensagemConfirmacao | t }}</p>
     </div>
   } @else {
     <p class="intro">{{ 'Informe seu e-mail para receber um link de redefinição de senha.' | t }}</p>
