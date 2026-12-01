@@ -23,5 +23,10 @@
     <string name="widget_lancar_name">Lançar</string>
     <string name="widget_lancar_description">Abre o formulário de lançamento.</string>
     <string name="channel_sugestoes">Sugestões de lançamento</string>
+    <string name="sugestao_adicionar">Adicionar</string>
+    <string name="sugestao_descartar">Descartar</string>
+    <string name="sugestao_confirmar">Confirmar</string>
+    <string name="sugestao_cancelar">Cancelar</string>
+    <string name="sugestao_abrir_no_app">Abrir no app</string>
     <string name="listener_label">Ler notificações do banco</string>
 </resources>

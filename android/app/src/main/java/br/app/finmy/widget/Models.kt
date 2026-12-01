@@ -59,3 +59,20 @@ data class TokenResponse(
 /** Tokens guardados (cifrados) no aparelho. `expiresAtMillis` é o instante em que o access token deixa de valer. */
 @Serializable
 data class Tokens(val accessToken: String, val refreshToken: String?, val expiresAtMillis: Long)
+
+/**
+ * Contrato `GET /api/v1/widget/suggestions/{id}` e `POST .../accept` (010): o que "Adicionar" grava. [targetKind] é
+ * `credit_card` (compra no cartão) ou `wallet` (entrada/saída); [status] é `pending`, `added` ou `dismissed`.
+ */
+@Serializable
+data class SuggestionPlan(
+    val id: String,
+    val kind: String,
+    val description: String,
+    val amount: Money,
+    val date: String,
+    val status: String,
+    val targetKind: String,
+    val targetId: String,
+    val targetName: String,
+)

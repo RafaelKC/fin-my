@@ -25,7 +25,7 @@ public sealed class WidgetEndpoints : IEndpointModule
         group.MapGet("/overview", async (GetWidgetOverviewHandler handler, CancellationToken cancellationToken) =>
             Results.Ok(WidgetOverviewResponse.From(await handler.HandleAsync(cancellationToken))));
 
-        // Relógio (010): as duas únicas escritas do token do app Android — lançamento rápido e marcar como pago/recebido.
+        // Escritas do token do app Android (010): lançamento rápido e marcar como pago/recebido (relógio) e as sugestões das notificações.
         group.MapPost("/entries", async (WidgetCreateEntryRequest body, CreateWidgetEntryHandler handler, CancellationToken cancellationToken) =>
         {
             var created = await handler.HandleAsync(body.Kind, body.Description, body.Amount, cancellationToken);
@@ -37,6 +37,20 @@ public sealed class WidgetEndpoints : IEndpointModule
             var (view, created) = await handler.HandleAsync(body.ToInput(), cancellationToken);
             var response = FinMy.Api.Endpoints.Suggestions.SuggestionResponse.From(view);
             return created ? Results.Created($"/api/v1/suggestions/{view.Id}", response) : Results.Ok(response);
+        });
+        // "Adicionar" na notificação da sugestão (010): plano para a confirmação, gravar sem abrir o app e descartar.
+        group.MapGet("/suggestions/{id:guid}", async (Guid id, GetWidgetSuggestionHandler handler, CancellationToken cancellationToken) =>
+            Results.Ok(WidgetSuggestionPlanResponse.From(await handler.HandleAsync(id, cancellationToken))));
+        group.MapPost("/suggestions/{id:guid}/accept", async (Guid id, AcceptWidgetSuggestionHandler handler, CancellationToken cancellationToken) =>
+        {
+            var accepted = await handler.HandleAsync(id, cancellationToken);
+            var path = accepted.Plan.TargetKind == "credit_card" ? $"/api/v1/card-purchases/{accepted.LinkedId}" : $"/api/v1/entries/{accepted.LinkedId}";
+            return Results.Created(path, WidgetAcceptedSuggestionResponse.From(accepted));
+        });
+        group.MapPost("/suggestions/{id:guid}/dismiss", async (Guid id, DismissWidgetSuggestionHandler handler, CancellationToken cancellationToken) =>
+        {
+            await handler.HandleAsync(id, cancellationToken);
+            return Results.NoContent();
         });
         group.MapPost("/entries/{id:guid}/settle", async (Guid id, SettleWidgetEntryHandler handler, CancellationToken cancellationToken) =>
         {

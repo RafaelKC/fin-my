@@ -121,8 +121,18 @@ que já tem a VPN, o certificado e a conexão do widget.
   padrões do Claude.
 - **Tile**: mês, saldo previsto e "+ Lançar".
 - **Complicações**: *Saldo do mês* (texto curto) e *Lançar* (ícone "+" que abre direto o lançamento).
-- Servidor: `POST /api/v1/widget/entries` e `POST /api/v1/widget/entries/{id}/settle` (as únicas escritas do token do app
-  Android); `upcoming[].entryId` no overview.
+- Servidor: `POST /api/v1/widget/entries` e `POST /api/v1/widget/entries/{id}/settle`; `upcoming[].entryId` no overview.
+
+### Sugestões das notificações do banco
+
+A notificação "Lançar R$ 45,90?" tem **Adicionar** e **Descartar**; o toque abre o formulário pré-preenchido, como antes.
+Adicionar troca a própria notificação por "Confirmar R$ 45,90 no cartão PicPay?" (Confirmar/Cancelar), sem abrir o app;
+Confirmar grava com os mesmos padrões do formulário (cartão/carteira do mesmo banco; sem eles, os padrões do Claude; data
+= dia da notificação) e marca a sugestão como lançada. Sucesso some sozinho; falha mostra o motivo e "Abrir no app".
+
+- Servidor (token do app Android, canal `android_widget`): `POST /api/v1/widget/suggestions` (celular envia),
+  `GET /api/v1/widget/suggestions/{id}` (o que Adicionar vai gravar), `POST .../{id}/accept` (grava; 409 se já lançada ou
+  descartada) e `POST .../{id}/dismiss`.
 
 ### Instalar no Galaxy Watch (sem Play Store)
 

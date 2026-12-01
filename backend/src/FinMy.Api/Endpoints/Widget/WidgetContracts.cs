@@ -113,3 +113,20 @@ public sealed record WidgetSuggestionRequest(
     public FinMy.Application.Suggestions.SubmitSuggestionInput ToInput() =>
         new(Source, Bank, Kind, Description, AmountCents, OccurredAt, CardLast4, RawText, DedupeKey);
 }
+
+/// <summary>Resposta de <c>GET /api/v1/widget/suggestions/{id}</c>: o que "Adicionar" vai gravar e onde (010).</summary>
+public sealed record WidgetSuggestionPlanResponse(
+    Guid Id, string Kind, string Description, WidgetMoney Amount, DateOnly Date, string Status, string TargetKind, Guid TargetId, string TargetName)
+{
+    public static WidgetSuggestionPlanResponse From(WidgetSuggestionPlan p) =>
+        new(p.Id, p.Kind, p.Description, WidgetMoney.Of(p.AmountCents), p.Date, p.Status, p.TargetKind, p.TargetId, p.TargetName);
+}
+
+/// <summary>Resposta de <c>POST /api/v1/widget/suggestions/{id}/accept</c>: o plano gravado e o id criado.</summary>
+public sealed record WidgetAcceptedSuggestionResponse(
+    Guid Id, string Kind, string Description, WidgetMoney Amount, DateOnly Date, string Status, string TargetKind, Guid TargetId, string TargetName, Guid LinkedId)
+{
+    public static WidgetAcceptedSuggestionResponse From(WidgetAcceptedSuggestion a) => new(
+        a.Plan.Id, a.Plan.Kind, a.Plan.Description, WidgetMoney.Of(a.Plan.AmountCents), a.Plan.Date, a.Plan.Status,
+        a.Plan.TargetKind, a.Plan.TargetId, a.Plan.TargetName, a.LinkedId);
+}

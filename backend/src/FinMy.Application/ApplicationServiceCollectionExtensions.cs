@@ -17,7 +17,8 @@ public static class ApplicationServiceCollectionExtensions
             .AddScoped<Recurrences.RecurrenceViewBuilder>()
             .AddScoped<Recurrences.RecurrenceGenerator>()
             .AddScoped<Recurrences.RecurrenceOccurrenceLoader>()
-            .AddScoped<Suggestions.SuggestionTargets>();
+            .AddScoped<Suggestions.SuggestionTargets>()
+            .AddScoped<Widget.WidgetSuggestionPlanner>();
 
     /// <summary>
     /// Registra por convenção, como escopo da requisição, toda classe concreta e pública cujo nome termina
