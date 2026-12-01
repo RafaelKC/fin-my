@@ -17,8 +17,8 @@ public sealed class InvoiceEndpoints : IEndpointModule
         // `month` chega como texto para o cartão ser conferido antes do formato (id de outro Espaço → 404).
         var invoices = app.MapGroup("/api/v1/credit-cards/{id:guid}/invoices/{month}").WithTags("invoices").RequireAuthorization();
 
-        invoices.MapGet("/", async (Guid id, string month, string? tagIds, GetInvoiceHandler handler, CancellationToken cancellationToken) =>
-            Results.Ok(InvoiceResponse.From(await handler.HandleAsync(id, month, tagIds, cancellationToken))));
+        invoices.MapGet("/", async (Guid id, string month, string? tagIds, string? categoryIds, string? reconciled, string? installment, GetInvoiceHandler handler, CancellationToken cancellationToken) =>
+            Results.Ok(InvoiceResponse.From(await handler.HandleAsync(id, month, tagIds, categoryIds, reconciled, installment, cancellationToken))));
 
         invoices.MapPut("/estimate", async (Guid id, string month, InvoiceEstimateRequest? body, SetInvoiceEstimateHandler handler, CancellationToken cancellationToken) =>
             Results.Ok(InvoiceResponse.From(await handler.HandleAsync((body ?? new InvoiceEstimateRequest(null)).ToCommand(id, month), cancellationToken))));

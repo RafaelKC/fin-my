@@ -28,6 +28,22 @@ describe('InvoicesService', () => {
     http.expectOne('/api/v1/credit-cards/c1/invoices/2026-03?tagIds=t1,t2').flush({});
   });
 
+  it('filtra a fatura por tags, categorias, conferida e parcelada', () => {
+    service
+      .get('c1', '2026-03', {
+        tagIds: ['t1'],
+        categoryIds: ['k1', 'k2'],
+        reconciled: false,
+        installment: true,
+      })
+      .subscribe();
+    http
+      .expectOne(
+        '/api/v1/credit-cards/c1/invoices/2026-03?tagIds=t1&categoryIds=k1,k2&reconciled=false&installment=true',
+      )
+      .flush({});
+  });
+
   it('paga com Idempotency-Key e o corpo informado', () => {
     service.pay('c1', '2026-03', { amount: '150,00', date: '2026-03-20' }, 'chave-1').subscribe();
     const req = http.expectOne('/api/v1/credit-cards/c1/invoices/2026-03/payments');

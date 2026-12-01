@@ -223,8 +223,10 @@ test.describe('filtros por tag (US1.5) — API simulada', () => {
     await page.goto('/cartoes/c-verde/faturas/2026-03');
     await expect(page.getByTestId('compra')).toHaveCount(2);
 
-    await abrirFiltro(page);
+    await abrirFiltrosDoMes(page);
     await escolherTag(page, 'Bruna');
+    await aplicarFiltrosDoMes(page);
+    await expect(page).toHaveURL(/tags=t-bruna/);
     await expect(page.getByTestId('compra')).toHaveCount(1);
     await expect(page.getByTestId('total-filtrado')).toContainText('R$ 156,81');
     // o Total da fatura segue o da fatura inteira
@@ -286,8 +288,9 @@ test.describe('filtros por tag (US1.5) — stack real', () => {
     // fatura
     await page.goto(`/cartoes/${verde.id}/faturas/2026-03`);
     await expect(page.getByTestId('compra')).toHaveCount(2);
-    await abrirFiltro(page);
+    await abrirFiltrosDoMes(page);
     await escolherTag(page, 'Bruna');
+    await aplicarFiltrosDoMes(page);
     await expect(page.getByTestId('compra')).toHaveCount(1);
     await expect(page.getByTestId('total-filtrado')).toContainText('R$ 156,81');
     await expect(page.getByTestId('total')).toContainText('R$ 169,53');

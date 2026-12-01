@@ -1,0 +1,101 @@
+<div class="barra" [attr.data-testid]="nome()">
+  <button
+    #abridor
+    type="button"
+    class="chip abrir"
+    data-testid="filtros-abrir"
+    aria-haspopup="dialog"
+    [attr.aria-controls]="nome() + '-painel'"
+    [attr.aria-expanded]="aberto()"
+    [attr.aria-pressed]="quantos() > 0"
+    [attr.aria-label]="quantos() > 0 ? 'Filtros, ' + quantos() + ' ligados' : 'Filtros'"
+    (click)="abrir()"
+  >
+    <app-icone nome="filter" tamanho="1rem" />
+    Filtros
+    @if (quantos() > 0) {
+      <span class="contador" data-testid="filtros-contador">{{ quantos() }}</span>
+    }
+  </button>
+
+  @if (chips().length > 0) {
+    <ul class="ativos" aria-label="Filtros ligados" data-testid="filtros-ativos">
+      @for (c of chips(); track c.grupo + c.id) {
+        <li>
+          <button
+            type="button"
+            class="ativo"
+            data-testid="filtro-ativo"
+            [attr.data-grupo]="c.grupo"
+            [attr.aria-label]="rotuloRemover(c)"
+            (click)="remover.emit(c)"
+          >
+            @if (c.cor) {
+              <span class="cor" [style.background]="c.cor" aria-hidden="true"></span>
+            }
+            <span class="ativo-texto">{{ c.rotulo }}</span>
+            <app-icone nome="close" tamanho="0.875rem" />
+          </button>
+        </li>
+      }
+      @if (chips().length > 1) {
+        <li>
+          <button
+            type="button"
+            class="limpar-tudo"
+            data-testid="filtros-limpar-tudo"
+            (click)="limparTudo.emit()"
+          >
+            Limpar
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+<dialog
+  #dialogo
+  class="folha"
+  data-testid="filtros-painel"
+  [id]="nome() + '-painel'"
+  [attr.aria-labelledby]="nome() + '-titulo'"
+  (close)="aoFechar()"
+>
+  <div class="conteudo">
+    <header class="topo">
+      <h2 [id]="nome() + '-titulo'">Filtros</h2>
+      <button
+        type="button"
+        class="fechar"
+        aria-label="Fechar filtros"
+        data-testid="filtros-fechar"
+        (click)="fechar()"
+      >
+        <app-icone nome="close" />
+      </button>
+    </header>
+
+    @if (aberto()) {
+      <div class="corpo">
+        <ng-content />
+      </div>
+
+      <footer class="rodape">
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          data-testid="filtros-limpar"
+          [disabled]="quantosNoRascunho() === 0"
+          (click)="limparRascunho.emit()"
+        >
+          Limpar
+        </button>
+        <button z-button type="button" data-testid="filtros-aplicar" (click)="confirmar()">
+          Aplicar
+        </button>
+      </footer>
+    }
+  </div>
+</dialog>

@@ -1,4 +1,7 @@
+import type { ChipFiltro as ChipBase } from '../../../shared/filtros/filtros-logic';
 import type { FiltroSituacao } from '../mes-logic';
+
+export { alternarId } from '../../../shared/filtros/filtros-logic';
 import type { FiltroTipo } from '../extrato/extrato-logic';
 
 /** Filtros da visão do mês, todos na query string (`carteiras`, `situacao`, `tipo`, `tags`, `categorias`). */
@@ -21,14 +24,8 @@ export const SEM_FILTROS: FiltrosMes = {
 
 export type GrupoFiltro = 'carteira' | 'situacao' | 'tipo' | 'tag' | 'categoria';
 
-/** Um filtro ativo, mostrado como chip removível abaixo do cabeçalho. */
-export interface ChipFiltro {
-  grupo: GrupoFiltro;
-  /** Id do item (carteira, tag, categoria) ou o valor (situação, tipo). */
-  id: string;
-  rotulo: string;
-  cor?: string;
-}
+/** Um filtro ativo, mostrado como chip removível ao lado do botão "Filtros". */
+export type ChipFiltro = ChipBase<GrupoFiltro>;
 
 /** Nomes e cores que a tela já conhece; o que faltar vira um rótulo genérico. */
 export interface NomesFiltro {
@@ -92,9 +89,4 @@ export function semChip(f: FiltrosMes, chip: ChipFiltro): FiltrosMes {
     case 'categoria':
       return { ...f, categorias: f.categorias.filter((id) => id !== chip.id) };
   }
-}
-
-/** Liga ou desliga um id numa lista (carteiras, tags, categorias). */
-export function alternarId(lista: readonly string[], id: string): string[] {
-  return lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id];
 }

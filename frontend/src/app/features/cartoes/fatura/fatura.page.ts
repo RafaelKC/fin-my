@@ -11,11 +11,10 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { map, skip } from 'rxjs';
 import { problemMessage } from '../../../core/errors/problem-details';
 import { BrlPipe, formatBrl, isYearMonth, monthLabel } from '../../../core/money';
-import { TagFilter } from '../../../shared/tag-picker/tag-filter';
 import { Tag } from '../../../shared/tag-picker/tag.models';
 import { TagsService } from '../../../shared/tag-picker/tags.service';
 import { centavosParaCampo } from '../../carteiras/carteira-form.page';
@@ -29,7 +28,15 @@ import { LancamentoLauncher } from '../../lancamento/lancamento.launcher';
 import { CreditCardOverview, InvoiceStatus } from '../card.models';
 import { CardsService } from '../cards.service';
 import { diaEMes, nomeDoMes } from '../cartoes.page';
-import { Invoice, InvoicePayment } from './invoice.models';
+import { FiltrosFaturaComponent } from './filtros-fatura.component';
+import {
+  FiltrosFatura,
+  contarFiltrosFatura,
+  filtroDaApi,
+  lerFiltrosFatura,
+  queryFatura,
+} from './filtros-fatura-logic';
+import { Invoice, InvoicePayment, InvoicePurchase } from './invoice.models';
 import { InvoicesService } from './invoices.service';
 import { EscopoData, EscopoDialog } from './escopo.dialog';
 import { PagamentoDialog, PagamentoDialogData } from './pagamento.dialog';
@@ -60,7 +67,7 @@ const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
     ZardButtonComponent,
     RouterLink,
     BrlPipe,
-    TagFilter,
+    FiltrosFaturaComponent,
     SeloViaClaude,
     SeloRecorrencia,
     Icone,
@@ -72,6 +79,7 @@ const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
 })
 export class FaturaPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly cards = inject(CardsService);
   private readonly invoices = inject(InvoicesService);
   private readonly compras = inject(CardPurchasesService);
@@ -98,8 +106,14 @@ export class FaturaPage {
   protected readonly ocupado = signal(false);
   protected readonly cartao = signal<CreditCardOverview | null>(null);
   protected readonly fatura = signal<Invoice | null>(null);
-  /** Filtro de tags (004 FR-004): só as compras com qualquer uma delas; vale ao trocar de fatura. */
-  protected readonly tagIds = signal<string[]>([]);
+  /**
+   * Filtros da URL (`tags`, `categorias`, `conferida`, `compra`): só as compras que passam em
+   * todos; seguem ao trocar de fatura (as setas preservam a query string).
+   */
+  protected readonly filtros = toSignal(this.route.queryParamMap.pipe(map(lerFiltrosFatura)), {
+    initialValue: lerFiltrosFatura(this.route.snapshot.queryParamMap),
+  });
+  protected readonly temFiltro = computed(() => contarFiltrosFatura(this.filtros()) > 0);
   private readonly carteiras = signal<Wallet[]>([]);
 
   protected readonly diaEMes = diaEMes;
@@ -136,9 +150,9 @@ export class FaturaPage {
       : semEstimativa;
   });
 
-  protected aoMudarTags(ids: string[]): void {
-    this.tagIds.set(ids);
-    this.carregarFatura();
+  /** Filtros aplicados no painel (ou um chip removido): tudo vai para a query string. */
+  protected aoMudarFiltros(filtros: FiltrosFatura): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: queryFatura(filtros) });
   }
 
   /** Pagar enquanto houver restante (FR-017). */
@@ -148,6 +162,10 @@ export class FaturaPage {
     this.carregarCarteiras();
     this.recarregar();
     this.exclusao.mudou$.pipe(takeUntilDestroyed()).subscribe(() => this.carregarFatura());
+    // Filtro novo na URL (mesma fatura): só a fatura é pedida de novo.
+    this.route.queryParamMap
+      .pipe(skip(1), takeUntilDestroyed())
+      .subscribe(() => this.carregarFatura());
   }
 
   /** Nome da carteira do pagamento (a lista inclui arquivadas). */
@@ -157,6 +175,11 @@ export class FaturaPage {
 
   protected ehParcela(c: CardPurchase): boolean {
     return c.installmentPlanId != null && (c.installmentTotal ?? 1) > 1;
+  }
+
+  /** Data da compra original (a da parcela 1), como no app do banco; a lista vem nessa ordem. */
+  protected dataDaCompra(c: InvoicePurchase): string {
+    return c.originalDate ?? c.date;
   }
 
   /** Descrição sem o "n/t" da parcela, que vai na linha de detalhes. */
@@ -397,7 +420,7 @@ export class FaturaPage {
     if (!this.mesValido()) return;
     const id = this.cardId();
     const mes = this.mes();
-    this.invoices.get(id, mes, this.tagIds()).subscribe({
+    this.invoices.get(id, mes, filtroDaApi(this.filtros())).subscribe({
       next: (f) => {
         if (id !== this.cardId() || mes !== this.mes()) return;
         this.fatura.set(f);

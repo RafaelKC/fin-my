@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   effect,
   inject,
@@ -9,15 +8,14 @@ import {
   output,
   signal,
   untracked,
-  viewChild,
 } from '@angular/core';
-import { Icone } from '@/shared/ui/icone';
-import { ZardButtonComponent } from '@/shared/components/button';
-import { problemMessage } from '../../../core/errors/problem-details';
 import { Categoria } from '../../../shared/categorias/categoria.models';
 import { CategoriasService } from '../../../shared/categorias/categorias.service';
-import { IconeCategoria } from '../../../shared/categorias/icones-categoria';
-import { ordenarPorUso } from '../../../shared/tag-picker/tag-picker-logic';
+import { ESTILO_SECAO_FILTRO } from '../../../shared/filtros/estilo-secao';
+import { ChipFiltro as ChipBase, OpcaoFiltro } from '../../../shared/filtros/filtros-logic';
+import { PainelFiltros } from '../../../shared/filtros/painel-filtros';
+import { FiltroCategorias, FiltroOpcoes, FiltroTags } from '../../../shared/filtros/secoes-filtro';
+import { TagsDoFiltro } from '../../../shared/filtros/tags-do-filtro';
 import { Tag } from '../../../shared/tag-picker/tag.models';
 import { TagsService } from '../../../shared/tag-picker/tags.service';
 import type { Wallet } from '../../carteiras/wallet.models';
@@ -33,24 +31,27 @@ import {
   semChip,
 } from './filtros-mes-logic';
 
+const OPCOES_SITUACAO: readonly OpcaoFiltro[] = [
+  { valor: null, rotulo: 'Todas', testid: 'filtro-situacao-todas' },
+  { valor: 'planned', rotulo: 'Previstas', testid: 'filtro-situacao-planned' },
+  { valor: 'settled', rotulo: 'Realizadas', testid: 'filtro-situacao-settled' },
+];
+
 /**
- * Filtros da visão do mês: um botão "Filtros" (com quantos estão ligados) abre um painel com
- * carteiras, situação, tipo (só no extrato), categorias e tags. No celular o painel sobe de baixo;
- * no computador fica centrado. As escolhas só valem ao tocar em "Aplicar"; Esc ou tocar fora
- * descarta. Os filtros ligados aparecem como chips removíveis ao lado do botão.
+ * Filtros da visão do mês (no painel compartilhado `app-painel-filtros`): carteiras, situação,
+ * tipo (só no extrato), categorias e tags. Os filtros ligados aparecem como chips removíveis.
  */
 @Component({
   selector: 'app-filtros-mes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone, IconeCategoria, ZardButtonComponent],
+  imports: [PainelFiltros, FiltroOpcoes, FiltroCategorias, FiltroTags],
   templateUrl: './filtros-mes.component.html',
   styleUrl: './filtros-mes.component.scss',
-  // Tocar no fundo escurecido (o próprio <dialog>, fora do conteúdo) fecha; o teclado usa Esc.
-  host: { '(click)': 'cliqueNoFundo($event)' },
+  styles: [ESTILO_SECAO_FILTRO],
 })
 export class FiltrosMesComponent {
-  private readonly tagsApi = inject(TagsService);
   private readonly categoriasApi = inject(CategoriasService);
+  protected readonly tagsFiltro = new TagsDoFiltro(inject(TagsService));
 
   readonly filtros = input.required<FiltrosMes>();
   readonly carteiras = input<Wallet[]>([]);
@@ -61,37 +62,22 @@ export class FiltrosMesComponent {
 
   readonly filtrosChange = output<FiltrosMes>();
 
-  private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
-  private readonly abridor = viewChild.required<ElementRef<HTMLButtonElement>>('abridor');
-
-  protected readonly aberto = signal(false);
   protected readonly rascunho = signal<FiltrosMes>(SEM_FILTROS);
-  protected readonly tags = signal<Tag[]>([]);
-  protected readonly carregandoTags = signal(false);
-  protected readonly erroTags = signal<string | null>(null);
-  private tagsPedidas = false;
+  protected readonly opcoesSituacao = OPCOES_SITUACAO;
+  protected readonly opcoesTipo = computed<OpcaoFiltro[]>(() => [
+    { valor: null, rotulo: 'Todos', testid: 'filtro-tipo-todos' },
+    ...this.tipos().map((t) => ({ valor: t.id, rotulo: t.rotulo, testid: `filtro-tipo-${t.id}` })),
+  ]);
 
   protected readonly quantos = computed(() => contarFiltros(this.filtros(), this.comTipo()));
   protected readonly quantosNoRascunho = computed(() =>
     contarFiltros(this.rascunho(), this.comTipo()),
   );
 
-  private readonly categorias = computed(() => this.categoriasApi.ativas() ?? []);
-  protected readonly categoriasDeSaida = computed(() =>
-    this.categorias().filter((c) => c.kind === 'expense'),
-  );
-  protected readonly categoriasDeEntrada = computed(() =>
-    this.categorias().filter((c) => c.kind === 'income'),
-  );
-  /** Tags por uso; as arquivadas só aparecem se já estiverem escolhidas. */
-  protected readonly tagsDoPainel = computed(() =>
-    ordenarPorUso(this.tags()).filter((t) => !t.archived || this.rascunho().tags.includes(t.id)),
-  );
-
   protected readonly chips = computed<ChipFiltro[]>(() => {
     const carteiras = new Map(this.carteiras().map((w) => [w.id, w]));
-    const tags = new Map(this.tags().map((t) => [t.id, t]));
-    const categorias = new Map(this.categorias().map((c) => [c.id, c]));
+    const tags = new Map(this.tagsFiltro.tags().map((t) => [t.id, t]));
+    const categorias = new Map((this.categoriasApi.ativas() ?? []).map((c) => [c.id, c]));
     const comNome = (x: { name: string; color: string } | undefined) =>
       x === undefined ? undefined : { nome: x.name, cor: x.color };
     return chipsAtivos(
@@ -110,64 +96,30 @@ export class FiltrosMesComponent {
     this.categoriasApi.garantir();
     // Com tags na URL, o nome delas aparece nos chips: a lista é pedida uma vez.
     effect(() => {
-      if (this.filtros().tags.length > 0) untracked(() => this.carregarTags());
+      if (this.filtros().tags.length > 0) untracked(() => this.tagsFiltro.carregar());
     });
   }
 
   protected abrir(): void {
     this.rascunho.set(this.filtros());
-    this.aberto.set(true);
-    this.carregarTags();
-    const dialogo = this.dialogo().nativeElement;
-    if (typeof dialogo.showModal === 'function') {
-      if (!dialogo.open) dialogo.showModal();
-    } else {
-      dialogo.setAttribute('open', '');
-    }
-  }
-
-  /** Fecha sem aplicar (Esc, tocar fora, "Fechar"). */
-  protected fechar(): void {
-    const dialogo = this.dialogo().nativeElement;
-    if (typeof dialogo.close === 'function' && dialogo.open) {
-      dialogo.close();
-    } else {
-      dialogo.removeAttribute('open');
-      this.aoFechar();
-    }
-  }
-
-  /** Evento `close` do `<dialog>`: volta o foco ao botão que abriu. */
-  protected aoFechar(): void {
-    if (!this.aberto()) return;
-    this.aberto.set(false);
-    this.abridor().nativeElement.focus();
-  }
-
-  /** Clique no fundo (fora do conteúdo) fecha, como no Esc. */
-  protected cliqueNoFundo(evento: MouseEvent): void {
-    if (evento.target === this.dialogo().nativeElement) this.fechar();
+    this.tagsFiltro.carregar();
   }
 
   protected aplicar(): void {
     this.filtrosChange.emit(this.rascunho());
-    this.fechar();
   }
 
   protected limparRascunho(): void {
     this.rascunho.set(SEM_FILTROS);
   }
 
-  protected remover(chip: ChipFiltro): void {
-    this.filtrosChange.emit(semChip(this.filtros(), chip));
+  /** Os chips do painel vêm de `chips()`, então o grupo é sempre um dos do mês. */
+  protected remover(chip: ChipBase): void {
+    this.filtrosChange.emit(semChip(this.filtros(), chip as ChipFiltro));
   }
 
   protected limparTudo(): void {
     this.filtrosChange.emit(SEM_FILTROS);
-  }
-
-  protected rotuloRemover(chip: ChipFiltro): string {
-    return `Remover filtro ${chip.rotulo}`;
   }
 
   protected todasCarteiras(): void {
@@ -192,23 +144,5 @@ export class FiltrosMesComponent {
 
   protected alternarTag(t: Tag): void {
     this.rascunho.update((f) => ({ ...f, tags: alternarId(f.tags, t.id) }));
-  }
-
-  private carregarTags(): void {
-    if (this.tagsPedidas) return;
-    this.tagsPedidas = true;
-    this.carregandoTags.set(true);
-    this.erroTags.set(null);
-    this.tagsApi.list('all').subscribe({
-      next: (lista) => {
-        this.tags.set(lista);
-        this.carregandoTags.set(false);
-      },
-      error: (error: unknown) => {
-        this.tagsPedidas = false;
-        this.carregandoTags.set(false);
-        this.erroTags.set(problemMessage(error));
-      },
-    });
   }
 }

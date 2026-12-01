@@ -6,6 +6,7 @@ import {
   Invoice,
   InvoicePayment,
   InvoicePaymentCreate,
+  InvoiceFilter,
   InvoicePaymentUpdate,
 } from './invoice.models';
 
@@ -14,9 +15,33 @@ import {
 export class InvoicesService {
   private readonly api = inject(ApiClient);
 
-  /** `tagIds` vazio = sem filtro (004 FR-004). */
-  get(cardId: string, month: string, tagIds: readonly string[] = []): Observable<Invoice> {
-    const query = tagIds.length > 0 ? `?tagIds=${tagIds.map(encodeURIComponent).join(',')}` : '';
+  /**
+   * Fatura do cartão no mês. Uma lista é o filtro de tags (004 FR-004); o objeto junta tags,
+   * categorias, conferida e parcelada. Vazio = sem filtro.
+   */
+  get(
+    cardId: string,
+    month: string,
+    filtro: readonly string[] | InvoiceFilter = {},
+  ): Observable<Invoice> {
+    const f: InvoiceFilter = Array.isArray(filtro) ? { tagIds: filtro } : (filtro as InvoiceFilter);
+    const lista = (ids: readonly string[] | undefined) =>
+      ids && ids.length > 0 ? ids.map(encodeURIComponent).join(',') : null;
+    const partes = [
+      ['tagIds', lista(f.tagIds)],
+      ['categoryIds', lista(f.categoryIds)],
+      [
+        'reconciled',
+        f.reconciled === undefined || f.reconciled === null ? null : `${f.reconciled}`,
+      ],
+      [
+        'installment',
+        f.installment === undefined || f.installment === null ? null : `${f.installment}`,
+      ],
+    ]
+      .filter(([, valor]) => valor !== null)
+      .map(([nome, valor]) => `${nome}=${valor}`);
+    const query = partes.length > 0 ? `?${partes.join('&')}` : '';
     return this.api.get<Invoice>(`/credit-cards/${cardId}/invoices/${month}${query}`);
   }
 

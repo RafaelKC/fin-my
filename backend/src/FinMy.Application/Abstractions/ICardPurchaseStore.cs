@@ -7,6 +7,10 @@ namespace FinMy.Application.Abstractions;
 /// <summary>Compra ou parcela como o cliente a vê (contrato <c>CardPurchase</c>); <see cref="Version"/> é o <c>xmin</c> (research R11).</summary>
 /// <param name="SplitCount">Partes que o grupo de divisão tem hoje (004 FR-014; parcelamento conta como uma); 0 se não foi dividida.</param>
 /// <param name="DueMonth">Mês de vencimento da fatura onde a compra está.</param>
+/// <param name="OriginalDate">
+/// Só na fatura: data da compra original (a da parcela 1, <see cref="InstallmentPlan.OriginalPurchaseDate"/>), pela qual a
+/// lista é ordenada; nas demais compras, igual a <see cref="Date"/>.
+/// </param>
 public sealed record CardPurchaseView(
     Guid Id,
     Guid CreditCardId,
@@ -33,7 +37,8 @@ public sealed record CardPurchaseView(
     Guid? RecurrenceId = null,
     YearMonth? RecurrenceMonth = null,
     bool RecurrenceModified = false,
-    Guid? CategoryId = null);
+    Guid? CategoryId = null,
+    DateOnly? OriginalDate = null);
 
 /// <summary>Total (débitos − créditos) e pago de uma fatura (003 FR-005).</summary>
 public readonly record struct InvoiceTotals(long TotalCents, long PaidCents);

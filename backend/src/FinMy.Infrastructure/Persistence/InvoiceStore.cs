@@ -1,6 +1,7 @@
 using FinMy.Application.Abstractions;
 using FinMy.Application.Cards;
 using FinMy.Domain.Cards;
+using FinMy.Domain.Categories;
 using FinMy.Domain.Common;
 using FinMy.Domain.Monetary;
 using FinMy.Domain.Tags;
@@ -17,8 +18,10 @@ public sealed class InvoiceStore(FinMyDbContext db) : IInvoiceStore
     private const string VersionColumn = "xmin";
 
     public async Task<InvoiceDetailView> GetDetailAsync(
-        CreditCard card, YearMonth dueMonth, DateOnly today, IReadOnlyCollection<Guid> tagIds, CancellationToken cancellationToken)
+        CreditCard card, YearMonth dueMonth, DateOnly today, InvoiceFilter filter, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(filter);
+
         var month = dueMonth.FirstDay;
         var row = await db.Set<Invoice>().AsNoTracking()
             .SingleOrDefaultAsync(i => i.CreditCardId == card.Id && i.DueMonth == month, cancellationToken);
@@ -29,14 +32,20 @@ public sealed class InvoiceStore(FinMyDbContext db) : IInvoiceStore
             var summary = new InvoiceSummaryView(
                 card.Id, dueMonth, InvoiceCycle.ClosingDate(dueMonth, card.ClosingDay, card.DueDay), InvoiceCycle.DueDate(dueMonth, card.DueDay),
                 null, InvoiceStatus.NoAmountDue, 0, 0, 0);
-            return new InvoiceDetailView(summary, 0, false, [], [], dueMonth.Previous(), dueMonth.Next(), tagIds.Count > 0 ? 0 : null, []);
+            return new InvoiceDetailView(summary, 0, false, [], [], dueMonth.Previous(), dueMonth.Next(), filter.IsActive ? 0 : null, []);
         }
 
-        var purchases = await db.Set<CardPurchase>().AsNoTracking()
+        var rows = await db.Set<CardPurchase>().AsNoTracking()
             .Where(p => p.InvoiceId == row.Id)
-            .OrderBy(p => p.PurchaseDate).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id) // RT-12
             .Select(p => new { Purchase = p, Version = EF.Property<uint>(p, VersionColumn) })
             .ToListAsync(cancellationToken);
+
+        // Ordem do app do banco: pela data da compra original (a da parcela 1), depois RT-12.
+        var originals = await OriginalDatesAsync(rows.Select(r => r.Purchase).ToList(), card, cancellationToken);
+        var purchases = rows
+            .Select(r => (r.Purchase, r.Version, Original: originals.GetValueOrDefault(r.Purchase.Id, r.Purchase.PurchaseDate)))
+            .OrderBy(p => p.Original).ThenBy(p => p.Purchase.PurchaseDate).ThenBy(p => p.Purchase.CreatedAt).ThenBy(p => p.Purchase.Id)
+            .ToList();
         var payments = await db.Set<InvoicePayment>().AsNoTracking()
             .Where(p => p.InvoiceId == row.Id)
             .OrderBy(p => p.PaymentDate).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id)
@@ -45,9 +54,14 @@ public sealed class InvoiceStore(FinMyDbContext db) : IInvoiceStore
 
         var links = await TagLinks.ForPurchasesAsync(db, purchases.Select(p => p.Purchase.Id).ToList(), cancellationToken);
         var counts = await SplitCounts.ForPurchasesAsync(db, purchases.Select(p => p.Purchase.SplitGroupId), cancellationToken);
-        var shown = tagIds.Count == 0
+        var categories = filter.CategoryIds.Count > 0 ? await CategoryFilterAsync(filter.CategoryIds, cancellationToken) : null;
+        var shown = !filter.IsActive
             ? purchases
-            : purchases.Where(p => TagLinks.All(p.Purchase.SettlementTagId, links, p.Purchase.Id).Any(id => tagIds.Contains(id))).ToList();
+            : purchases.Where(p =>
+                (filter.TagIds.Count == 0 || TagLinks.All(p.Purchase.SettlementTagId, links, p.Purchase.Id).Any(id => filter.TagIds.Contains(id)))
+                && (categories is null || (p.Purchase.CategoryId is { } c ? categories.Value.Ids.Contains(c) : categories.Value.DefaultExpense))
+                && (filter.Reconciled is not { } reconciledOnly || p.Purchase.Reconciled == reconciledOnly)
+                && (filter.Installment is not { } installmentOnly || IsInstallment(p.Purchase) == installmentOnly)).ToList();
 
         static long Signed(CardPurchase p) => p.Nature == PurchaseNature.Credit ? -p.AmountCents : p.AmountCents;
 
@@ -64,12 +78,48 @@ public sealed class InvoiceStore(FinMyDbContext db) : IInvoiceStore
             reconciled,
             today >= row.ClosingDate && remaining != 0, // FR-020
             shown.ConvertAll(p => CardPurchaseStore.ToView(
-                p.Purchase, dueMonth, p.Version, TagLinks.All(p.Purchase.SettlementTagId, links, p.Purchase.Id), SplitCounts.Of(p.Purchase.SplitGroupId, counts))),
+                p.Purchase, dueMonth, p.Version, TagLinks.All(p.Purchase.SettlementTagId, links, p.Purchase.Id), SplitCounts.Of(p.Purchase.SplitGroupId, counts)) with
+            {
+                OriginalDate = p.Original,
+            }),
             payments.ConvertAll(p => ToView(p.Payment, dueMonth, card.Id, p.Version)),
             dueMonth.Previous(),
             dueMonth.Next(),
-            tagIds.Count > 0 ? shown.Sum(p => Signed(p.Purchase)) : null,
+            filter.IsActive ? shown.Sum(p => Signed(p.Purchase)) : null,
             await SubtotalsAsync(purchases.Select(p => p.Purchase).ToList(), Signed, cancellationToken));
+    }
+
+    /// <summary>Parcela de verdade (plano com mais de uma parcela); o resto conta como à vista, como na tela.</summary>
+    private static bool IsInstallment(CardPurchase p) => p.InstallmentPlanId is not null && p.InstallmentTotal > 1;
+
+    /// <summary>
+    /// Data da compra original das parcelas de planos em andamento (<see cref="InstallmentPlan.OriginalPurchaseDate"/>); as
+    /// demais compras não entram (a data delas já é a da compra).
+    /// </summary>
+    private async Task<Dictionary<Guid, DateOnly>> OriginalDatesAsync(List<CardPurchase> purchases, CreditCard card, CancellationToken cancellationToken)
+    {
+        var planIds = purchases.Select(p => p.InstallmentPlanId).OfType<Guid>().Distinct().ToList();
+        if (planIds.Count == 0)
+        {
+            return [];
+        }
+
+        var plans = await db.Set<InstallmentPlan>().AsNoTracking()
+            .Where(p => planIds.Contains(p.Id) && p.Mode == InstallmentMode.InProgress)
+            .ToDictionaryAsync(p => p.Id, cancellationToken);
+        return purchases
+            .Where(p => p.InstallmentPlanId is { } id && plans.ContainsKey(id))
+            .ToDictionary(p => p.Id, p => plans[p.InstallmentPlanId!.Value].OriginalPurchaseDate(card.ClosingDay, card.DueDay));
+    }
+
+    /// <summary>Categorias do filtro que existem no Espaço e se ele inclui a padrão de Saída (que vale para compra sem categoria).</summary>
+    private async Task<(HashSet<Guid> Ids, bool DefaultExpense)?> CategoryFilterAsync(IReadOnlyCollection<Guid> categoryIds, CancellationToken cancellationToken)
+    {
+        var found = await db.Set<Category>().AsNoTracking()
+            .Where(c => categoryIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Kind, c.IsDefault })
+            .ToListAsync(cancellationToken);
+        return (found.Select(c => c.Id).ToHashSet(), found.Any(c => c.IsDefault && c.Kind == CategoryKind.Expense));
     }
 
     /// <summary>Débitos − Créditos por Tag de acerto, por nome da tag; "Sem tag de acerto" (<c>null</c>) por último (FR-011).</summary>
