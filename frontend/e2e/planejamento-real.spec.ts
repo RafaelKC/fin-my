@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { criarEspacoReal } from './tags-api';
 
-// 007 T007 — quickstart manual contra a stack real: Natal 1.200 e 13º salário 1.500 em dezembro
+// 007 T007 — quickstart manual contra a stack real (na visão Planilha, 011): Natal 1.200 e 13º salário 1.500 em dezembro
 // (+300), estimativa de 800 no cartão Azul de janeiro a dezembro e "Copiar do ano anterior".
 // Os números da grade conferem com a visão do mês devolvida pelo servidor (SC-002).
 
@@ -18,11 +18,11 @@ test.describe('planejamento do ano (quickstart) — stack real', () => {
   test('Natal, 13º salário, estimativa do cartão Azul e cópia para o ano seguinte', async ({
     page,
   }, info) => {
-    test.skip(info.project.name === 'mobile', 'edição inline e cópia são do computador');
+    test.skip(info.project.name === 'mobile', 'a planilha é do computador');
     const api = await criarEspacoReal(page);
     const azul = await api.cartao('Azul', 18, 25);
 
-    await page.goto('/planejamento/2027');
+    await page.goto('/planejamento/2027?visao=planilha');
     await expect(page.getByTestId('mes-coluna')).toHaveCount(12);
 
     const novaLinha = async (tipo: 'saida' | 'entrada', descricao: string) => {
@@ -75,7 +75,7 @@ test.describe('planejamento do ano (quickstart) — stack real', () => {
     }
 
     // Copiar do ano anterior: 2028 recebe Natal, 13º e as estimativas.
-    await page.goto('/planejamento/2028');
+    await page.goto('/planejamento/2028?visao=planilha');
     await page.getByTestId('copiar-ano-anterior').click();
     await expect(page.getByTestId('copiar-linha')).toHaveCount(2);
     for (const caixa of await page.getByTestId('copiar-marcar').all()) await caixa.check();

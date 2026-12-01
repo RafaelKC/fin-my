@@ -111,6 +111,7 @@
   strong {
     color: var(--foreground);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   strong.negativo {
     color: var(--saida);

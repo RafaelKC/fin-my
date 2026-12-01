@@ -35,75 +35,78 @@
     </details>
   </header>
 
-  <header class="cabecalho">
-    <button
-      type="button"
-      class="seta"
-      aria-label="Ano anterior"
-      data-testid="planejamento-anterior"
-      [disabled]="noMinimo()"
-      (click)="ir(-1)"
-    >
-      <app-icone nome="chevron_left" />
-    </button>
-    <span class="titulo" data-testid="planejamento-ano">{{ ano() }}</span>
-    <button
-      type="button"
-      class="seta"
-      aria-label="Próximo ano"
-      data-testid="planejamento-seguinte"
-      [disabled]="noMaximo()"
-      (click)="ir(1)"
-    >
-      <app-icone nome="chevron_right" />
-    </button>
-  </header>
+  <!-- Com um mês aberto, o próprio mês tem a navegação e o "Novo item" (011 RD-004). -->
+  @if (mesAberto() === null || visao() === 'planilha') {
+    <header class="cabecalho">
+      <button
+        type="button"
+        class="seta"
+        aria-label="Ano anterior"
+        data-testid="planejamento-anterior"
+        [disabled]="noMinimo()"
+        (click)="ir(-1)"
+      >
+        <app-icone nome="chevron_left" />
+      </button>
+      <span class="titulo" data-testid="planejamento-ano">{{ ano() }}</span>
+      <button
+        type="button"
+        class="seta"
+        aria-label="Próximo ano"
+        data-testid="planejamento-seguinte"
+        [disabled]="noMaximo()"
+        (click)="ir(1)"
+      >
+        <app-icone nome="chevron_right" />
+      </button>
+    </header>
 
-  <div class="acoes">
-    <button
-      z-button
-      type="button"
-      data-testid="nova-linha"
-      [disabled]="grade() === null"
-      (click)="novoItem()"
-    >
-      <app-icone nome="add" />
-      Novo item
-    </button>
-    <button
-      z-button
-      zType="outline"
-      type="button"
-      data-testid="copiar-ano-anterior"
-      [disabled]="grade() === null"
-      (click)="copiarDoAnoAnterior()"
-    >
-      <app-icone nome="content_copy" />
-      Copiar de {{ ano() - 1 }}
-    </button>
-    @if (desktop()) {
-      <div class="visoes" role="group" aria-label="Visão">
-        <button
-          type="button"
-          class="chip"
-          data-testid="visao-meses"
-          [attr.aria-pressed]="visao() === 'meses'"
-          (click)="trocarVisao('meses')"
-        >
-          Por mês
-        </button>
-        <button
-          type="button"
-          class="chip"
-          data-testid="visao-planilha"
-          [attr.aria-pressed]="visao() === 'planilha'"
-          (click)="trocarVisao('planilha')"
-        >
-          Planilha
-        </button>
-      </div>
-    }
-  </div>
+    <div class="acoes">
+      <button
+        z-button
+        type="button"
+        data-testid="nova-linha"
+        [disabled]="grade() === null"
+        (click)="novoItem()"
+      >
+        <app-icone nome="add" />
+        Novo item
+      </button>
+      <button
+        z-button
+        zType="outline"
+        type="button"
+        data-testid="copiar-ano-anterior"
+        [disabled]="grade() === null"
+        (click)="copiarDoAnoAnterior()"
+      >
+        <app-icone nome="content_copy" />
+        Copiar de {{ ano() - 1 }}
+      </button>
+      @if (desktop()) {
+        <div class="visoes" role="group" aria-label="Visão">
+          <button
+            type="button"
+            class="chip"
+            data-testid="visao-meses"
+            [attr.aria-pressed]="visao() === 'meses'"
+            (click)="trocarVisao('meses')"
+          >
+            Por mês
+          </button>
+          <button
+            type="button"
+            class="chip"
+            data-testid="visao-planilha"
+            [attr.aria-pressed]="visao() === 'planilha'"
+            (click)="trocarVisao('planilha')"
+          >
+            Planilha
+          </button>
+        </div>
+      }
+    </div>
+  }
 
   @if (erro(); as mensagem) {
     <p class="erro" role="alert" data-testid="erro-planejamento">{{ mensagem }}</p>
