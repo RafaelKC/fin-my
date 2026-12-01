@@ -38,7 +38,9 @@ import { TPipe } from '@/core/i18n';
                 <dd data-testid="resumo-entradas">
                   <span class="planejado">{{ m.entradasPrevistas | brl }}</span>
                   @if (m.entradasRealizadas !== null) {
-                    <span class="realizado">realizado {{ m.entradasRealizadas | brl }}</span>
+                    <span class="realizado">{{
+                      'realizado {valor}' | t: { valor: (m.entradasRealizadas | brl) }
+                    }}</span>
                   }
                 </dd>
               </div>
@@ -47,12 +49,16 @@ import { TPipe } from '@/core/i18n';
                 <dd data-testid="resumo-saidas">
                   <span class="planejado">{{ m.saidasPrevistas | brl }}</span>
                   @if (m.saidasRealizadas !== null) {
-                    <span class="realizado">realizado {{ m.saidasRealizadas | brl }}</span>
+                    <span class="realizado">{{
+                      'realizado {valor}' | t: { valor: (m.saidasRealizadas | brl) }
+                    }}</span>
                   }
                 </dd>
               </div>
               <div class="sobra">
-                <dt>{{ m.resultadoPrevisto < 0 ? ('Falta prevista' | t) : ('Sobra prevista' | t) }}</dt>
+                <dt>
+                  {{ m.resultadoPrevisto < 0 ? ('Falta prevista' | t) : ('Sobra prevista' | t) }}
+                </dt>
                 <dd
                   data-testid="resumo-resultado"
                   [class.negativo]="m.resultadoPrevisto < 0"

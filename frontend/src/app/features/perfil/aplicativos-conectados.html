@@ -2,13 +2,16 @@
   <h2 id="titulo-aplicativos">{{ 'Aplicativos conectados' | t }}</h2>
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert" data-testid="erro-aplicativos">{{ mensagem }}</div>
+    <div class="aviso" role="alert" data-testid="erro-aplicativos">{{ mensagem | t }}</div>
   }
 
   @if (aplicativos(); as lista) {
     @if (lista.length === 0) {
       <p class="vazio" data-testid="sem-aplicativos">
-        {{ 'Nenhum aplicativo conectado. Para lançar e consultar pelo Claude, adicione o conector do Fin-My nele.' | t }}
+        {{
+          'Nenhum aplicativo conectado. Para lançar e consultar pelo Claude, adicione o conector do Fin-My nele.'
+            | t
+        }}
       </p>
     } @else {
       <ul class="lista" data-testid="aplicativos-conectados">
@@ -16,7 +19,9 @@
           <li class="item" data-testid="aplicativo-conectado">
             <div class="dados">
               <strong class="nome">{{ app.name }}</strong>
-              <span class="detalhe">{{ 'Conectado em {data}' | t: { data: formatar(app.connectedAt) } }}</span>
+              <span class="detalhe">{{
+                'Conectado em {data}' | t: { data: formatar(app.connectedAt) }
+              }}</span>
               <span class="detalhe" data-testid="ultimo-uso">
                 {{
                   app.lastUsedAt
@@ -26,8 +31,14 @@
               </span>
             </div>
             @if (confirmando() === app.id) {
-              <div class="confirmar" role="group" [attr.aria-label]="'Desconectar {nome}' | t: { nome: app.name }">
-                <p>{{ 'Desconectar {nome}? Ele perde o acesso na hora.' | t: { nome: app.name } }}</p>
+              <div
+                class="confirmar"
+                role="group"
+                [attr.aria-label]="'Desconectar {nome}' | t: { nome: app.name }"
+              >
+                <p>
+                  {{ 'Desconectar {nome}? Ele perde o acesso na hora.' | t: { nome: app.name } }}
+                </p>
                 <div class="botoes">
                   <button
                     type="button"
@@ -35,7 +46,9 @@
                     [disabled]="desconectando() !== null"
                     (click)="desconectar(app.id)"
                   >
-                    {{ desconectando() === app.id ? ('Desconectando…' | t) : ('Sim, desconectar' | t) }}
+                    {{
+                      desconectando() === app.id ? ('Desconectando…' | t) : ('Sim, desconectar' | t)
+                    }}
                   </button>
                   <button
                     type="button"

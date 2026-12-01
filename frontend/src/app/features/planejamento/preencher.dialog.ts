@@ -28,7 +28,8 @@ export interface PreencherResultado {
 @Component({
   selector: 'app-preencher-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     ZardButtonComponent,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
@@ -41,11 +42,11 @@ export interface PreencherResultado {
     <div class="dialogo-corpo">
       <p class="ajuda" data-testid="preencher-ajuda">
         {{
-          data.ehCartao
-            ? ('Define a mesma estimativa de gasto nas faturas dos meses marcados.' | t)
-            : ('Cria o mesmo lançamento previsto em cada mês marcado.' | t)
+          (data.ehCartao
+            ? 'Define a mesma estimativa de gasto nas faturas dos meses marcados. Meses que já têm valor não mudam.'
+            : 'Cria o mesmo lançamento previsto em cada mês marcado. Meses que já têm valor não mudam.'
+          ) | t
         }}
-        Meses que já têm valor não mudam.
       </p>
       <app-amount-input [formControl]="valor" />
       <fieldset class="meses" data-testid="preencher-meses">
@@ -79,7 +80,7 @@ export interface PreencherResultado {
         <p class="nota">{{ 'Meses em cinza já têm valor e serão pulados.' | t }}</p>
       }
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert">{{ mensagem }}</p>
+        <p class="erro" role="alert">{{ mensagem | t }}</p>
       }
     </div>
     <footer z-dialog-footer>

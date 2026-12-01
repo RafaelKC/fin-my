@@ -1,7 +1,9 @@
 <main class="pagina">
   <header class="cabecalho">
     <h1>{{ 'Cartões' | t }}</h1>
-    <a class="nova" z-button routerLink="/cartoes/novo"><app-icone nome="add" />{{ 'Novo cartão' | t }}</a>
+    <a class="nova" z-button routerLink="/cartoes/novo"
+      ><app-icone nome="add" />{{ 'Novo cartão' | t }}</a
+    >
   </header>
 
   <label class="filtro">
@@ -15,7 +17,7 @@
   </label>
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
+    <div class="aviso" role="alert" data-testid="erro-lista">{{ mensagem | t }}</div>
   }
 
   @if (carregando()) {
@@ -50,16 +52,17 @@
               }
             </h2>
             <a class="editar" [routerLink]="['/cartoes', c.id, 'editar']">
-              {{ 'Editar' | t }}<span class="so-leitor"> {{ 'cartão {nome}' | t: { nome: c.name } }}</span>
+              {{ 'Editar' | t
+              }}<span class="so-leitor"> {{ 'cartão {nome}' | t: { nome: c.name } }}</span>
             </a>
           </div>
 
           <dl class="faturas">
             <div data-testid="fatura-atual">
               <dt>
-                <a [routerLink]="['/cartoes', c.id, 'faturas', c.currentInvoice.dueMonth]"
-                  >{{ 'Fatura de {mes}' | t: { mes: nomeDoMes(c.currentInvoice.dueMonth) } }}</a
-                >
+                <a [routerLink]="['/cartoes', c.id, 'faturas', c.currentInvoice.dueMonth]">{{
+                  'Fatura de {mes}' | t: { mes: nomeDoMes(c.currentInvoice.dueMonth) }
+                }}</a>
               </dt>
               <dd>
                 <strong>{{ c.currentInvoice.totalCents | brl }}</strong>
@@ -70,9 +73,9 @@
             </div>
             <div data-testid="proxima-fatura">
               <dt>
-                <a [routerLink]="['/cartoes', c.id, 'faturas', c.nextInvoice.dueMonth]"
-                  >{{ 'Próxima ({mes})' | t: { mes: nomeDoMes(c.nextInvoice.dueMonth) } }}</a
-                >
+                <a [routerLink]="['/cartoes', c.id, 'faturas', c.nextInvoice.dueMonth]">{{
+                  'Próxima ({mes})' | t: { mes: nomeDoMes(c.nextInvoice.dueMonth) }
+                }}</a>
               </dt>
               <dd>
                 <strong>{{ c.nextInvoice.totalCents | brl }}</strong>
@@ -84,12 +87,13 @@
             <ul class="abertas" [attr.aria-label]="'Faturas em aberto' | t">
               @for (f of c.openPastInvoices; track f.dueMonth) {
                 <li [class.vencida]="vencida(f)" data-testid="fatura-aberta">
-                  <a [routerLink]="['/cartoes', c.id, 'faturas', f.dueMonth]"
-                    >{{ 'Fatura de {mes}' | t: { mes: nomeDoMes(f.dueMonth) } }}</a
-                  >{{ ': {valor} em aberto' | t: { valor: (f.remainingCents | brl) } }}
+                  <a [routerLink]="['/cartoes', c.id, 'faturas', f.dueMonth]">{{
+                    'Fatura de {mes}' | t: { mes: nomeDoMes(f.dueMonth) }
+                  }}</a>{{ ': {valor} em aberto' | t: { valor: (f.remainingCents | brl) } }}
                   <span class="ajuda">
                     {{
-                      (vencida(f) ? 'venceu em {data}' : 'vence em {data}') | t: { data: diaEMes(f.dueDate) }
+                      (vencida(f) ? 'venceu em {data}' : 'vence em {data}')
+                        | t: { data: diaEMes(f.dueDate) }
                     }}
                   </span>
                 </li>

@@ -3,7 +3,7 @@
 
   @if (pedidoValido) {
     @if (erro(); as mensagem) {
-      <div class="aviso" role="alert" data-testid="erro-autorizar">{{ mensagem }}</div>
+      <div class="aviso" role="alert" data-testid="erro-autorizar">{{ mensagem | t }}</div>
     }
     <p class="consentimento" data-testid="texto-consentimento">
       {{ texto.nome | t }} {{ texto.permissao | t }} {{ 'no Espaço' | t }}
@@ -36,7 +36,9 @@
     }
   } @else {
     <div class="aviso" role="alert" data-testid="pedido-invalido">
-      <p>{{ 'Pedido de autorização inválido. Volte ao Claude e adicione o conector de novo.' | t }}</p>
+      <p>
+        {{ 'Pedido de autorização inválido. Volte ao Claude e adicione o conector de novo.' | t }}
+      </p>
     </div>
   }
 </main>

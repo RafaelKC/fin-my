@@ -110,7 +110,8 @@ interface LinhaResumo {
 @Component({
   selector: 'app-mes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     CategoriaBadge,
     ZardSkeletonComponent,
     ZardButtonComponent,
@@ -492,7 +493,9 @@ export class MesPage {
   protected rotuloTransferencia(transf: Transfer): string {
     const selecionadas = this.carteirasSelecionadas();
     if (selecionadas.length !== 1) return t('Transferência');
-    return transf.fromWalletId === selecionadas[0] ? t('Transferência enviada') : t('Transferência recebida');
+    return transf.fromWalletId === selecionadas[0]
+      ? t('Transferência enviada')
+      : t('Transferência recebida');
   }
 
   protected atrasada(entry: Entry): boolean {

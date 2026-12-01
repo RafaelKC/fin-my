@@ -1,11 +1,9 @@
 <div class="tabela-rolavel">
   <table class="tabela" data-testid="planejamento-tabela">
     <caption class="so-leitor">
-      Planejamento de
       {{
-        ano()
+        'Planejamento de {ano} (Previsto)' | t: { ano: ano() }
       }}
-      (Previsto)
     </caption>
     <thead>
       <tr>
@@ -20,15 +18,15 @@
 
     @for (
       bloco of [
-        { id: 'entradas', titulo: 'Entradas', linhas: entradas() },
-        { id: 'saidas', titulo: 'Saídas', linhas: saidas() },
-        { id: 'faturas', titulo: 'Faturas', linhas: faturas() },
+        { id: 'entradas', titulo: ('Entradas' | t), linhas: entradas() },
+        { id: 'saidas', titulo: ('Saídas' | t), linhas: saidas() },
+        { id: 'faturas', titulo: ('Faturas' | t), linhas: faturas() },
       ];
       track bloco.id
     ) {
       <tbody [attr.data-testid]="'bloco-' + bloco.id">
         <tr class="secao">
-          <th scope="colgroup" colspan="13">{{ bloco.titulo }}</th>
+          <th scope="colgroup" colspan="13">{{ bloco.titulo | t }}</th>
         </tr>
         @if (bloco.linhas.length === 0) {
           <tr class="vazio">
@@ -117,12 +115,14 @@
                       <span class="so-leitor"> {{ '(efetivado)' | t }}</span>
                     }
                     @if (naoEditavel(c)) {
-                      <span class="so-leitor"> {{ '(vários lançamentos ou efetivado: abrir lista)' | t }}</span>
+                      <span class="so-leitor">
+                        {{ '(vários lançamentos ou efetivado: abrir lista)' | t }}</span
+                      >
                     }
                     @if (temEstimativa(c)) {
-                      <small class="estimativa" data-testid="celula-estimativa"
-                        >est. {{ c.estimateCents | brl }}</small
-                      >
+                      <small class="estimativa" data-testid="celula-estimativa">{{
+                        'est. {valor}' | t: { valor: (c.estimateCents | brl) }
+                      }}</small>
                     }
                   </button>
                 }

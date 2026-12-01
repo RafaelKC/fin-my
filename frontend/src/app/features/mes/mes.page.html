@@ -38,14 +38,14 @@
 
   @if (erro(); as mensagem) {
     <div class="erro" role="alert" data-testid="erro-mes">
-      <span>{{ mensagem }}</span>
+      <span>{{ mensagem | t }}</span>
       <button z-button zType="outline" type="button" class="botao" (click)="tentarDeNovo()">
         {{ 'Tentar de novo' | t }}
       </button>
     </div>
   }
   @if (erroAcao(); as mensagem) {
-    <p class="erro" role="alert" data-testid="erro-acao">{{ mensagem }}</p>
+    <p class="erro" role="alert" data-testid="erro-acao">{{ mensagem | t }}</p>
   }
 
   @if (carregando() && visao() === null && erro() === null) {
@@ -79,7 +79,9 @@
         </div>
         <dl class="numeros">
           <div class="numero entrada">
-            <dt><app-icone nome="arrow_down_left" tamanho="1rem" /> {{ 'Entradas previstas' | t }}</dt>
+            <dt>
+              <app-icone nome="arrow_down_left" tamanho="1rem" /> {{ 'Entradas previstas' | t }}
+            </dt>
             <dd data-testid="destaque-entradas">{{ d.entradas | brl }}</dd>
           </div>
           <div class="numero saida">
@@ -112,7 +114,9 @@
       </h2>
       <table id="detalhes-mes" class="resumo" data-testid="resumo" [hidden]="!detalhesAbertos()">
         <caption class="so-leitor">
-          {{ 'Previsto e realizado de {mes}' | t: { mes: rotuloMes() } }}
+          {{
+            'Previsto e realizado de {mes}' | t: { mes: rotuloMes() }
+          }}
         </caption>
         <thead>
           <tr>
@@ -155,7 +159,11 @@
     }
 
     @if (comFiltroLista() && totaisFiltro(); as totais) {
-      <dl class="totais-filtro" data-testid="totais-filtro" [attr.aria-label]="'Totais do filtro' | t">
+      <dl
+        class="totais-filtro"
+        data-testid="totais-filtro"
+        [attr.aria-label]="'Totais do filtro' | t"
+      >
         <div>
           <dt>{{ 'Entradas' | t }}</dt>
           <dd data-testid="filtro-entradas">{{ totais.incomeCents | brl }}</dd>
@@ -181,7 +189,9 @@
         <p>{{ 'Nada lançado neste mês. Toque em + para lançar.' | t }}</p>
       </div>
     } @else if (layout() === 'tipo' && semResultadoNoFiltro()) {
-      <p class="vazio" data-testid="filtro-vazio">{{ 'Nenhum lançamento com estes filtros.' | t }}</p>
+      <p class="vazio" data-testid="filtro-vazio">
+        {{ 'Nenhum lançamento com estes filtros.' | t }}
+      </p>
     }
 
     @if (!mesVazio()) {
@@ -290,9 +300,9 @@
                           [alterada]="e.recurrenceModified"
                         />
                         @if ((e.splitCount ?? 0) > 1) {
-                          <span class="selo" data-testid="selo-divisao"
-                            >{{ 'Dividida em {n}' | t: { n: e.splitCount } }}</span
-                          >
+                          <span class="selo" data-testid="selo-divisao">{{
+                            'Dividida em {n}' | t: { n: e.splitCount }
+                          }}</span>
                         }
                         @if (atrasada(e)) {
                           <span class="selo" data-testid="atrasada">{{ 'Atrasada' | t }}</span>
@@ -334,7 +344,8 @@
                           </button>
                           <span class="meta" data-testid="fatura-valores">
                             {{ 'Total' | t }} {{ f.totalCents | brl }} · {{ 'Pago' | t }}
-                            {{ f.paidCents | brl }} · {{ 'Restante' | t }} {{ f.remainingCents | brl }}
+                            {{ f.paidCents | brl }} · {{ 'Restante' | t }}
+                            {{ f.remainingCents | brl }}
                           </span>
                           @if (f.estimateCents) {
                             <span class="meta" data-testid="fatura-estimativa">{{
@@ -352,7 +363,9 @@
                               data-testid="fatura-caixinha"
                               [checked]="faturaPaga(f)"
                               [disabled]="alterandoId() === idFatura(f) || faturaSemAcao(f)"
-                              [attr.aria-label]="'Fatura {cartao}: paga' | t: { cartao: f.creditCardName }"
+                              [attr.aria-label]="
+                                'Fatura {cartao}: paga' | t: { cartao: f.creditCardName }
+                              "
                               (change)="alternarFatura(f)"
                             />
                             <span data-testid="fatura-situacao">{{ rotuloFatura(f) }}</span>
@@ -382,9 +395,9 @@
                           />
                           <app-selo-via-claude [via]="e.createdVia" />
                           @if ((e.splitCount ?? 0) > 1) {
-                            <span class="selo" data-testid="selo-divisao"
-                              >{{ 'Dividida em {n}' | t: { n: e.splitCount } }}</span
-                            >
+                            <span class="selo" data-testid="selo-divisao">{{
+                              'Dividida em {n}' | t: { n: e.splitCount }
+                            }}</span>
                           }
                           @if (atrasada(e)) {
                             <span class="selo" data-testid="atrasada">{{ 'Atrasada' | t }}</span>
@@ -432,7 +445,9 @@
                         </span>
                         <span class="texto">
                           <span class="descricao">
-                            <span class="descricao-texto">{{ 'Fatura {cartao}' | t: { cartao: f.creditCardName } }}</span>
+                            <span class="descricao-texto">{{
+                              'Fatura {cartao}' | t: { cartao: f.creditCardName }
+                            }}</span>
                           </span>
                           <span class="meta">
                             <span
@@ -445,7 +460,8 @@
                               {{ 'vence {data}' | t: { data: data(f.dueDate) } }} ·
                               <span class="so-largo"
                                 >{{ 'Total' | t }}
-                                <span data-testid="fatura-total">{{ f.totalCents | brl }}</span> {{ '· Pago' | t }}
+                                <span data-testid="fatura-total">{{ f.totalCents | brl }}</span>
+                                {{ '· Pago' | t }}
                                 <span data-testid="fatura-pago">{{ f.paidCents | brl }}</span> ·
                               </span>
                               {{ 'Restante' | t }}
@@ -469,7 +485,9 @@
                           data-testid="fatura-caixinha"
                           [checked]="faturaPaga(f)"
                           [disabled]="alterandoId() === idFatura(f) || faturaSemAcao(f)"
-                          [attr.aria-label]="'Fatura {cartao}: paga' | t: { cartao: f.creditCardName }"
+                          [attr.aria-label]="
+                            'Fatura {cartao}: paga' | t: { cartao: f.creditCardName }
+                          "
                           (change)="alternarFatura(f)"
                         />
                       </label>
@@ -499,9 +517,9 @@
                       />
                       <app-selo-via-claude [via]="c.createdVia" />
                       @if ((c.splitCount ?? 0) > 1) {
-                        <span class="selo" data-testid="selo-divisao"
-                          >{{ 'Dividida em {n}' | t: { n: c.splitCount } }}</span
-                        >
+                        <span class="selo" data-testid="selo-divisao">{{
+                          'Dividida em {n}' | t: { n: c.splitCount }
+                        }}</span>
                       }
                     </span>
                     <span class="meta">

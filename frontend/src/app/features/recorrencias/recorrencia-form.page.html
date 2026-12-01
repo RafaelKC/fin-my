@@ -4,10 +4,10 @@
   }
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert" data-testid="erro-recorrencia">{{ mensagem }}</div>
+    <div class="aviso" role="alert" data-testid="erro-recorrencia">{{ mensagem | t }}</div>
   }
   @if (info(); as mensagem) {
-    <div class="sucesso" role="status" data-testid="info-recorrencia">{{ mensagem }}</div>
+    <div class="sucesso" role="status" data-testid="info-recorrencia">{{ mensagem | t }}</div>
   }
 
   @if (carregando()) {
@@ -69,14 +69,14 @@
           [attr.aria-invalid]="erros().description ? 'true' : null"
         />
         @if (erros().description; as mensagem) {
-          <span class="erro" data-testid="erro-descricao">{{ mensagem }}</span>
+          <span class="erro" data-testid="erro-descricao">{{ mensagem | t }}</span>
         }
       </div>
 
       <div class="campo">
         <app-amount-input formControlName="amount" />
         @if (erros().amount; as mensagem) {
-          <span class="erro" data-testid="erro-valor">{{ mensagem }}</span>
+          <span class="erro" data-testid="erro-valor">{{ mensagem | t }}</span>
         }
       </div>
 
@@ -94,7 +94,7 @@
         />
         <span class="ajuda">{{ 'Em meses mais curtos vale o último dia do mês.' | t }}</span>
         @if (erros().dayOfMonth; as mensagem) {
-          <span class="erro" data-testid="erro-dia">{{ mensagem }}</span>
+          <span class="erro" data-testid="erro-dia">{{ mensagem | t }}</span>
         }
       </div>
 
@@ -108,7 +108,7 @@
             }
           </select>
           @if (erros().origin; as mensagem) {
-            <span class="erro" data-testid="erro-origem">{{ mensagem }}</span>
+            <span class="erro" data-testid="erro-origem">{{ mensagem | t }}</span>
           }
         </div>
       } @else {
@@ -125,7 +125,7 @@
             }
           </select>
           @if (erros().origin; as mensagem) {
-            <span class="erro" data-testid="erro-origem">{{ mensagem }}</span>
+            <span class="erro" data-testid="erro-origem">{{ mensagem | t }}</span>
           }
         </div>
 
@@ -157,7 +157,7 @@
           <span class="ajuda">{{ 'O mês inicial não muda depois de criada.' | t }}</span>
         }
         @if (erros().startMonth; as mensagem) {
-          <span class="erro" data-testid="erro-mes-inicial">{{ mensagem }}</span>
+          <span class="erro" data-testid="erro-mes-inicial">{{ mensagem | t }}</span>
         }
       </div>
 
@@ -193,7 +193,7 @@
           />
         }
         @if (erros().end; as mensagem) {
-          <span class="erro" data-testid="erro-termino">{{ mensagem }}</span>
+          <span class="erro" data-testid="erro-termino">{{ mensagem | t }}</span>
         }
       </fieldset>
 

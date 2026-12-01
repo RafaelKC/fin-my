@@ -34,7 +34,9 @@
   }
 
   @if (dias().length === 0) {
-    <p class="vazio" data-testid="extrato-vazio">{{ 'Nada neste extrato com estes filtros.' | t }}</p>
+    <p class="vazio" data-testid="extrato-vazio">
+      {{ 'Nada neste extrato com estes filtros.' | t }}
+    </p>
   }
 
   @for (dia of dias(); track dia.data) {
@@ -104,7 +106,9 @@
                   </span>
                   <span class="texto">
                     <span class="descricao">
-                      <span class="descricao-texto">{{ 'Fatura {cartao}' | t: { cartao: l.fatura.creditCardName } }}</span>
+                      <span class="descricao-texto">{{
+                        'Fatura {cartao}' | t: { cartao: l.fatura.creditCardName }
+                      }}</span>
                       <app-icone
                         class="seta-fatura"
                         [nome]="aberta(l.fatura) ? 'expand_less' : 'expand_more'"
@@ -140,7 +144,9 @@
                     data-testid="extrato-fatura-caixinha"
                     [checked]="faturaPaga(l.fatura)"
                     [disabled]="alterandoId() === idFatura(l.fatura) || faturaSemAcao(l.fatura)"
-                    [attr.aria-label]="'Fatura {cartao}: paga' | t: { cartao: l.fatura.creditCardName }"
+                    [attr.aria-label]="
+                      'Fatura {cartao}: paga' | t: { cartao: l.fatura.creditCardName }
+                    "
                     (change)="alternarFatura.emit(l.fatura)"
                   />
                 </label>
@@ -203,7 +209,9 @@
                         />
                         <app-selo-via-claude [via]="l.entry.createdVia" />
                         @if (atrasada(l.entry)) {
-                          <span class="selo" data-testid="extrato-atrasada">{{ 'Atrasada' | t }}</span>
+                          <span class="selo" data-testid="extrato-atrasada">{{
+                            'Atrasada' | t
+                          }}</span>
                         }
                       </span>
                       <span class="meta">
@@ -267,7 +275,7 @@
                   }
                 </ul>
               } @else if (erroCompras(l.fatura); as mensagem) {
-                <p class="nota" role="alert">{{ mensagem }}</p>
+                <p class="nota" role="alert">{{ mensagem | t }}</p>
               } @else {
                 <p class="nota" role="status">{{ 'Carregando compras…' | t }}</p>
               }

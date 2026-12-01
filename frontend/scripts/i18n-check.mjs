@@ -47,16 +47,31 @@ for (const arquivo of arquivos(app)) {
       if (!usados.has(chave)) usados.set(chave, relative(raiz, arquivo));
     }
   }
+  // Ternário entre parênteses traduzido de uma vez: `(cond ? 'A' : 'B') | t`.
+  for (const m of fonte.matchAll(/\(((?:[^()]|\([^()]*\))*?)\)\s*\|\s*t\b/g)) {
+    for (const lit of m[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)) {
+      const chave = desescapar(lit[1]);
+      if (/[A-Za-zÀ-ÿ]/.test(chave) && !/^[a-z_]+$/.test(chave) && !usados.has(chave))
+        usados.set(chave, relative(raiz, arquivo));
+    }
+  }
 }
 
 const en = new Map();
 const problemas = [];
-for (const nome of readdirSync(dicionarios).filter((n) => n.endsWith('.json')).sort()) {
+for (const nome of readdirSync(dicionarios)
+  .filter((n) => n.endsWith('.json'))
+  .sort()) {
   const conteudo = JSON.parse(readFileSync(join(dicionarios, nome), 'utf8'));
   for (const [chave, valor] of Object.entries(conteudo)) {
-    if (en.has(chave)) problemas.push(`chave repetida em ${nome} e ${en.get(chave).arquivo}: "${chave}"`);
+    if (en.has(chave))
+      problemas.push(`chave repetida em ${nome} e ${en.get(chave).arquivo}: "${chave}"`);
     en.set(chave, { valor, arquivo: nome });
-    const params = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((x) => x[1]).sort().join(',');
+    const params = (s) =>
+      [...s.matchAll(/\{(\w+)\}/g)]
+        .map((x) => x[1])
+        .sort()
+        .join(',');
     if (params(chave) !== params(valor)) {
       problemas.push(`parâmetros diferentes em ${nome}: "${chave}" → "${valor}"`);
     }

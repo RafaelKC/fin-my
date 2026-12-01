@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { Icone } from '@/shared/ui/icone';
-import { BrlPipe, monthLabel } from '../../core/money';
+import { BrlPipe } from '../../core/money';
 import { problemMessage } from '../../core/errors/problem-details';
 import { CreditCardOverview, InvoiceSummary } from './card.models';
 import { CardsService } from './cards.service';

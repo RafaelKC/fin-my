@@ -14,15 +14,23 @@ export const APK_RELOGIO_URL = `${RELEASE}/fin-my-wear.apk`;
     <section class="secao" aria-labelledby="titulo-android">
       <h2 id="titulo-android">{{ 'App Android e relógio' | t }}</h2>
       <p class="ajuda">
-        {{ 'App com widgets (fatura, mês, vencimentos, acertos e Lançar), conexão automática dos widgets e leitura das notificações do banco. Abra este link no celular e permita instalar.' | t }}
+        {{
+          'App com widgets (fatura, mês, vencimentos, acertos e Lançar), conexão automática dos widgets e leitura das notificações do banco. Abra este link no celular e permita instalar.'
+            | t
+        }}
       </p>
       <div class="acoes">
-        <a class="botao primario" [href]="celular" data-testid="baixar-apk">{{ 'Baixar app Android' | t }}</a>
-        <a class="botao neutro" [href]="relogio" data-testid="baixar-apk-relogio"
-          >{{ 'App do relógio (Wear OS)' | t }}</a
-        >
+        <a class="botao primario" [href]="celular" data-testid="baixar-apk">{{
+          'Baixar app Android' | t
+        }}</a>
+        <a class="botao neutro" [href]="relogio" data-testid="baixar-apk-relogio">{{
+          'App do relógio (Wear OS)' | t
+        }}</a>
       </div>
-      <p class="nota">{{ 'O do relógio se instala pelo computador, com' | t }} <code>{{ 'adb install' | t }}</code>.</p>
+      <p class="nota">
+        {{ 'O do relógio se instala pelo computador, com' | t }}
+        <code>{{ 'adb install' | t }}</code>.
+      </p>
     </section>
   `,
   styleUrl: './aplicativos-conectados.scss',

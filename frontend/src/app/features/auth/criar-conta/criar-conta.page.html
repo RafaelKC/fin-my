@@ -13,7 +13,7 @@
       </div>
     }
     @if (erroGeral(); as mensagem) {
-      <div class="aviso" role="alert" data-testid="erro-geral">{{ mensagem }}</div>
+      <div class="aviso" role="alert" data-testid="erro-geral">{{ mensagem | t }}</div>
     }
 
     <div class="campo">
@@ -29,7 +29,7 @@
         [attr.aria-describedby]="erro('name') ? 'nome-erro' : null"
       />
       @if (erro('name'); as mensagem) {
-        <span class="erro" id="nome-erro">{{ mensagem }}</span>
+        <span class="erro" id="nome-erro">{{ mensagem | t }}</span>
       }
     </div>
 
@@ -46,7 +46,7 @@
         [attr.aria-describedby]="erro('email') ? 'email-erro' : null"
       />
       @if (erro('email'); as mensagem) {
-        <span class="erro" id="email-erro">{{ mensagem }}</span>
+        <span class="erro" id="email-erro">{{ mensagem | t }}</span>
       }
     </div>
 
@@ -73,9 +73,11 @@
           <app-icone [nome]="senhaVisivel() ? 'visibility_off' : 'visibility'" />
         </button>
       </div>
-      <span class="ajuda" id="senha-ajuda">{{ 'Mínimo de {n} caracteres.' | t: { n: senhaMin } }}</span>
+      <span class="ajuda" id="senha-ajuda">{{
+        'Mínimo de {n} caracteres.' | t: { n: senhaMin }
+      }}</span>
       @if (erro('password'); as mensagem) {
-        <span class="erro" id="senha-erro">{{ mensagem }}</span>
+        <span class="erro" id="senha-erro">{{ mensagem | t }}</span>
       }
     </div>
 
@@ -84,5 +86,7 @@
     </button>
   </form>
 
-  <p class="rodape">{{ 'Já tem conta?' | t }} <a routerLink="/entrar">{{ 'Entrar' | t }}</a></p>
+  <p class="rodape">
+    {{ 'Já tem conta?' | t }} <a routerLink="/entrar">{{ 'Entrar' | t }}</a>
+  </p>
 </main>

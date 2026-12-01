@@ -4,7 +4,7 @@
   @if (carregando()) {
     <p class="ajuda" role="status">{{ 'Carregando tags…' | t }}</p>
   } @else if (erroCarga(); as mensagem) {
-    <p class="erro" role="alert" data-testid="erro-tags">{{ mensagem }}</p>
+    <p class="erro" role="alert" data-testid="erro-tags">{{ mensagem | t }}</p>
   } @else {
     @if (chips().length > 0) {
       <div class="chips">
@@ -89,6 +89,6 @@
     </p>
   }
   @if (erro(); as mensagem) {
-    <p class="erro" role="alert" data-testid="erro-tag">{{ mensagem }}</p>
+    <p class="erro" role="alert" data-testid="erro-tag">{{ mensagem | t }}</p>
   }
 </div>

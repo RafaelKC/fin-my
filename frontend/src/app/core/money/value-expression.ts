@@ -1,6 +1,6 @@
 import { formatBrl } from './brl';
 import { paraExpressaoCanonica } from '../i18n/formatos';
-import { t } from '../i18n/traducao';
+import { t, traduzivel } from '../i18n/traducao';
 
 /** Códigos estáveis de erro do campo de valor (iguais aos da API e dos vetores compartilhados). */
 export const ValueExpressionErrors = {
@@ -20,8 +20,8 @@ export type ValueParseResult =
 /** Mensagens pt-BR do contrato para cada código de erro. */
 export const valueExpressionMessages: Readonly<Record<ValueExpressionError, string>> = {
   'amount.invalid_expression': 'Valor inválido. Use números e + − × ÷ ( )',
-  'amount.division_by_zero': 'Divisão por zero',
-  'amount.must_be_positive': 'Informe um valor maior que zero',
+  'amount.division_by_zero': traduzivel('Divisão por zero'),
+  'amount.must_be_positive': traduzivel('Informe um valor maior que zero'),
   'amount.too_large': 'O valor máximo é R$ 9.999.999,99',
 };
 

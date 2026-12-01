@@ -31,7 +31,8 @@ export interface PagamentoDialogData {
 @Component({
   selector: 'app-pagamento-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     ZardButtonComponent,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
@@ -70,7 +71,7 @@ export interface PagamentoDialogData {
         }
       </select>
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert" data-testid="erro-pagamento">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="erro-pagamento">{{ mensagem | t }}</p>
       }
     </div>
     <footer z-dialog-footer>

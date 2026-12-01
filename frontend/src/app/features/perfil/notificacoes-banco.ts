@@ -25,7 +25,11 @@ interface AppDeBanco {
       <section class="secao" aria-labelledby="titulo-notificacoes">
         <h2 id="titulo-notificacoes">{{ 'Notificações do banco' | t }}</h2>
         <p class="ajuda">
-          {{ 'Quando o banco avisa uma compra, Pix ou recebimento, o Fin-My sugere o lançamento já preenchido. As que você não lançar ficam em' | t }} <a routerLink="/sugestoes">{{ 'Sugestões' | t }}</a>.
+          {{
+            'Quando o banco avisa uma compra, Pix ou recebimento, o Fin-My sugere o lançamento já preenchido. As que você não lançar ficam em'
+              | t
+          }}
+          <a routerLink="/sugestoes">{{ 'Sugestões' | t }}</a>.
         </p>
         @if (!liberado()) {
           <button

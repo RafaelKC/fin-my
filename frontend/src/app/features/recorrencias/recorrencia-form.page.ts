@@ -4,12 +4,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { asProblem, problemMessage } from '../../core/errors/problem-details';
-import {
-  isYearMonth,
-  parseTypedValue,
-  today,
-  valueExpressionMessage,
-} from '../../core/money';
+import { isYearMonth, parseTypedValue, today, valueExpressionMessage } from '../../core/money';
 import { AmountInput } from '../../shared/amount-input/amount-input';
 import { TagPicker } from '../../shared/tag-picker/tag-picker';
 import { CardsService } from '../cartoes/cards.service';
@@ -51,7 +46,8 @@ type Campo = 'description' | 'amount' | 'dayOfMonth' | 'origin' | 'startMonth' |
 @Component({
   selector: 'app-recorrencia-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     ZardButtonComponent,
     CampoDirective,
     ZardNativeSelectDirective,
@@ -194,8 +190,9 @@ export class RecorrenciaFormPage {
     this.perguntarMes(
       {
         titulo: t('Salvar alterações'),
-        mensagem:
-          t('As ocorrências previstas e não alteradas à mão, desse mês em diante, receberão as mudanças.'),
+        mensagem: t(
+          'As ocorrências previstas e não alteradas à mão, desse mês em diante, receberão as mudanças.',
+        ),
         confirmar: t('Salvar'),
         mesPadrao: today().slice(0, 7),
       },
@@ -205,9 +202,9 @@ export class RecorrenciaFormPage {
           (r) => {
             this.info.set(
               t('Alterada a partir de {mes}: {n} lançamento(s) atualizado(s).', {
-              mes: fromMonth,
-              n: r.affectedCount,
-            }),
+                mes: fromMonth,
+                n: r.affectedCount,
+              }),
             );
             this.recarregar();
           },
@@ -224,9 +221,9 @@ export class RecorrenciaFormPage {
       {
         titulo: t('Encerrar recorrência'),
         mensagem: t(
-        'Encerrar "{nome}"? As ocorrências previstas e não alteradas, desse mês em diante, serão excluídas e nenhuma nova será criada.',
-        { nome: atual.description },
-      ),
+          'Encerrar "{nome}"? As ocorrências previstas e não alteradas, desse mês em diante, serão excluídas e nenhuma nova será criada.',
+          { nome: atual.description },
+        ),
         confirmar: t('Encerrar'),
         mesPadrao: today().slice(0, 7),
       },

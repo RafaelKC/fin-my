@@ -22,7 +22,8 @@ export type APartirDeResultado = string | null;
 @Component({
   selector: 'app-a-partir-de-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     ZardButtonComponent,
     CampoDirective,
     ZardDialogFooterComponent,

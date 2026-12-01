@@ -1,5 +1,5 @@
 import { centavosParaCampo } from '../carteiras/carteira-form.page';
-import { monthLabel, normalizeText } from '../../core/money';
+import { normalizeText } from '../../core/money';
 import {
   InvoiceCell,
   InvoiceRow,

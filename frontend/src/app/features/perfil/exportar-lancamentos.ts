@@ -99,9 +99,9 @@ async function mensagemDoErro(error: unknown): Promise<string> {
       const problema = JSON.parse(await error.error.text()) as { detail?: string };
       if (problema.detail?.trim()) return problema.detail;
     } catch {
-      return MENSAGEM_ERRO_GENERICO;
+      return t(MENSAGEM_ERRO_GENERICO);
     }
-    return MENSAGEM_ERRO_GENERICO;
+    return t(MENSAGEM_ERRO_GENERICO);
   }
   return problemMessage(error);
 }

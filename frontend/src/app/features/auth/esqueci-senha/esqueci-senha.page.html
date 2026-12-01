@@ -6,11 +6,13 @@
       <p>{{ mensagemConfirmacao | t }}</p>
     </div>
   } @else {
-    <p class="intro">{{ 'Informe seu e-mail para receber um link de redefinição de senha.' | t }}</p>
+    <p class="intro">
+      {{ 'Informe seu e-mail para receber um link de redefinição de senha.' | t }}
+    </p>
 
     <form class="form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
       @if (erroGeral(); as mensagem) {
-        <div class="aviso" role="alert" data-testid="erro-geral">{{ mensagem }}</div>
+        <div class="aviso" role="alert" data-testid="erro-geral">{{ mensagem | t }}</div>
       }
 
       <div class="campo">
@@ -26,7 +28,7 @@
           [attr.aria-describedby]="erro() ? 'email-erro' : null"
         />
         @if (erro(); as mensagem) {
-          <span class="erro" id="email-erro">{{ mensagem }}</span>
+          <span class="erro" id="email-erro">{{ mensagem | t }}</span>
         }
       </div>
 
@@ -36,5 +38,7 @@
     </form>
   }
 
-  <p class="rodape"><a routerLink="/entrar">{{ 'Voltar para entrar' | t }}</a></p>
+  <p class="rodape">
+    <a routerLink="/entrar">{{ 'Voltar para entrar' | t }}</a>
+  </p>
 </main>

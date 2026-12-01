@@ -12,7 +12,7 @@
   </label>
 
   @if (erroLista(); as mensagem) {
-    <p class="erro" role="alert" data-testid="erro-lista">{{ mensagem }}</p>
+    <p class="erro" role="alert" data-testid="erro-lista">{{ mensagem | t }}</p>
   }
 
   @if (tags(); as lista) {
@@ -33,7 +33,9 @@
                 {{ 'de acerto' | t }}
               </span>
             }
-            <span class="usos" data-testid="tag-usos">{{ '{n} usos em 90 dias' | t: { n: t.uses90d } }}</span>
+            <span class="usos" data-testid="tag-usos">{{
+              '{n} usos em 90 dias' | t: { n: t.uses90d }
+            }}</span>
           </div>
           <div class="acoes">
             <button
@@ -117,7 +119,9 @@
                     </label>
                   }
                   @case ('juntar') {
-                    <label for="tag-destino">{{ 'Juntar “{nome}” em' | t: { nome: p.tag.name } }}</label>
+                    <label for="tag-destino">{{
+                      'Juntar “{nome}” em' | t: { nome: p.tag.name }
+                    }}</label>
                     <select
                       z-native-select
                       id="tag-destino"
@@ -142,13 +146,15 @@
                   }
                   @case ('excluir') {
                     <p data-testid="confirmacao-exclusao">
-                      {{ 'Excluir “{nome}”? Isso não pode ser desfeito.' | t: { nome: p.tag.name } }}
+                      {{
+                        'Excluir “{nome}”? Isso não pode ser desfeito.' | t: { nome: p.tag.name }
+                      }}
                     </p>
                   }
                 }
 
                 @if (erro(); as mensagem) {
-                  <p class="erro" role="alert" data-testid="erro">{{ mensagem }}</p>
+                  <p class="erro" role="alert" data-testid="erro">{{ mensagem | t }}</p>
                 }
                 @if (conflitos().length > 0) {
                   <ul class="conflitos" data-testid="conflitos">

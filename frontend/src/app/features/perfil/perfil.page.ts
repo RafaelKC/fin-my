@@ -32,7 +32,8 @@ type CampoSenha = 'currentPassword' | 'newPassword';
   selector: 'app-perfil-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ZardNativeSelectDirective,TPipe, 
+    ZardNativeSelectDirective,
+    TPipe,
     ConectarClaude,
     AppAndroid,
     ZardButtonComponent,
@@ -109,9 +110,11 @@ export class PerfilPage {
 
   /** `dd/mm/aaaa (31/12/2026)`: o formato e um exemplo. */
   protected rotuloFormatoData(formato: FormatoData): string {
-    const exemplo = { 'dd/MM/yyyy': '31/12/2026', 'MM/dd/yyyy': '12/31/2026', 'yyyy-MM-dd': '2026-12-31' }[
-      formato
-    ];
+    const exemplo = {
+      'dd/MM/yyyy': '31/12/2026',
+      'MM/dd/yyyy': '12/31/2026',
+      'yyyy-MM-dd': '2026-12-31',
+    }[formato];
     return `${dicaFormato(formato)} (${exemplo})`;
   }
 
@@ -145,9 +148,7 @@ export class PerfilPage {
 
   protected erroNomeCampo(form: 'nome' | 'espaco'): string | null {
     const [grupo, tentou] =
-      form === 'nome'
-        ? [this.formNome, this.tentouNome()]
-        : [this.formEspaco, this.tentouEspaco()];
+      form === 'nome' ? [this.formNome, this.tentouNome()] : [this.formEspaco, this.tentouEspaco()];
     const control = grupo.controls.name;
     if (!(tentou || control.touched) || !control.errors) return null;
     if (control.errors['required']) {

@@ -1,7 +1,10 @@
 <section class="pagina">
   <h1>{{ 'Categorias' | t }}</h1>
   <p class="ajuda">
-    {{ 'Cada lançamento e compra tem uma categoria. Sem escolher, vale a padrão: "Entrada" ou "Saída".' | t }}
+    {{
+      'Cada lançamento e compra tem uma categoria. Sem escolher, vale a padrão: "Entrada" ou "Saída".'
+        | t
+    }}
   </p>
 
   <label class="filtro">
@@ -15,7 +18,7 @@
   </label>
 
   @if (erroLista(); as mensagem) {
-    <p class="erro" role="alert">{{ mensagem }}</p>
+    <p class="erro" role="alert">{{ mensagem | t }}</p>
   }
 
   @if (form(); as f) {
@@ -88,12 +91,16 @@
       </div>
 
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert" data-testid="erro">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="erro">{{ mensagem | t }}</p>
       }
 
       <div class="acoes">
-        <button z-button type="submit" data-testid="salvar" [disabled]="ocupado()">{{ 'Salvar' | t }}</button>
-        <button z-button zType="outline" type="button" (click)="fechar()">{{ 'Cancelar' | t }}</button>
+        <button z-button type="submit" data-testid="salvar" [disabled]="ocupado()">
+          {{ 'Salvar' | t }}
+        </button>
+        <button z-button zType="outline" type="button" (click)="fechar()">
+          {{ 'Cancelar' | t }}
+        </button>
         @if (f.categoria && !f.categoria.isDefault) {
           <button
             z-button
@@ -169,7 +176,9 @@
             }
           </li>
         } @empty {
-          <li class="vazio">{{ arquivadas() ? ('Nenhuma arquivada.' | t) : ('Nenhuma ainda.' | t) }}</li>
+          <li class="vazio">
+            {{ arquivadas() ? ('Nenhuma arquivada.' | t) : ('Nenhuma ainda.' | t) }}
+          </li>
         }
       </ul>
     </div>

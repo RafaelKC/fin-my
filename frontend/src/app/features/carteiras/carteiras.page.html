@@ -1,7 +1,9 @@
 <main class="pagina">
   <header class="cabecalho">
     <h1>{{ 'Carteiras' | t }}</h1>
-    <a class="nova" z-button routerLink="/carteiras/nova"><app-icone nome="add" />{{ 'Nova carteira' | t }}</a>
+    <a class="nova" z-button routerLink="/carteiras/nova"
+      ><app-icone nome="add" />{{ 'Nova carteira' | t }}</a
+    >
   </header>
 
   <label class="filtro">
@@ -15,7 +17,7 @@
   </label>
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
+    <div class="aviso" role="alert" data-testid="erro-lista">{{ mensagem | t }}</div>
   }
 
   @if (carregando()) {

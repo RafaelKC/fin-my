@@ -2,7 +2,7 @@
   <a class="voltar" routerLink="/cartoes">{{ '‹ Cartões' | t }}</a>
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert" data-testid="erro-fatura">{{ mensagem }}</div>
+    <div class="aviso" role="alert" data-testid="erro-fatura">{{ mensagem | t }}</div>
   } @else if (carregando() || fatura() === null) {
     <p role="status">{{ 'Carregando…' | t }}</p>
   } @else {
@@ -17,7 +17,9 @@
         >‹</a
       >
       <div class="titulo">
-        <h1 data-testid="titulo-fatura">{{ 'Fatura de {mes}' | t: { mes: nomeDoMes(f.dueMonth) } }}</h1>
+        <h1 data-testid="titulo-fatura">
+          {{ 'Fatura de {mes}' | t: { mes: nomeDoMes(f.dueMonth) } }}
+        </h1>
         <p class="ajuda">
           @if (cartao(); as c) {
             <span class="cor" [style.background]="c.color" aria-hidden="true"></span>{{ c.name }} ·
@@ -36,11 +38,10 @@
     </header>
 
     <p class="datas">
-      <span data-testid="datas-fatura"
-        >{{
-          'Fecha em {fecha} · vence em {vence}' | t: { fecha: diaEMes(f.closingDate), vence: diaEMes(f.dueDate) }
-        }}</span
-      >
+      <span data-testid="datas-fatura">{{
+        'Fecha em {fecha} · vence em {vence}'
+          | t: { fecha: diaEMes(f.closingDate), vence: diaEMes(f.dueDate) }
+      }}</span>
       <span class="selo estado" [attr.data-status]="f.status" data-testid="situacao">{{
         situacao()
       }}</span>
@@ -141,7 +142,7 @@
     }
 
     @if (aviso(); as mensagem) {
-      <div class="aviso" role="alert" data-testid="aviso-fatura">{{ mensagem }}</div>
+      <div class="aviso" role="alert" data-testid="aviso-fatura">{{ mensagem | t }}</div>
     }
 
     <div class="acoes-fatura">
@@ -223,19 +224,27 @@
                   z-dropdown-menu-item
                   type="button"
                   data-testid="mover-anterior"
-                  [attr.aria-label]="'Mover para a fatura anterior: {item}' | t: { item: c.displayDescription }"
+                  [attr.aria-label]="
+                    'Mover para a fatura anterior: {item}' | t: { item: c.displayDescription }
+                  "
                   (click)="mover(c, 'previous')"
                 >
-                  <app-icone nome="chevron_left" tamanho="1rem" />{{ 'Mover para a fatura anterior' | t }}
+                  <app-icone nome="chevron_left" tamanho="1rem" />{{
+                    'Mover para a fatura anterior' | t
+                  }}
                 </button>
                 <button
                   z-dropdown-menu-item
                   type="button"
                   data-testid="mover-seguinte"
-                  [attr.aria-label]="'Mover para a próxima fatura: {item}' | t: { item: c.displayDescription }"
+                  [attr.aria-label]="
+                    'Mover para a próxima fatura: {item}' | t: { item: c.displayDescription }
+                  "
                   (click)="mover(c, 'next')"
                 >
-                  <app-icone nome="chevron_right" tamanho="1rem" />{{ 'Mover para a próxima fatura' | t }}
+                  <app-icone nome="chevron_right" tamanho="1rem" />{{
+                    'Mover para a próxima fatura' | t
+                  }}
                 </button>
                 <button
                   z-dropdown-menu-item
@@ -292,7 +301,10 @@
               · {{ nome }}
             }
             @if ((c.splitCount ?? 0) > 1) {
-              · <span data-testid="selo-divisao">{{ 'Dividida em {n}' | t: { n: c.splitCount } }}</span>
+              ·
+              <span data-testid="selo-divisao">{{
+                'Dividida em {n}' | t: { n: c.splitCount }
+              }}</span>
             }
             @if (c.nature === 'credit') {
               {{ '· crédito' | t }}
@@ -331,7 +343,9 @@
                     <span class="descricao-texto">{{ nomeCarteira(p) }}</span>
                   </span>
                   <span class="meta">
-                    <span class="meta-texto">{{ 'Pagamento · {data}' | t: { data: diaEMes(p.date) } }}</span>
+                    <span class="meta-texto">{{
+                      'Pagamento · {data}' | t: { data: diaEMes(p.date) }
+                    }}</span>
                   </span>
                 </span>
                 <span class="valor" data-testid="valor-pagamento">{{ p.amountCents | brl }}</span>

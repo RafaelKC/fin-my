@@ -61,7 +61,8 @@ function dataBr(iso: string): string {
 @Component({
   selector: 'app-busca-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     ZardButtonComponent,
     CampoDirective,
     ZardNativeSelectDirective,

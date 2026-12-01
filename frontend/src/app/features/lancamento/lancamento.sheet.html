@@ -2,7 +2,13 @@
   <span class="alca" aria-hidden="true"></span>
   <header class="topo">
     <h2 class="titulo" id="lancamento-titulo">
-      {{ editandoCompra ? ('Editar compra' | t) : editando ? ('Editar lançamento' | t) : ('Novo lançamento' | t) }}
+      {{
+        editandoCompra
+          ? ('Editar compra' | t)
+          : editando
+            ? ('Editar lançamento' | t)
+            : ('Novo lançamento' | t)
+      }}
       <app-selo-via-claude [via]="criadoVia" />
     </h2>
     <button
@@ -76,7 +82,7 @@
         [ngModelOptions]="{ standalone: true }"
       />
       @if (tentou() && erroValor(); as mensagem) {
-        <p class="erro" role="alert" data-testid="erro-valor">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="erro-valor">{{ mensagem | t }}</p>
       }
       @if (ehCredito()) {
         <p class="aviso" role="status" data-testid="aviso-credito">
@@ -114,7 +120,7 @@
           </ul>
         }
         @if (tentou() && erroDescricao(); as mensagem) {
-          <p class="erro" role="alert" data-testid="erro-descricao">{{ mensagem }}</p>
+          <p class="erro" role="alert" data-testid="erro-descricao">{{ mensagem | t }}</p>
         }
       </div>
 
@@ -137,7 +143,7 @@
             <p role="status">{{ 'Carregando…' | t }}</p>
           } @else if (erroCartoes(); as mensagem) {
             <span class="rotulo">{{ 'Cartão' | t }}</span>
-            <p class="erro" role="alert" data-testid="erro-cartoes">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-cartoes">{{ mensagem | t }}</p>
           } @else if (cartoes().length === 0) {
             <span class="rotulo">{{ 'Cartão' | t }}</span>
             <p class="ajuda" data-testid="sem-cartoes">{{ 'Você ainda não tem cartões.' | t }}</p>
@@ -165,7 +171,7 @@
             </select>
           }
           @if (tentou() && erroCartao(); as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-cartao">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-cartao">{{ mensagem | t }}</p>
           }
         </div>
 
@@ -237,9 +243,9 @@
                 [value]="proximaParcela()"
                 (input)="escolherProximaParcela($any($event.target).value)"
               />
-              <label for="lancamento-fatura-parcela"
-                >{{ 'Fatura da parcela {n}' | t: { n: proximaParcela() } }}</label
-              >
+              <label for="lancamento-fatura-parcela">{{
+                'Fatura da parcela {n}' | t: { n: proximaParcela() }
+              }}</label>
               <input
                 appCampo
                 id="lancamento-fatura-parcela"
@@ -250,7 +256,7 @@
             </div>
           }
           @if (tentou() && erroParcelas(); as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-parcelas">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-parcelas">{{ mensagem | t }}</p>
           }
 
           @if (previaCompra(); as previa) {
@@ -301,7 +307,9 @@
                   <p class="ajuda" data-testid="nova-carteira-previa">{{ previa }}</p>
                 }
                 @if (novaErro(); as mensagem) {
-                  <p class="erro" role="alert" data-testid="erro-nova-carteira">{{ mensagem }}</p>
+                  <p class="erro" role="alert" data-testid="erro-nova-carteira">
+                    {{ mensagem | t }}
+                  </p>
                 }
                 <button
                   z-button
@@ -317,7 +325,9 @@
               </div>
             }
           } @else {
-            <label for="lancamento-carteira">{{ ehTransferencia() ? ('De' | t) : ('Carteira' | t) }}</label>
+            <label for="lancamento-carteira">{{
+              ehTransferencia() ? ('De' | t) : ('Carteira' | t)
+            }}</label>
             <select
               z-native-select
               id="lancamento-carteira"
@@ -330,7 +340,10 @@
             </select>
             @if (avisoDataAnterior()) {
               <p class="aviso" role="status" data-testid="aviso-data-anterior">
-                {{ 'Esta data é anterior ao saldo inicial da carteira. O saldo inicial já deveria incluir este valor.' | t }}
+                {{
+                  'Esta data é anterior ao saldo inicial da carteira. O saldo inicial já deveria incluir este valor.'
+                    | t
+                }}
               </p>
             }
           }
@@ -351,12 +364,14 @@
             </select>
             @if (erroDestino(); as mensagem) {
               @if (tentou()) {
-                <p class="erro" role="alert" data-testid="erro-destino">{{ mensagem }}</p>
+                <p class="erro" role="alert" data-testid="erro-destino">{{ mensagem | t }}</p>
               }
             }
           }
           @if (tentou() && !carregandoCarteiras() && walletId() === '' && !criandoCarteira()) {
-            <p class="erro" role="alert" data-testid="erro-carteira">{{ 'Escolha uma carteira.' | t }}</p>
+            <p class="erro" role="alert" data-testid="erro-carteira">
+              {{ 'Escolha uma carteira.' | t }}
+            </p>
           }
         </div>
       }
@@ -390,7 +405,12 @@
         </button>
       }
       @if (dividindo()) {
-        <div class="mini" role="group" [attr.aria-label]="'Dividir' | t" data-testid="dividir-painel">
+        <div
+          class="mini"
+          role="group"
+          [attr.aria-label]="'Dividir' | t"
+          data-testid="dividir-painel"
+        >
           <div class="divisao-topo">
             <strong>{{ 'Dividir' | t }}</strong>
             <button
@@ -426,7 +446,9 @@
           </div>
           @if (tagsDeAcerto().length === 0) {
             <p class="ajuda" data-testid="sem-tags-acerto">
-              {{ 'Você ainda não tem tags de acerto. Marque uma tag como "de acerto" em Tags.' | t }}
+              {{
+                'Você ainda não tem tags de acerto. Marque uma tag como "de acerto" em Tags.' | t
+              }}
             </p>
           }
           @for (parte of partes(); track $index; let i = $index) {
@@ -482,7 +504,7 @@
             </button>
           }
           @if (calculoDivisao().erro; as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-divisao">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-divisao">{{ mensagem | t }}</p>
           }
         </div>
       }
@@ -499,12 +521,16 @@
             {{ 'Dividida em {n}' | t: { n: seloDivisao } }}
           </button>
           @if (outrasPartesAbertas()) {
-            <ul class="outras-partes" data-testid="outras-partes" [attr.aria-label]="'Outras partes' | t">
+            <ul
+              class="outras-partes"
+              data-testid="outras-partes"
+              [attr.aria-label]="'Outras partes' | t"
+            >
               @if (carregandoPartes()) {
                 <li role="status">{{ 'Carregando…' | t }}</li>
               }
               @if (erroPartes(); as mensagem) {
-                <li class="erro" role="alert">{{ mensagem }}</li>
+                <li class="erro" role="alert">{{ mensagem | t }}</li>
               }
               @for (o of outrasPartes(); track o.id) {
                 <li data-testid="outra-parte">{{ o.rotulo }} — {{ o.valor | brl }}</li>
@@ -578,7 +604,7 @@
       }
 
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert" data-testid="erro-lancamento">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="erro-lancamento">{{ mensagem | t }}</p>
       }
 
       @if (duplicando()) {
@@ -596,7 +622,7 @@
             [ngModelOptions]="{ standalone: true }"
           />
           @if (erroDuplicar(); as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-duplicar">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-duplicar">{{ mensagem | t }}</p>
           }
           <button
             z-button
@@ -622,9 +648,17 @@
       }
 
       @if (repetindo()) {
-        <div class="mini" role="group" [attr.aria-label]="'Repetir todo mês' | t" data-testid="repetir-painel">
+        <div
+          class="mini"
+          role="group"
+          [attr.aria-label]="'Repetir todo mês' | t"
+          data-testid="repetir-painel"
+        >
           <p class="ajuda">
-            {{ 'Este lançamento passa a ser a ocorrência do mês dele e os próximos meses são criados.' | t }}
+            {{
+              'Este lançamento passa a ser a ocorrência do mês dele e os próximos meses são criados.'
+                | t
+            }}
           </p>
           <label for="repetir-fim">{{ 'Término' | t }}</label>
           <select
@@ -667,7 +701,7 @@
             />
           }
           @if (erroRepetir(); as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-repetir">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-repetir">{{ mensagem | t }}</p>
           }
           <button
             z-button

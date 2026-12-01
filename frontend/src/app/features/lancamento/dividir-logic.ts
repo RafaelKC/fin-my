@@ -115,8 +115,8 @@ export function calcularDivisao(
   if (diferenca === 0) return { valores, diferenca, aviso: null, erro: null };
   const aviso =
     diferenca > 0
-        ? t('Faltam {valor}', { valor: formatBrl(diferenca) })
-        : t('Sobram {valor}', { valor: formatBrl(-diferenca) });
+      ? t('Faltam {valor}', { valor: formatBrl(diferenca) })
+      : t('Sobram {valor}', { valor: formatBrl(-diferenca) });
   return { valores, diferenca, aviso, erro: aviso };
 }
 

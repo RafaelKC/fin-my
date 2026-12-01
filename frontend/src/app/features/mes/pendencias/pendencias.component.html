@@ -1,7 +1,10 @@
 <section class="aviso" data-testid="pendencias" [attr.aria-label]="'Pendências' | t">
   <p class="texto" data-testid="pendencias-aviso">
     <strong>{{ titulo() }}:</strong>
-    {{ 'a receber' | t }} <span data-testid="pendencias-receber">{{ resumo().toReceiveCents | brl }}</span> {{ '· a pagar' | t }} <span data-testid="pendencias-pagar">{{ resumo().toPayCents | brl }}</span>
+    {{ 'a receber' | t }}
+    <span data-testid="pendencias-receber">{{ resumo().toReceiveCents | brl }}</span>
+    {{ '· a pagar' | t }}
+    <span data-testid="pendencias-pagar">{{ resumo().toPayCents | brl }}</span>
   </p>
   <button
     z-button
@@ -19,7 +22,7 @@
   @if (aberta()) {
     <div id="lista-pendencias" class="lista" data-testid="pendencias-lista">
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert" data-testid="pendencias-erro">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="pendencias-erro">{{ mensagem | t }}</p>
       }
       @if (carregando() && itens().length === 0) {
         <p role="status">{{ 'Carregando…' | t }}</p>

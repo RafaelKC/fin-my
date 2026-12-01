@@ -20,7 +20,8 @@ export type ConfirmarResultado = string | null;
 @Component({
   selector: 'app-confirmar-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     ZardButtonComponent,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,

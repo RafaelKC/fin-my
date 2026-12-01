@@ -4,14 +4,16 @@
   }
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert" data-testid="erro-cartao">{{ mensagem }}</div>
+    <div class="aviso" role="alert" data-testid="erro-cartao">{{ mensagem | t }}</div>
   }
 
   @if (carregando()) {
     <p role="status">{{ 'Carregando…' | t }}</p>
   } @else if (carteiras().length === 0) {
     <p class="vazio" data-testid="sem-carteiras">
-      {{ 'Cadastre uma carteira antes de criar um cartão: é dela que a fatura costuma ser paga.' | t }}
+      {{
+        'Cadastre uma carteira antes de criar um cartão: é dela que a fatura costuma ser paga.' | t
+      }}
       @if (!embutido()) {
         <a routerLink="/carteiras/nova">{{ 'Nova carteira' | t }}</a>
       }
@@ -38,7 +40,7 @@
           [attr.aria-describedby]="erroDoNome() ? 'nome-erro' : null"
         />
         @if (erroDoNome(); as mensagem) {
-          <span class="erro" id="nome-erro">{{ mensagem }}</span>
+          <span class="erro" id="nome-erro">{{ mensagem | t }}</span>
         }
       </div>
 
@@ -57,7 +59,7 @@
             [attr.aria-describedby]="erroDoDia('closingDay') ? 'fechamento-erro' : null"
           />
           @if (erroDoDia('closingDay'); as mensagem) {
-            <span class="erro" id="fechamento-erro">{{ mensagem }}</span>
+            <span class="erro" id="fechamento-erro">{{ mensagem | t }}</span>
           }
         </div>
         <div class="campo">
@@ -74,7 +76,7 @@
             [attr.aria-describedby]="erroDoDia('dueDay') ? 'vencimento-erro' : null"
           />
           @if (erroDoDia('dueDay'); as mensagem) {
-            <span class="erro" id="vencimento-erro">{{ mensagem }}</span>
+            <span class="erro" id="vencimento-erro">{{ mensagem | t }}</span>
           }
         </div>
       </div>
@@ -93,7 +95,7 @@
           }
         </select>
         @if (erroDaCarteira(); as mensagem) {
-          <span class="erro" id="carteira-erro">{{ mensagem }}</span>
+          <span class="erro" id="carteira-erro">{{ mensagem | t }}</span>
         }
       </div>
 
@@ -177,7 +179,9 @@
         }
         @if (c.hasPurchases) {
           <p class="ajuda" data-testid="so-arquivar">
-            {{ 'Este cartão tem compras ou pagamentos: não pode ser excluído, apenas arquivado.' | t }}
+            {{
+              'Este cartão tem compras ou pagamentos: não pode ser excluído, apenas arquivado.' | t
+            }}
           </p>
         } @else {
           <button

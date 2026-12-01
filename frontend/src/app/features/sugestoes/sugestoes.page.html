@@ -1,11 +1,13 @@
 <main class="pagina">
   <h1>{{ 'Sugestões' | t }}</h1>
   <p class="ajuda">
-    {{ 'Lançamentos lidos das notificações do banco no celular. Confira e lance, ou descarte.' | t }}
+    {{
+      'Lançamentos lidos das notificações do banco no celular. Confira e lance, ou descarte.' | t
+    }}
   </p>
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert">{{ mensagem }}</div>
+    <div class="aviso" role="alert">{{ mensagem | t }}</div>
   }
 
   @if (carregando()) {
@@ -39,7 +41,9 @@
             >
           </div>
           <div class="acoes">
-            <button type="button" class="descartar" (click)="descartar(s)">{{ 'Descartar' | t }}</button>
+            <button type="button" class="descartar" (click)="descartar(s)">
+              {{ 'Descartar' | t }}
+            </button>
             <button type="button" class="lancar" (click)="lancar(s)">{{ 'Lançar' | t }}</button>
           </div>
         </li>

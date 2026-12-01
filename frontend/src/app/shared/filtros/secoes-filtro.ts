@@ -121,7 +121,7 @@ export class FiltroCategorias {
       @if (carregando()) {
         <p class="ajuda" role="status">{{ 'Carregando tags…' | t }}</p>
       } @else if (erro(); as mensagem) {
-        <p class="erro" role="alert" data-testid="erro-filtro-tags">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="erro-filtro-tags">{{ mensagem | t }}</p>
       } @else if (doPainel().length === 0) {
         <p class="ajuda" data-testid="filtro-tags-vazio">{{ 'Você ainda não tem tags.' | t }}</p>
       } @else {

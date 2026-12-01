@@ -12,7 +12,7 @@
   <section class="agora" aria-labelledby="titulo-agora" data-testid="agora">
     <h2 id="titulo-agora">{{ 'Agora' | t }}</h2>
     @if (erroAgora(); as mensagem) {
-      <p class="erro" role="alert" data-testid="erro-agora">{{ mensagem }}</p>
+      <p class="erro" role="alert" data-testid="erro-agora">{{ mensagem | t }}</p>
     } @else if (agora(); as a) {
       <div class="blocos">
         <section class="bloco" aria-labelledby="agora-carteiras" data-testid="agora-carteiras">
@@ -47,7 +47,9 @@
         <section class="bloco" aria-labelledby="agora-faturas" data-testid="agora-faturas">
           <h3 id="agora-faturas">{{ 'Faturas nos próximos 30 dias' | t }}</h3>
           @if (a.invoices.length === 0) {
-            <p class="vazio" data-testid="agora-sem-faturas">{{ 'Nenhuma fatura a vencer.' | t }}</p>
+            <p class="vazio" data-testid="agora-sem-faturas">
+              {{ 'Nenhuma fatura a vencer.' | t }}
+            </p>
           } @else {
             <ul class="lista">
               @for (f of a.invoices; track f.creditCardId + f.dueMonth) {
@@ -59,7 +61,8 @@
                     {{ f.creditCardName }}
                   </a>
                   <span class="nota">
-                    {{ 'vence {data}' | t: { data: formatarData(f.dueDate) } }} · {{ rotuloSituacao[f.status] | t }}
+                    {{ 'vence {data}' | t: { data: formatarData(f.dueDate) } }} ·
+                    {{ rotuloSituacao[f.status] | t }}
                   </span>
                   <strong>{{ f.remainingCents | brl }}</strong>
                 </li>
@@ -82,9 +85,9 @@
               {{ '· a pagar' | t }}
               <span data-testid="agora-pendencias-pagar">{{ a.pending.toPayCents | brl }}</span>
             </p>
-            <a [routerLink]="['/mes', mesAtual()]" data-testid="agora-ver-pendencias"
-              >{{ 'Ver no mês de hoje' | t }}</a
-            >
+            <a [routerLink]="['/mes', mesAtual()]" data-testid="agora-ver-pendencias">{{
+              'Ver no mês de hoje' | t
+            }}</a>
           }
         </section>
 
@@ -98,11 +101,13 @@
                 <li data-testid="agora-acerto">
                   @if (ehCredito(s.accumulatedCents)) {
                     <span>{{
-                      'Crédito da {nome}: {valor}' | t: { nome: s.tagName, valor: (abs(s.accumulatedCents) | brl) }
+                      'Crédito da {nome}: {valor}'
+                        | t: { nome: s.tagName, valor: (abs(s.accumulatedCents) | brl) }
                     }}</span>
                   } @else {
                     <span>{{
-                      '{nome} te deve {valor}' | t: { nome: s.tagName, valor: (s.accumulatedCents | brl) }
+                      '{nome} te deve {valor}'
+                        | t: { nome: s.tagName, valor: (s.accumulatedCents | brl) }
                     }}</span>
                   }
                 </li>
@@ -162,15 +167,17 @@
   </div>
 
   @if (erro(); as mensagem) {
-    <p class="erro" role="alert" data-testid="erro-painel">{{ mensagem }}</p>
+    <p class="erro" role="alert" data-testid="erro-painel">{{ mensagem | t }}</p>
   } @else if (painel() !== null) {
     <div class="visao">
       <div class="tabela-rolavel">
         <table class="tabela" data-testid="painel-tabela">
           <caption class="so-leitor">
             {{
-              (leitura() === 'planned' ? 'Painel de {ano} (Previsto)' : 'Painel de {ano} (Realizado)')
-                | t: { ano: ano() }
+              (leitura() === 'planned'
+                ? 'Painel de {ano} (Previsto)'
+                : 'Painel de {ano} (Realizado)'
+              ) | t: { ano: ano() }
             }}
           </caption>
           <thead>

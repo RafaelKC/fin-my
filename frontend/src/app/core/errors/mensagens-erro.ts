@@ -24,7 +24,7 @@ const EN_POR_CODIGO: Readonly<Record<string, string>> = {
   'tag.settlement_conflict': 'Some entries would end up with two settlement tags.',
 };
 
-export function mensagemPorCodigo(codigo: string | undefined, _detail: string): string | null {
+export function mensagemPorCodigo(codigo: string | undefined): string | null {
   if (idiomaAtual() !== 'en' || codigo === undefined) return null;
   return EN_POR_CODIGO[codigo] ?? null;
 }

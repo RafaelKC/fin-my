@@ -4,7 +4,7 @@
   }
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert" data-testid="erro-carteira">{{ mensagem }}</div>
+    <div class="aviso" role="alert" data-testid="erro-carteira">{{ mensagem | t }}</div>
   }
 
   @if (carregando()) {
@@ -38,7 +38,7 @@
           [attr.aria-describedby]="erroDoNome() ? 'nome-erro' : null"
         />
         @if (erroDoNome(); as mensagem) {
-          <span class="erro" id="nome-erro">{{ mensagem }}</span>
+          <span class="erro" id="nome-erro">{{ mensagem | t }}</span>
         }
       </div>
 

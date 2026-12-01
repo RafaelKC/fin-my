@@ -6,7 +6,6 @@ import {
   formatBrl,
   generateInstallments,
   invoiceFor,
-  monthLabel,
   parseTypedValue,
   ValueExpressionErrors,
 } from '../../core/money';
@@ -77,7 +76,10 @@ export function previaCompra(e: EntradaPrevia): string | null {
     const quais =
       restantes === 1
         ? `${e.parcelas}/${e.parcelas}`
-        : t('{de} a {ate}', { de: `${e.proxima}/${e.parcelas}`, ate: `${e.parcelas}/${e.parcelas}` });
+        : t('{de} a {ate}', {
+            de: `${e.proxima}/${e.parcelas}`,
+            ate: `${e.parcelas}/${e.parcelas}`,
+          });
     const rotulo =
       restantes === 1 ? t('1 parcela restante') : t('{n} parcelas restantes', { n: restantes });
     return t('{rotulo} ({quais}) de {valor} — {sufixo}', {

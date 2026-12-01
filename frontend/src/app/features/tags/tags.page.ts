@@ -20,7 +20,14 @@ export type PainelTag =
 @Component({
   selector: 'app-tags-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, ZardButtonComponent, CampoDirective, ZardNativeSelectDirective, FormsModule, Icone],
+  imports: [
+    TPipe,
+    ZardButtonComponent,
+    CampoDirective,
+    ZardNativeSelectDirective,
+    FormsModule,
+    Icone,
+  ],
   templateUrl: './tags.page.html',
   styleUrl: './tags.page.scss',
 })

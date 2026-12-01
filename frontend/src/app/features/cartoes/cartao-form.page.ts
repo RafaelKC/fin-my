@@ -26,7 +26,8 @@ const TEM_COMPRAS = traduzivel('Este cartão tem compras ou pagamentos. Você po
 @Component({
   selector: 'app-cartao-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     BancoPicker,
     ZardButtonComponent,
     CampoDirective,
@@ -219,7 +220,9 @@ export class CartaoFormPage {
     }
     const data: ConfirmarData = {
       titulo: t('Excluir cartão'),
-      mensagem: t('Excluir "{nome}" definitivamente? Isso não pode ser desfeito.', { nome: atual.name }),
+      mensagem: t('Excluir "{nome}" definitivamente? Isso não pode ser desfeito.', {
+        nome: atual.name,
+      }),
       confirmar: t('Excluir'),
     };
     this.dialog
@@ -253,13 +256,15 @@ export class CartaoFormPage {
         this.ocupado.set(false);
         const problem = asProblem(error);
         if (problem?.code === 'credit_card.name_taken') {
-          this.erroNome.set(problem.detail ? t(problem.detail) : t('Já existe um cartão com esse nome.'));
+          this.erroNome.set(
+            problem.detail ? t(problem.detail) : t('Já existe um cartão com esse nome.'),
+          );
           return;
         }
         if (problem?.code === 'wallet.archived' || problem?.code === 'wallet.required') {
           this.erroCarteira.set(
-          problem.detail ? t(problem.detail) : t('Escolha outra carteira de pagamento.'),
-        );
+            problem.detail ? t(problem.detail) : t('Escolha outra carteira de pagamento.'),
+          );
           return;
         }
         this.erro.set(problemMessage(error));

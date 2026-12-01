@@ -8,7 +8,9 @@
     [attr.aria-controls]="nome() + '-painel'"
     [attr.aria-expanded]="aberto()"
     [attr.aria-pressed]="quantos() > 0"
-    [attr.aria-label]="quantos() > 0 ? ('Filtros, {n} ligados' | t: { n: quantos() }) : ('Filtros' | t)"
+    [attr.aria-label]="
+      quantos() > 0 ? ('Filtros, {n} ligados' | t: { n: quantos() }) : ('Filtros' | t)
+    "
     (click)="abrir()"
   >
     <app-icone nome="filter" tamanho="1rem" />

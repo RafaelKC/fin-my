@@ -89,15 +89,18 @@ import { CampoData } from '../../shared/campo-data/campo-data';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 import { TPipe, t, traduzivel } from '@/core/i18n';
 
-export const MENSAGEM_SEM_CONEXAO_LANCAMENTO = 
-  traduzivel('Sem conexão. O lançamento não foi salvo; tente de novo.');
+export const MENSAGEM_SEM_CONEXAO_LANCAMENTO = traduzivel(
+  'Sem conexão. O lançamento não foi salvo; tente de novo.',
+);
 export const ERRO_MESMA_CARTEIRA = traduzivel('Escolha carteiras diferentes.');
-export const MENSAGEM_CONFLITO = 
-  traduzivel('Este lançamento foi alterado em outro aparelho. Os dados foram recarregados; confira e salve de novo.');
+export const MENSAGEM_CONFLITO = traduzivel(
+  'Este lançamento foi alterado em outro aparelho. Os dados foram recarregados; confira e salve de novo.',
+);
 export const ERRO_CREDITO_A_VISTA = traduzivel('Estorno ou crédito é sempre à vista.');
 export const AVISO_ESTORNO = traduzivel('Lançado como estorno/crédito');
-export const AVISO_DATA_ANTERIOR = 
-  traduzivel('Esta data é anterior ao saldo inicial da carteira. O saldo inicial já deveria incluir este valor.');
+export const AVISO_DATA_ANTERIOR = traduzivel(
+  'Esta data é anterior ao saldo inicial da carteira. O saldo inicial já deveria incluir este valor.',
+);
 
 const DATA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -164,7 +167,8 @@ type AcaoEmCurso = 'salvar' | 'salvar-outro' | 'excluir' | 'duplicar' | 'repetir
 @Component({
   selector: 'app-lancamento-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     CategoriaPicker,
     ZardButtonComponent,
     CampoDirective,

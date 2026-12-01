@@ -14,7 +14,7 @@ import { ZardDropdownImports } from '@/shared/components/dropdown';
 import { BrlPipe } from '../../core/money';
 import { LinhaTabela, ResumoMes, itensDoMes, nomeDoMes } from './planejamento-logic';
 import { InvoiceCell, PlanningCell } from './planning.models';
-import { TPipe } from '@/core/i18n';
+import { TPipe, nomeDoMesNaFrase, traduzivel } from '@/core/i18n';
 
 interface Secao {
   id: 'entradas' | 'saidas' | 'faturas';
@@ -33,7 +33,8 @@ interface Secao {
 @Component({
   selector: 'app-planejamento-mes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     BrlPipe,
     Icone,
     NgTemplateOutlet,
@@ -62,6 +63,8 @@ export class MesPlanejamento {
   protected readonly mostrarVazios = linkedSignal({ source: this.mes, computation: () => false });
 
   protected readonly nome = computed(() => nomeDoMes(this.mes()));
+  /** Nome do mês no meio da frase: `março` (pt) / `March` (en). */
+  protected readonly nomeNaFrase = computed(() => nomeDoMesNaFrase(this.mes()));
   protected readonly ano = computed(() => this.mes().slice(0, 4));
   protected readonly primeiro = computed(() => this.mes().endsWith('-01'));
   protected readonly ultimo = computed(() => this.mes().endsWith('-12'));
@@ -78,17 +81,23 @@ export class MesPlanejamento {
     return [
       secao(
         'entradas',
-        'Entradas',
+        traduzivel('Entradas'),
         'arrow_down_left',
-        'O que você espera receber.',
+        traduzivel('O que você espera receber.'),
         this.entradas(),
       ),
-      secao('saidas', 'Saídas', 'arrow_up_right', 'Contas e gastos previstos.', this.saidas()),
+      secao(
+        'saidas',
+        traduzivel('Saídas'),
+        'arrow_up_right',
+        traduzivel('Contas e gastos previstos.'),
+        this.saidas(),
+      ),
       secao(
         'faturas',
-        'Cartões',
+        traduzivel('Cartões'),
         'credit_card',
-        'Quanto você espera gastar em cada cartão (estimativa da fatura).',
+        traduzivel('Quanto você espera gastar em cada cartão (estimativa da fatura).'),
         this.faturas(),
       ),
     ];

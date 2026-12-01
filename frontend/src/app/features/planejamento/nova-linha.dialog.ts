@@ -10,7 +10,7 @@ import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
-import { TPipe } from '@/core/i18n';
+import { TPipe, t } from '@/core/i18n';
 
 export interface OpcaoCarteira {
   id: string;
@@ -46,7 +46,8 @@ export interface NovaLinhaResultado {
 @Component({
   selector: 'app-nova-linha-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     ZardButtonComponent,
     CampoDirective,
     ZardDialogFooterComponent,
@@ -60,7 +61,10 @@ export interface NovaLinhaResultado {
     <h2 z-dialog-title>{{ 'Novo item' | t }}</h2>
     <div class="dialogo-corpo">
       <p class="ajuda">
-        {{ 'Um item é algo que entra ou sai do seu dinheiro, como "Salário", "IPVA" ou "Academia". O valor vira um lançamento previsto em cada mês marcado.' | t }}
+        {{
+          'Um item é algo que entra ou sai do seu dinheiro, como "Salário", "IPVA" ou "Academia". O valor vira um lançamento previsto em cada mês marcado.'
+            | t
+        }}
       </p>
       <div class="campo">
         <span id="nl-tipo">{{ 'Tipo' | t }}</span>
@@ -124,7 +128,7 @@ export interface NovaLinhaResultado {
         }
       </fieldset>
       @if (erroValor(); as mensagem) {
-        <p class="erro" role="alert" data-testid="nova-linha-erro">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="nova-linha-erro">{{ mensagem | t }}</p>
       }
       <details class="mais" data-testid="nova-linha-mais">
         <summary>{{ 'Carteira e dia do mês' | t }}</summary>
@@ -205,7 +209,7 @@ export class NovaLinhaDialog {
     if (texto === '') return null;
     const analise = parseTypedValue(texto, false);
     if (!analise.ok) return valueExpressionMessage(analise.error);
-    return this.meses().size === 0 ? 'Marque ao menos um mês para o valor.' : null;
+    return this.meses().size === 0 ? t('Marque ao menos um mês para o valor.') : null;
   });
 
   protected readonly diaValido = computed(() => {

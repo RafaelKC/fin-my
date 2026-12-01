@@ -69,11 +69,10 @@ export class PainelPage {
     return hoje === null ? null : mesDeHojeNoAno(hoje, this.ano());
   });
   protected readonly mesAtual = computed(() => (this.agora()?.today ?? today()).slice(0, 7));
-  protected readonly descricaoGrafico = computed(
-    () =>
-      this.leitura() === 'planned'
-        ? t('Previsto de {ano}', { ano: this.ano() })
-        : t('Realizado de {ano}', { ano: this.ano() }),
+  protected readonly descricaoGrafico = computed(() =>
+    this.leitura() === 'planned'
+      ? t('Previsto de {ano}', { ano: this.ano() })
+      : t('Realizado de {ano}', { ano: this.ano() }),
   );
 
   protected readonly rotuloSituacao = ROTULO_SITUACAO_FATURA;

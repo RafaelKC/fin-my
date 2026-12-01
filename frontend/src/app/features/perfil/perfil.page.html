@@ -6,7 +6,7 @@
     <h2 id="titulo-nome">{{ 'Seu nome' | t }}</h2>
     <form class="form" [formGroup]="formNome" (ngSubmit)="salvarNome()" novalidate>
       @if (erroNome(); as mensagem) {
-        <div class="aviso" role="alert" data-testid="erro-nome">{{ mensagem }}</div>
+        <div class="aviso" role="alert" data-testid="erro-nome">{{ mensagem | t }}</div>
       }
       @if (nomeSalvo()) {
         <div class="confirmacao" role="status" data-testid="nome-salvo">
@@ -26,7 +26,7 @@
           [attr.aria-describedby]="erroNomeCampo('nome') ? 'nome-erro' : null"
         />
         @if (erroNomeCampo('nome'); as mensagem) {
-          <span class="erro" id="nome-erro">{{ mensagem }}</span>
+          <span class="erro" id="nome-erro">{{ mensagem | t }}</span>
         }
       </div>
       <button z-button type="submit" class="enviar" [disabled]="salvandoNome()">
@@ -39,7 +39,7 @@
     <h2 id="titulo-espaco">{{ 'Espaço' | t }}</h2>
     <form class="form" [formGroup]="formEspaco" (ngSubmit)="salvarEspaco()" novalidate>
       @if (erroEspaco(); as mensagem) {
-        <div class="aviso" role="alert" data-testid="erro-espaco">{{ mensagem }}</div>
+        <div class="aviso" role="alert" data-testid="erro-espaco">{{ mensagem | t }}</div>
       }
       @if (espacoSalvo()) {
         <div class="confirmacao" role="status" data-testid="espaco-salvo">
@@ -58,7 +58,7 @@
           [attr.aria-describedby]="erroNomeCampo('espaco') ? 'espaco-erro' : null"
         />
         @if (erroNomeCampo('espaco'); as mensagem) {
-          <span class="erro" id="espaco-erro">{{ mensagem }}</span>
+          <span class="erro" id="espaco-erro">{{ mensagem | t }}</span>
         }
       </div>
       <button z-button type="submit" class="enviar" [disabled]="salvandoEspaco()">
@@ -71,7 +71,7 @@
     <h2 id="titulo-senha">{{ 'Trocar senha' | t }}</h2>
     <form class="form" [formGroup]="formSenha" (ngSubmit)="trocarSenha()" novalidate>
       @if (erroSenhaGeral(); as mensagem) {
-        <div class="aviso" role="alert" data-testid="erro-senha">{{ mensagem }}</div>
+        <div class="aviso" role="alert" data-testid="erro-senha">{{ mensagem | t }}</div>
       }
       @if (senhaTrocada()) {
         <div class="confirmacao" role="status" data-testid="senha-trocada">
@@ -92,7 +92,7 @@
           [attr.aria-describedby]="erroSenha('currentPassword') ? 'senha-atual-erro' : null"
         />
         @if (erroSenha('currentPassword'); as mensagem) {
-          <span class="erro" id="senha-atual-erro">{{ mensagem }}</span>
+          <span class="erro" id="senha-atual-erro">{{ mensagem | t }}</span>
         }
       </div>
 
@@ -119,9 +119,11 @@
             <app-icone [nome]="senhaVisivel() ? 'visibility_off' : 'visibility'" />
           </button>
         </div>
-        <span class="ajuda" id="senha-nova-ajuda">{{ 'Mínimo de {n} caracteres.' | t: { n: senhaMin } }}</span>
+        <span class="ajuda" id="senha-nova-ajuda">{{
+          'Mínimo de {n} caracteres.' | t: { n: senhaMin }
+        }}</span>
         @if (erroSenha('newPassword'); as mensagem) {
-          <span class="erro" id="senha-nova-erro">{{ mensagem }}</span>
+          <span class="erro" id="senha-nova-erro">{{ mensagem | t }}</span>
         }
       </div>
 
@@ -145,7 +147,9 @@
           [disabled]="salvandoPreferencias()"
           (change)="escolherPreferencia('language', $event)"
         >
-          <option value="pt-BR" [selected]="preferencias().language === 'pt-BR'">Português (Brasil)</option>
+          <option value="pt-BR" [selected]="preferencias().language === 'pt-BR'">
+            Português (Brasil)
+          </option>
           <option value="en" [selected]="preferencias().language === 'en'">English</option>
         </select>
       </div>
@@ -186,7 +190,7 @@
       </div>
     </div>
     @if (erroPreferencias(); as mensagem) {
-      <div class="aviso" role="alert" data-testid="erro-preferencias">{{ mensagem }}</div>
+      <div class="aviso" role="alert" data-testid="erro-preferencias">{{ mensagem | t }}</div>
     }
   </section>
 
@@ -319,6 +323,8 @@
   <app-app-android />
 
   <section class="secao">
-    <button type="button" class="sair" [disabled]="saindo()" (click)="sair()">{{ 'Sair' | t }}</button>
+    <button type="button" class="sair" [disabled]="saindo()" (click)="sair()">
+      {{ 'Sair' | t }}
+    </button>
   </section>
 </main>

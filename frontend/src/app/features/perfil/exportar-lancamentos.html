@@ -2,7 +2,7 @@
   <h2 id="titulo-exportar">{{ 'Exportar lançamentos (CSV)' | t }}</h2>
   <form class="form" [formGroup]="form" (ngSubmit)="exportar()" novalidate>
     @if (erro(); as mensagem) {
-      <div class="aviso" role="alert" data-testid="erro-exportar">{{ mensagem }}</div>
+      <div class="aviso" role="alert" data-testid="erro-exportar">{{ mensagem | t }}</div>
     }
     @if (exportado(); as nome) {
       <div class="confirmacao" role="status" data-testid="exportado">

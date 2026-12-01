@@ -24,7 +24,7 @@
   </header>
 
   @if (erro(); as mensagem) {
-    <p class="erro" role="alert" data-testid="erro-acertos">{{ mensagem }}</p>
+    <p class="erro" role="alert" data-testid="erro-acertos">{{ mensagem | t }}</p>
   } @else if (linhas(); as lista) {
     @if (lista.length === 0) {
       <div class="vazio" data-testid="sem-acertos">
@@ -104,7 +104,8 @@
             @if (ehCredito(row)) {
               <dd class="credito" data-testid="saldo">
                 {{
-                  'Crédito da {nome}: {valor}' | t: { nome: row.tagName, valor: (abs(row.accumulatedCents) | brl) }
+                  'Crédito da {nome}: {valor}'
+                    | t: { nome: row.tagName, valor: (abs(row.accumulatedCents) | brl) }
                 }}
               </dd>
             } @else {
@@ -129,7 +130,7 @@
         @if (linhaAberta(row)) {
           <div class="detalhe" data-testid="detalhe">
             @if (erroItens(); as mensagem) {
-              <p class="erro" role="alert">{{ mensagem }}</p>
+              <p class="erro" role="alert">{{ mensagem | t }}</p>
             } @else if (itens() === null) {
               <p role="status">{{ 'Carregando…' | t }}</p>
             } @else if (itensAbertos().length === 0) {

@@ -12,7 +12,7 @@
       </div>
     }
     @if (erroGeral(); as mensagem) {
-      <div class="aviso" role="alert" data-testid="erro-geral">{{ mensagem }}</div>
+      <div class="aviso" role="alert" data-testid="erro-geral">{{ mensagem | t }}</div>
     }
 
     <div class="campo">

@@ -79,7 +79,7 @@
   </section>
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert" data-testid="erro-guia">{{ mensagem }}</div>
+    <div class="aviso" role="alert" data-testid="erro-guia">{{ mensagem | t }}</div>
   }
 
   <footer class="acoes">

@@ -64,7 +64,8 @@ const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
 @Component({
   selector: 'app-fatura-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     CategoriaBadge,
     ZardButtonComponent,
     RouterLink,
@@ -226,7 +227,8 @@ export class FaturaPage {
       return;
     }
     this.perguntarEscopo<'this' | 'this_and_following'>({
-      titulo: direcao === 'next' ? t('Mover para a próxima fatura') : t('Mover para a fatura anterior'),
+      titulo:
+        direcao === 'next' ? t('Mover para a próxima fatura') : t('Mover para a fatura anterior'),
       mensagem: t('Mover só esta parcela ou esta e as seguintes?'),
       opcoes: [
         { valor: 'this', rotulo: t('Só esta') },

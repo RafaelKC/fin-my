@@ -9,7 +9,7 @@
       (click)="voltar.emit()"
     >
       <app-icone nome="calendar_month" />
-      Ver o ano de {{ ano() }}
+      {{ 'Ver o ano de {ano}' | t: { ano: ano() } }}
     </button>
   </div>
 
@@ -24,7 +24,9 @@
     >
       <app-icone nome="chevron_left" />
     </button>
-    <h2 class="titulo" data-testid="mes-plano-titulo">{{ nome() }} de {{ ano() }}</h2>
+    <h2 class="titulo" data-testid="mes-plano-titulo">
+      {{ '{mes} de {ano}' | t: { mes: nome(), ano: ano() } }}
+    </h2>
     <button
       type="button"
       class="seta"
@@ -43,14 +45,18 @@
         <dt>{{ 'Entradas planejadas' | t }}</dt>
         <dd data-testid="mes-plano-entradas">{{ r.entradasPrevistas | brl }}</dd>
         @if (r.entradasRealizadas !== null) {
-          <dd class="realizado">realizado {{ r.entradasRealizadas | brl }}</dd>
+          <dd class="realizado">
+            {{ 'realizado {valor}' | t: { valor: (r.entradasRealizadas | brl) } }}
+          </dd>
         }
       </div>
       <div>
         <dt>{{ 'Saídas planejadas' | t }}</dt>
         <dd data-testid="mes-plano-saidas">{{ r.saidasPrevistas | brl }}</dd>
         @if (r.saidasRealizadas !== null) {
-          <dd class="realizado">realizado {{ r.saidasRealizadas | brl }}</dd>
+          <dd class="realizado">
+            {{ 'realizado {valor}' | t: { valor: (r.saidasRealizadas | brl) } }}
+          </dd>
         }
       </div>
       <div>
@@ -75,7 +81,7 @@
   <div class="acoes-mes">
     <button z-button type="button" data-testid="novo-item-mes" (click)="novoItem.emit()">
       <app-icone nome="add" />
-      Novo item em {{ nome().toLowerCase() }}
+      {{ 'Novo item em {mes}' | t: { mes: nomeNaFrase() } }}
     </button>
     <a z-button zType="outline" [routerLink]="['/mes', mes()]" data-testid="ver-mes">
       <app-icone nome="calendar_month" />
@@ -83,7 +89,9 @@
     </a>
   </div>
 
-  <p class="dica">Toque num item para mudar o valor planejado de {{ nome().toLowerCase() }}.</p>
+  <p class="dica">
+    {{ 'Toque num item para mudar o valor planejado de {mes}.' | t: { mes: nomeNaFrase() } }}
+  </p>
 
   @for (s of secoes(); track s.id) {
     <section
@@ -92,11 +100,13 @@
       [attr.aria-labelledby]="'t-' + s.id"
     >
       <header>
-        <h3 [id]="'t-' + s.id"><app-icone [nome]="s.icone" />{{ s.titulo }}</h3>
-        <p class="ajuda">{{ s.ajuda }}</p>
+        <h3 [id]="'t-' + s.id"><app-icone [nome]="s.icone" />{{ s.titulo | t }}</h3>
+        <p class="ajuda">{{ s.ajuda | t }}</p>
       </header>
       @if (s.comValor.length === 0 && !(mostrarVazios() && s.semValor.length > 0)) {
-        <p class="nada" data-testid="secao-vazia">Nada planejado em {{ nome().toLowerCase() }}.</p>
+        <p class="nada" data-testid="secao-vazia">
+          {{ 'Nada planejado em {mes}.' | t: { mes: nomeNaFrase() } }}
+        </p>
       }
       <ul class="itens">
         @for (l of s.comValor; track l.id) {
@@ -125,9 +135,12 @@
       @if (mostrarVazios()) {
         {{ 'Esconder itens sem valor' | t }}
       } @else {
-        Mostrar {{ totalSemValor() }}
-        {{ totalSemValor() === 1 ? ('item sem valor' | t) : ('itens sem valor' | t) }} em
-        {{ nome().toLowerCase() }}
+        {{
+          (totalSemValor() === 1
+            ? 'Mostrar {n} item sem valor em {mes}'
+            : 'Mostrar {n} itens sem valor em {mes}'
+          ) | t: { n: totalSemValor(), mes: nomeNaFrase() }
+        }}
       }
     </button>
   }
@@ -147,12 +160,16 @@
               ><app-icone nome="check_circle" />{{ 'efetivado' | t }}</span
             >
           } @else if (c.itemCount > 1) {
-            <span class="selo cinza" data-testid="item-varios">{{ c.itemCount }} lançamentos</span>
+            <span class="selo cinza" data-testid="item-varios">{{
+              '{n} lançamentos' | t: { n: c.itemCount }
+            }}</span>
           }
         }
         @if (fatura(l); as f) {
           @if (f.totalCents > 0) {
-            <span class="nota" data-testid="item-lancado">já lançado {{ f.totalCents | brl }}</span>
+            <span class="nota" data-testid="item-lancado">{{
+              'já lançado {valor}' | t: { valor: (f.totalCents | brl) }
+            }}</span>
           }
         }
       </span>

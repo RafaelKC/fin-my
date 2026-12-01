@@ -23,7 +23,14 @@ import { TPipe } from '@/core/i18n';
 @Component({
   selector: 'app-primeiros-passos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, CarteiraFormPage, CartaoFormPage, RecorrenciaFormPage, PessoaForm, ZardButtonComponent],
+  imports: [
+    TPipe,
+    CarteiraFormPage,
+    CartaoFormPage,
+    RecorrenciaFormPage,
+    PessoaForm,
+    ZardButtonComponent,
+  ],
   templateUrl: './primeiros-passos.page.html',
   styleUrl: './primeiros-passos.page.scss',
 })

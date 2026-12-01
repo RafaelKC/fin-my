@@ -85,7 +85,12 @@ export class AmountInput implements ControlValueAccessor {
     const decimal = separadores().decimal;
     return AMOUNT_KEYS.map((k) =>
       k.label === ','
-        ? { ...k, label: decimal, insert: decimal, ariaLabel: decimal === ',' ? traduzivel('vírgula') : traduzivel('ponto') }
+        ? {
+            ...k,
+            label: decimal,
+            insert: decimal,
+            ariaLabel: decimal === ',' ? traduzivel('vírgula') : traduzivel('ponto'),
+          }
         : k,
     );
   });

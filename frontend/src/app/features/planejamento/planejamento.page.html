@@ -2,27 +2,56 @@
   <header class="topo">
     <h1 data-testid="planejamento-titulo">{{ 'Planejamento' | t }}</h1>
     <p class="proposito" data-testid="planejamento-proposito">
-      {{ 'Quanto você espera receber e gastar em cada mês do ano. O que você planeja vira lançamento previsto, que aparece na tela do mês e no Painel.' | t }}
+      {{
+        'Quanto você espera receber e gastar em cada mês do ano. O que você planeja vira lançamento previsto, que aparece na tela do mês e no Painel.'
+          | t
+      }}
     </p>
     <details class="como-funciona" data-testid="como-funciona">
       <summary><app-icone nome="info" />{{ 'Como funciona?' | t }}</summary>
       <ul>
         <li>
-          <strong>{{ 'Itens' | t }}</strong>{{ ': cada item (Salário, Natal, Academia…) junta os lançamentos com a mesma descrição. Contas cadastradas como' | t }} <a routerLink="/recorrencias">{{ 'recorrência' | t }}</a> {{ 'já aparecem aqui sozinhas.' | t }}
+          <strong>{{ 'Itens' | t }}</strong>{{
+            ': cada item (Salário, Natal, Academia…) junta os lançamentos com a mesma descrição. Contas cadastradas como'
+              | t
+          }}
+          <a routerLink="/recorrencias">{{ 'recorrência' | t }}</a>
+          {{ 'já aparecem aqui sozinhas.' | t }}
         </li>
         <li>
-          <strong>{{ 'Planejar um valor' | t }}</strong> {{ 'num mês cria um lançamento' | t }} <em>{{ 'previsto' | t }}</em> {{ 'naquele mês. Mudar ou limpar o valor altera ou exclui esse previsto. Quando a conta for paga, é só efetivá-la na tela do mês.' | t }}
+          <strong>{{ 'Planejar um valor' | t }}</strong> {{ 'num mês cria um lançamento' | t }}
+          <em>{{ 'previsto' | t }}</em>
+          {{
+            'naquele mês. Mudar ou limpar o valor altera ou exclui esse previsto. Quando a conta for paga, é só efetivá-la na tela do mês.'
+              | t
+          }}
         </li>
         <li>
-          <strong>{{ 'Cartões' | t }}</strong>{{ ': o valor é uma' | t }} <em>{{ 'estimativa' | t }}</em> {{ 'de gasto na fatura. Até a fatura fechar, o previsto usa o maior valor entre a estimativa e o que já foi lançado.' | t }}
+          <strong>{{ 'Cartões' | t }}</strong>{{ ': o valor é uma' | t }}
+          <em>{{ 'estimativa' | t }}</em>
+          {{
+            'de gasto na fatura. Até a fatura fechar, o previsto usa o maior valor entre a estimativa e o que já foi lançado.'
+              | t
+          }}
         </li>
         <li>
-          <strong>{{ 'Repetir em vários meses' | t }}</strong> {{ '(menu ⋮ do item) põe o mesmo valor em vários meses de uma vez, sem mexer nos meses que já têm valor.' | t }}
+          <strong>{{ 'Repetir em vários meses' | t }}</strong>
+          {{
+            '(menu ⋮ do item) põe o mesmo valor em vários meses de uma vez, sem mexer nos meses que já têm valor.'
+              | t
+          }}
         </li>
         <li>
-          <strong>Copiar de {{ ano() - 1 }}</strong> {{ 'traz os itens avulsos do ano anterior (13º, IPVA, presentes) e as estimativas de cartão; você escolhe quais.' | t }}
+          <strong>{{ 'Copiar de {ano}' | t: { ano: ano() - 1 } }}</strong>
+          {{
+            'traz os itens avulsos do ano anterior (13º, IPVA, presentes) e as estimativas de cartão; você escolhe quais.'
+              | t
+          }}
         </li>
-        <li><strong>{{ 'Realizado' | t }}</strong> {{ 'é o que já foi efetivado no mês, como no Painel.' | t }}</li>
+        <li>
+          <strong>{{ 'Realizado' | t }}</strong>
+          {{ 'é o que já foi efetivado no mês, como no Painel.' | t }}
+        </li>
       </ul>
     </details>
   </header>
@@ -73,7 +102,7 @@
         (click)="copiarDoAnoAnterior()"
       >
         <app-icone nome="content_copy" />
-        Copiar de {{ ano() - 1 }}
+        {{ 'Copiar de {ano}' | t: { ano: ano() - 1 } }}
       </button>
       @if (desktop()) {
         <div class="visoes" role="group" [attr.aria-label]="'Visão' | t">
@@ -101,16 +130,19 @@
   }
 
   @if (erro(); as mensagem) {
-    <p class="erro" role="alert" data-testid="erro-planejamento">{{ mensagem }}</p>
+    <p class="erro" role="alert" data-testid="erro-planejamento">{{ mensagem | t }}</p>
   }
   @if (aviso(); as mensagem) {
-    <p class="aviso" role="status" data-testid="aviso-planejamento">{{ mensagem }}</p>
+    <p class="aviso" role="status" data-testid="aviso-planejamento">{{ mensagem | t }}</p>
   }
 
   @if (grade() !== null) {
     @if (visao() === 'planilha') {
       <p class="dica">
-        {{ 'Clique num valor para editar; Enter ou Tab salvam e andam, Esc cancela. Células sublinhadas têm mais de um lançamento ou já foram efetivadas.' | t }}
+        {{
+          'Clique num valor para editar; Enter ou Tab salvam e andam, Esc cancela. Células sublinhadas têm mais de um lançamento ou já foram efetivadas.'
+            | t
+        }}
       </p>
       <app-planejamento-grade
         [ano]="ano()"
@@ -144,7 +176,7 @@
         <div class="vazio" data-testid="planejamento-vazio">
           <app-icone nome="event_note" tamanho="2rem" class="vazio-icone" />
           <p>
-            <strong>Nada planejado para {{ ano() }} ainda.</strong>
+            <strong>{{ 'Nada planejado para {ano} ainda.' | t: { ano: ano() } }}</strong>
           </p>
           <p>{{ 'Comece de um destes jeitos:' | t }}</p>
           <div class="vazio-acoes">
@@ -160,7 +192,7 @@
               (click)="copiarDoAnoAnterior()"
             >
               <app-icone nome="content_copy" />
-              Copiar de {{ ano() - 1 }}
+              {{ 'Copiar de {ano}' | t: { ano: ano() - 1 } }}
             </button>
             <a z-button zType="outline" routerLink="/recorrencias" data-testid="vazio-recorrencias">
               <app-icone nome="repeat" />

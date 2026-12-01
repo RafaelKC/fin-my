@@ -201,7 +201,9 @@ export class ExtratoComponent {
   protected rotuloTransferencia(transf: Transfer): string {
     const selecionadas = this.carteirasSelecionadas();
     if (selecionadas.length !== 1) return t('Transferência');
-    return transf.fromWalletId === selecionadas[0] ? t('Transferência enviada') : t('Transferência recebida');
+    return transf.fromWalletId === selecionadas[0]
+      ? t('Transferência enviada')
+      : t('Transferência recebida');
   }
 
   protected chaveFatura(f: MonthInvoiceLine): string {

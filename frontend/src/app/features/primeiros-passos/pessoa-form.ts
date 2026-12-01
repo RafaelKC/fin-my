@@ -25,7 +25,7 @@ import { TPipe, t } from '@/core/i18n';
           (input)="nome.set($any($event.target).value)"
         />
         @if (erro(); as mensagem) {
-          <span class="erro" role="alert" data-testid="erro-pessoa">{{ mensagem }}</span>
+          <span class="erro" role="alert" data-testid="erro-pessoa">{{ mensagem | t }}</span>
         }
       </div>
       <button z-button type="submit" class="enviar" [disabled]="ocupado()">

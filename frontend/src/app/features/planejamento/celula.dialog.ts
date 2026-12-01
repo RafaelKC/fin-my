@@ -22,7 +22,8 @@ export type CelulaResultado = string | null;
 @Component({
   selector: 'app-celula-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     ZardButtonComponent,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
@@ -38,7 +39,7 @@ export type CelulaResultado = string | null;
       }
       <app-amount-input [formControl]="valor" />
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert">{{ mensagem }}</p>
+        <p class="erro" role="alert">{{ mensagem | t }}</p>
       }
     </div>
     <footer z-dialog-footer>

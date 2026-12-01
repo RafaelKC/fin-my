@@ -25,34 +25,41 @@ export const ETAPAS: readonly Etapa[] = [
     chave: 'wallets',
     slug: 'carteiras',
     titulo: traduzivel('Carteiras'),
-    explicacao:
-      traduzivel('Cadastre cada conta ou carteira onde você guarda dinheiro e informe o saldo que está na conta hoje.'),
+    explicacao: traduzivel(
+      'Cadastre cada conta ou carteira onde você guarda dinheiro e informe o saldo que está na conta hoje.',
+    ),
   },
   {
     chave: 'cards',
     slug: 'cartoes',
     titulo: traduzivel('Cartões'),
-    explicacao: traduzivel('Cadastre seus cartões de crédito com o dia de fechamento e o de vencimento.'),
+    explicacao: traduzivel(
+      'Cadastre seus cartões de crédito com o dia de fechamento e o de vencimento.',
+    ),
   },
   {
     chave: 'settlement_tags',
     slug: 'pessoas',
     titulo: traduzivel('Pessoas que te devolvem dinheiro'),
-    explicacao:
-      traduzivel('Quem costuma te devolver dinheiro de gastos divididos? Cadastre cada pessoa para acompanhar quanto ela te deve.'),
+    explicacao: traduzivel(
+      'Quem costuma te devolver dinheiro de gastos divididos? Cadastre cada pessoa para acompanhar quanto ela te deve.',
+    ),
   },
   {
     chave: 'installments',
     slug: 'parcelamentos',
     titulo: traduzivel('Parcelamentos em andamento'),
-    explicacao:
-      traduzivel('Compras parceladas no cartão que ainda têm parcelas a pagar: marque "Parcelamento em andamento" e informe a próxima parcela.'),
+    explicacao: traduzivel(
+      'Compras parceladas no cartão que ainda têm parcelas a pagar: marque "Parcelamento em andamento" e informe a próxima parcela.',
+    ),
   },
   {
     chave: 'recurrences',
     slug: 'contas-fixas',
     titulo: traduzivel('Contas fixas e salário'),
-    explicacao: traduzivel('Cadastre o que se repete todo mês, como salário, aluguel e assinaturas.'),
+    explicacao: traduzivel(
+      'Cadastre o que se repete todo mês, como salário, aluguel e assinaturas.',
+    ),
   },
 ];
 

@@ -42,7 +42,8 @@ export function centavosParaCampo(cents: number): string {
 @Component({
   selector: 'app-carteira-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, 
+  imports: [
+    TPipe,
     BancoPicker,
     ZardButtonComponent,
     CampoDirective,
@@ -210,9 +211,9 @@ export class CarteiraFormPage {
         {
           titulo: t('Arquivar carteira principal'),
           mensagem: t(
-          '"{nome}" é a carteira principal. Escolha outra carteira para ser a principal antes de arquivar.',
-          { nome: atual.name },
-        ),
+            '"{nome}" é a carteira principal. Escolha outra carteira para ser a principal antes de arquivar.',
+            { nome: atual.name },
+          ),
           confirmar: t('Arquivar'),
           escolherPrincipal: outras,
         },
@@ -247,7 +248,9 @@ export class CarteiraFormPage {
       this.confirmar(
         {
           ...base,
-          mensagem: t('Excluir "{nome}" definitivamente? Isso não pode ser desfeito.', { nome: atual.name }),
+          mensagem: t('Excluir "{nome}" definitivamente? Isso não pode ser desfeito.', {
+            nome: atual.name,
+          }),
         },
         excluirCom,
       );
@@ -258,7 +261,9 @@ export class CarteiraFormPage {
         {
           ...base,
           mensagem:
-            t('Excluir "{nome}" definitivamente? Isso não pode ser desfeito.', { nome: atual.name }) +
+            t('Excluir "{nome}" definitivamente? Isso não pode ser desfeito.', {
+              nome: atual.name,
+            }) +
             (outras.length > 0 ? t(' Ela é a principal: escolha outra para ser a principal.') : ''),
           escolherPrincipal: outras.length > 0 ? outras : undefined,
         },
@@ -310,8 +315,8 @@ export class CarteiraFormPage {
         const problem = asProblem(error);
         if (problem?.code === 'wallet.name_taken') {
           this.erroNome.set(
-          problem.detail ? t(problem.detail) : t('Já existe uma carteira com esse nome.'),
-        );
+            problem.detail ? t(problem.detail) : t('Já existe uma carteira com esse nome.'),
+          );
           return;
         }
         this.erro.set(problemMessage(error));
