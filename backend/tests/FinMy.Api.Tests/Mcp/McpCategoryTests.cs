@@ -67,7 +67,13 @@ public class McpCategoryTests(PostgresFixture postgres) : McpTestBase(postgres)
 
         var entryResponse = await space.Http.PostAsJsonAsync("/api/v1/entries", new
         {
-            kind = "income", description = "Bônus", amount = "300,00", date = "2026-03-15", walletId = space.Azul, status = "settled", categoryId = id,
+            kind = "income",
+            description = "Bônus",
+            amount = "300,00",
+            date = "2026-03-15",
+            walletId = space.Azul,
+            status = "settled",
+            categoryId = id,
         });
         entryResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await entryResponse.Content.ReadAsStringAsync());
         var entryId = (await entryResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();

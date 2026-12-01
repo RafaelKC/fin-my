@@ -1,5 +1,5 @@
-using FinMy.Domain.Categories;
 using FinMy.Domain.Cards;
+using FinMy.Domain.Categories;
 using FinMy.Domain.Identity;
 using FinMy.Domain.Recurrences;
 using FinMy.Domain.Tags;
