@@ -100,7 +100,8 @@ public sealed record MonthFilterTotals(long IncomeCents, long ExpenseCents, long
 /// <summary>
 /// Resposta de <c>GET /months/{month}</c> (contracts/openapi.yaml <c>MonthView</c>). Com filtro de tags, <see cref="Purchases"/>
 /// traz as compras das faturas que vencem no mês e <see cref="FilterTotals"/> a soma do que foi listado; sem filtro ficam
-/// vazio e <c>null</c> (as compras aparecem nas faturas).
+/// vazio e <c>null</c> (as compras aparecem nas faturas). <see cref="Timeline"/> é o extrato do mês (issue #247): as mesmas linhas
+/// numa lista só, em ordem de data e com o saldo acumulado de cada leitura (<see cref="MonthTimelineBuilder"/>).
 /// </summary>
 public sealed record MonthViewResult(
     string Month,
@@ -112,4 +113,5 @@ public sealed record MonthViewResult(
     IReadOnlyList<MonthInvoiceItem> Invoices,
     PendingSummary Pending,
     IReadOnlyList<CardPurchaseView> Purchases,
-    MonthFilterTotals? FilterTotals);
+    MonthFilterTotals? FilterTotals,
+    IReadOnlyList<MonthTimelineItem> Timeline);

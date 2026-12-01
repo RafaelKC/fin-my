@@ -31,7 +31,19 @@ public sealed class GetMonthHandler(IMonthReader reader, IClock clock)
 
         IReadOnlyList<Guid>? applied = filter is null ? null : data.Wallets.Select(w => w.WalletId).ToList();
         var totals = tags.Count == 0 ? null : FilterTotals(data);
-        return new MonthViewResult(parsed.ToString(), today, applied, summary, data.Entries, data.Transfers, data.Invoices, data.Pending, data.Purchases, totals);
+
+        // Com filtro de tags a lista não é o mês inteiro: o extrato sai sem saldo acumulado.
+        var timeline = MonthTimelineBuilder.Build(
+            summary.Planned.OpeningBalanceCents,
+            summary.Actual.OpeningBalanceCents,
+            data.Wallets.Select(w => w.WalletId).ToHashSet(),
+            data.Entries,
+            data.Transfers,
+            data.Invoices,
+            data.Purchases,
+            withBalance: tags.Count == 0);
+        return new MonthViewResult(
+            parsed.ToString(), today, applied, summary, data.Entries, data.Transfers, data.Invoices, data.Pending, data.Purchases, totals, timeline);
     }
 
     private static MonthFilterTotals FilterTotals(MonthData data) => new(

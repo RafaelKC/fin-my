@@ -193,6 +193,35 @@ public class MonthViewTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Extrato_do_mes_junta_lancamentos_e_transferencias_em_ordem_com_saldo_acumulado_ate_o_saldo_final()
+    {
+        var (http, lia) = await NewUserAsync("Lia");
+        var (azul, salario, duda, tim, leoCasa) = await SeedExemploUs3Async(lia);
+        var verde = NewWallet("Verde", 0, March1);
+        var transfer = NewTransfer(azul.Id, verde.Id, 10000, new DateOnly(2026, 3, 15));
+        await Factory.SeedAsync(lia, verde, transfer);
+
+        var march = await GetOkAsync(http, "/api/v1/months/2026-03");
+        var onlyAzul = await GetOkAsync(http, $"/api/v1/months/2026-03?walletIds={azul.Id}");
+
+        var timeline = march.GetProperty("timeline").EnumerateArray().ToList();
+        timeline.Select(i => i.GetProperty("refId").GetGuid()).ShouldBe([salario.Id, tim.Id, transfer.Id, duda.Id, leoCasa.Id]);
+        timeline.Select(i => i.GetProperty("kind").GetString()).ShouldBe(["entry", "entry", "transfer", "entry", "entry"]);
+        timeline[2].GetProperty("plannedCents").GetInt64().ShouldBe(0);
+        timeline[0].GetProperty("date").GetString().ShouldBe("2026-03-05");
+        timeline.Select(i => i.GetProperty("plannedBalanceCents").GetInt64()).ShouldBe([200000, 195501, 195501, 197328, 120325]);
+        timeline.Select(i => i.GetProperty("actualBalanceCents").GetInt64()).ShouldBe([200000, 195501, 195501, 195501, 195501]);
+        timeline[^1].GetProperty("plannedBalanceCents").GetInt64().ShouldBe(Cents(march.GetProperty("planned"), "finalBalanceCents"));
+        timeline[^1].GetProperty("actualBalanceCents").GetInt64().ShouldBe(Cents(march.GetProperty("actual"), "finalBalanceCents"));
+
+        // Só a Azul: a transferência sai dela e o saldo final do resumo continua batendo com a última linha.
+        var azulTimeline = onlyAzul.GetProperty("timeline").EnumerateArray().ToList();
+        azulTimeline[2].GetProperty("actualCents").GetInt64().ShouldBe(-10000);
+        azulTimeline[^1].GetProperty("plannedBalanceCents").GetInt64().ShouldBe(Cents(onlyAzul.GetProperty("planned"), "finalBalanceCents"));
+        azulTimeline[^1].GetProperty("actualBalanceCents").GetInt64().ShouldBe(Cents(onlyAzul.GetProperty("actual"), "finalBalanceCents"));
+    }
+
+    [Fact]
     public async Task Filtro_por_carteira_limita_lancamentos_e_saldos_iniciais_e_ignora_ids_desconhecidos()
     {
         var (http, lia) = await NewUserAsync("Lia");

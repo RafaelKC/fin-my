@@ -72,6 +72,19 @@ public sealed record PendingDto(int Count, long ToReceiveCents, long ToPayCents)
 /// <summary>Totais dos itens listados com filtro de tags (<c>filterTotals</c>).</summary>
 public sealed record FilterTotalsDto(long IncomeCents, long ExpenseCents, long PurchasesNetCents);
 
+/// <summary>
+/// Linha do extrato do mês (<c>timeline</c>, issue #247). <c>kind</c>: <c>entry</c>, <c>transfer</c>, <c>invoice</c> ou <c>purchase</c>;
+/// <c>refId</c> é o id do item na lista correspondente (na fatura, o id do cartão). Valores com sinal: positivo entra, negativo sai.
+/// </summary>
+public sealed record MonthTimelineItemDto(
+    string Kind,
+    Guid RefId,
+    DateOnly Date,
+    long PlannedCents,
+    long ActualCents,
+    long? PlannedBalanceCents,
+    long? ActualBalanceCents);
+
 /// <summary>Resposta de <c>GET /months/{month}</c> (<c>MonthView</c>).</summary>
 public sealed record MonthViewDto(
     string Month,
@@ -84,7 +97,8 @@ public sealed record MonthViewDto(
     IReadOnlyList<MonthInvoiceDto> Invoices,
     PendingDto Pending,
     IReadOnlyList<CardPurchaseResponse> Purchases,
-    FilterTotalsDto? FilterTotals)
+    FilterTotalsDto? FilterTotals,
+    IReadOnlyList<MonthTimelineItemDto> Timeline)
 {
     public static MonthViewDto From(MonthViewResult r) => new(
         r.Month,
@@ -97,7 +111,11 @@ public sealed record MonthViewDto(
         r.Invoices.Select(From).ToList(),
         new PendingDto(r.Pending.Count, r.Pending.ToReceiveCents, r.Pending.ToPayCents),
         r.Purchases.Select(CardPurchaseResponse.From).ToList(),
-        r.FilterTotals is { } t ? new FilterTotalsDto(t.IncomeCents, t.ExpenseCents, t.PurchasesNetCents) : null);
+        r.FilterTotals is { } t ? new FilterTotalsDto(t.IncomeCents, t.ExpenseCents, t.PurchasesNetCents) : null,
+        r.Timeline.Select(From).ToList());
+
+    private static MonthTimelineItemDto From(MonthTimelineItem i) => new(
+        SnakeCase(i.Kind.ToString()), i.RefId, i.Date, i.PlannedCents, i.ActualCents, i.PlannedBalanceCents, i.ActualBalanceCents);
 
     private static SummaryColumnDto From(SummaryColumn c) => new(
         c.OpeningBalanceCents,
