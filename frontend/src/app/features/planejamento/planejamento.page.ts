@@ -98,8 +98,11 @@ export class PlanejamentoPage {
   protected readonly ocupado = signal(0);
   /** `?mes=AAAA-MM`: mês aberto (só vale se for do ano mostrado). */
   private readonly mesPedido = signal<string | null>(null);
-  /** `?visao=planilha`: grade anual (só no computador). */
-  private readonly visaoPedida = signal<Visao>('meses');
+  /**
+   * `?visao=planilha`: grade anual (só no computador). `?visao=ano`: os 12 cartões mesmo no
+   * celular, que sem isso abre no mês de hoje (RD-012).
+   */
+  private readonly visaoPedida = signal<Visao | 'ano'>('meses');
 
   protected readonly noMinimo = computed(() => this.ano() <= ANO_MINIMO);
   protected readonly noMaximo = computed(() => this.ano() >= ANO_MAXIMO);
@@ -107,9 +110,14 @@ export class PlanejamentoPage {
   protected readonly visao = computed<Visao>(() =>
     this.desktop() && this.visaoPedida() === 'planilha' ? 'planilha' : 'meses',
   );
+  /**
+   * Mês aberto: o de `?mes` (se for do ano mostrado). Sem `?mes`, o celular abre no mês de hoje
+   * quando o ano mostrado é o atual (RD-012); outros anos e o computador abrem nos 12 cartões.
+   */
   protected readonly mesAberto = computed(() => {
     const m = this.mesPedido();
-    return m !== null && this.meses().includes(m) ? m : null;
+    if (m !== null) return this.meses().includes(m) ? m : null;
+    return !this.desktop() && this.visaoPedida() !== 'ano' ? this.mesDeHoje() : null;
   });
   protected readonly hoje = computed(() => this.grade()?.today ?? today());
   protected readonly mesDeHoje = computed(() => {
@@ -157,7 +165,8 @@ export class PlanejamentoPage {
 
     this.route.queryParamMap?.pipe(takeUntilDestroyed()).subscribe((q) => {
       this.mesPedido.set(q.get('mes'));
-      this.visaoPedida.set(q.get('visao') === 'planilha' ? 'planilha' : 'meses');
+      const visao = q.get('visao');
+      this.visaoPedida.set(visao === 'planilha' || visao === 'ano' ? visao : 'meses');
     });
 
     this.route.paramMap
@@ -207,15 +216,18 @@ export class PlanejamentoPage {
 
   protected ir(delta: -1 | 1): void {
     this.mesPedido.set(null);
+    const visao = this.visaoPedida();
     void this.router.navigate(['/planejamento', this.ano() + delta], {
-      queryParams: this.visaoPedida() === 'planilha' ? { visao: 'planilha' } : {},
+      queryParams: visao === 'planilha' || visao === 'ano' ? { visao } : {},
     });
   }
 
+  /** `null`: "Ver o ano" (no celular, `?visao=ano` para não reabrir o mês de hoje). */
   protected abrirMes(mes: string | null): void {
     this.mesPedido.set(mes);
+    if (mes === null && !this.desktop()) this.visaoPedida.set('ano');
     void this.router.navigate(['/planejamento', this.ano()], {
-      queryParams: mes === null ? {} : { mes },
+      queryParams: mes !== null ? { mes } : this.desktop() ? {} : { visao: 'ano' },
     });
   }
 

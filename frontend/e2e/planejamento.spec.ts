@@ -523,7 +523,7 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
       item('e1', 'income', 'Salário', 1, 500000),
       item('e2', 'expense', 'Tim', 1, 4499),
     ]);
-    await page.goto('/planejamento/2027');
+    await page.goto('/planejamento/2027?visao=ano');
     await expect(page.getByTestId('planejamento-proposito')).toContainText(
       'vira lançamento previsto',
     );
@@ -560,7 +560,7 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
     page,
   }) => {
     await simular(page, []);
-    await page.goto('/planejamento/2027');
+    await page.goto('/planejamento/2027?visao=ano');
     await expect(page.getByTestId('planejamento-vazio')).toContainText(
       'Nada planejado para 2027 ainda',
     );
@@ -633,24 +633,38 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
     );
   });
 
-  test('celular: sem rolagem horizontal, sem a Planilha e com Copiar e Novo item', async ({
+  test('celular: abre no mês de hoje, "Ver o ano" mostra os 12 meses, sem rolagem horizontal', async ({
     page,
   }, info) => {
     test.skip(info.project.name !== 'mobile', 'versão celular');
     await simular(page, [item('e2', 'expense', 'Tim', 3, 4499)]);
-    await page.goto('/planejamento/2027?visao=planilha');
-    await expect(page.getByTestId('resumo-mes')).toHaveCount(12);
-    await expect(page.getByTestId('visao-planilha')).toHaveCount(0);
-    await expect(page.getByTestId('planejamento-tabela')).toHaveCount(0);
-    await expect(page.getByTestId('copiar-ano-anterior')).toBeVisible();
-    await expect(page.getByTestId('nova-linha')).toBeVisible();
     const semRolagem = () =>
       page.evaluate(
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
       );
-    expect(await semRolagem()).toBe(true);
-    await cartaoMes(page, '2027-03').click();
+    await page.goto('/planejamento/2027');
+    await expect(page.getByTestId('mes-plano-titulo')).toHaveText('Março de 2027');
     await expect(itemDoMes(page, 'expense:tim')).toBeVisible();
+    await expect(page.getByTestId('planejamento-tabela')).toHaveCount(0);
     expect(await semRolagem()).toBe(true);
+
+    await page.getByTestId('voltar-ano').click();
+    await expect(page).toHaveURL(/\/planejamento\/2027\?visao=ano$/);
+    await expect(page.getByTestId('resumo-mes')).toHaveCount(12);
+    await expect(page.getByTestId('visao-planilha')).toHaveCount(0);
+    await expect(page.getByTestId('copiar-ano-anterior')).toBeVisible();
+    await expect(page.getByTestId('nova-linha')).toBeVisible();
+    expect(await semRolagem()).toBe(true);
+    // o voltar do navegador reabre o mês
+    await page.goBack();
+    await expect(page.getByTestId('mes-plano-titulo')).toHaveText('Março de 2027');
+  });
+
+  test('computador: abre nos 12 meses', async ({ page }, info) => {
+    test.skip(info.project.name === 'mobile', 'versão computador');
+    await simular(page, []);
+    await page.goto('/planejamento/2027');
+    await expect(page.getByTestId('resumo-mes')).toHaveCount(12);
+    await expect(page.getByTestId('mes-planejamento')).toHaveCount(0);
   });
 });

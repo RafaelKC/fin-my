@@ -24,3 +24,5 @@ description: "Tarefas da feature 011 — Planejamento mais claro"
 - [x] T006 Testes de unidade da página (visão por mês, mês aberto, novo item, planilha) e e2e
   `planejamento.spec.ts` / `planejamento-real.spec.ts` atualizados
 - [x] T007 Validação: suíte do front, lint, prettier; PR com antes/depois
+- [x] T008 RD-012: no celular, o ano atual abre no mês de hoje com "Ver o ano" (`?visao=ano`) e os cartões
+  do ano ficam compactos; testes de unidade e e2e

@@ -117,3 +117,44 @@
     color: var(--saida);
   }
 }
+
+/* Celular: cartão compacto, com Entradas, Saídas e Sobra lado a lado (RD-012). */
+@media (max-width: 639.98px) {
+  .meses {
+    gap: 8px;
+  }
+  .mes {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .numeros {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    div {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 0;
+    }
+    dt {
+      font: var(--fonte-rotulo-p);
+    }
+    dd {
+      align-items: flex-start;
+      min-width: 0;
+      font: var(--fonte-rotulo);
+      font-weight: 600;
+      white-space: normal;
+    }
+    .realizado {
+      font-weight: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+  .rodape {
+    padding-top: 6px;
+    font: var(--fonte-rotulo-p);
+  }
+}

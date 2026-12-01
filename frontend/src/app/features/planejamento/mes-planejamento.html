@@ -2,14 +2,14 @@
   <div class="barra">
     <button
       z-button
-      zType="ghost"
+      zType="outline"
       type="button"
       class="voltar"
       data-testid="voltar-ano"
       (click)="voltar.emit()"
     >
-      <app-icone nome="chevron_left" />
-      Todos os meses
+      <app-icone nome="calendar_month" />
+      Ver o ano de {{ ano() }}
     </button>
   </div>
 

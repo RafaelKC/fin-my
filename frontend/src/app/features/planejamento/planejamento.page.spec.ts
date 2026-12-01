@@ -605,7 +605,7 @@ describe('PlanejamentoPage', () => {
       expect(limpo(item(el, 'invoice:c-azul'))).toContain('já lançado R$ 205,53');
     });
 
-    it('?mes abre o mês direto; ‹ › trocam de mês e "Todos os meses" volta', async () => {
+    it('?mes abre o mês direto; ‹ › trocam de mês e "Ver o ano" volta', async () => {
       const { el, clicar, limpo } = await abrir(grade2027(), { query: { mes: '2027-12' } });
       const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       expect(limpo(el.querySelector('[data-testid="mes-plano-titulo"]'))).toBe('Dezembro de 2027');
@@ -833,10 +833,46 @@ describe('PlanejamentoPage', () => {
       expect(desktop.el.querySelector('[data-testid="planejamento-tabela"]')).not.toBeNull();
     });
 
-    it('RD-010: no celular, ?visao=planilha mostra a visão por mês', async () => {
+    it('RD-010: no celular, ?visao=planilha não mostra a Planilha', async () => {
       const { el } = await abrir(grade2027(), { coarse: true, query: { visao: 'planilha' } });
       expect(el.querySelector('[data-testid="visao-planilha"]')).toBeNull();
       expect(el.querySelector('[data-testid="planejamento-tabela"]')).toBeNull();
+      expect(el.querySelector('[data-testid="mes-planejamento"]')).not.toBeNull();
+    });
+
+    it('RD-012: no celular, o ano atual abre direto no mês de hoje; "Ver o ano" mostra os 12 meses', async () => {
+      const { el, limpo, clicar } = await abrir(grade2027(), { coarse: true });
+      expect(limpo(el.querySelector('[data-testid="mes-plano-titulo"]'))).toBe('Março de 2027');
+      expect(el.querySelector('[data-testid="resumo-meses"]')).toBeNull();
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const verAno = el.querySelector('[data-testid="voltar-ano"]');
+      expect(limpo(verAno)).toBe('Ver o ano de 2027');
+      await clicar(verAno);
+      expect(navegar).toHaveBeenCalledWith(['/planejamento', 2027], {
+        queryParams: { visao: 'ano' },
+      });
+      expect(el.querySelectorAll('[data-testid="resumo-mes"]')).toHaveLength(12);
+      // trocar de ano continua na visão do ano
+      await clicar(el.querySelector('[data-testid="planejamento-seguinte"]'));
+      expect(navegar).toHaveBeenLastCalledWith(['/planejamento', 2028], {
+        queryParams: { visao: 'ano' },
+      });
+    });
+
+    it('RD-012: no celular, ?visao=ano abre nos 12 meses', async () => {
+      const { el } = await abrir(grade2027(), { coarse: true, query: { visao: 'ano' } });
+      expect(el.querySelectorAll('[data-testid="resumo-mes"]')).toHaveLength(12);
+    });
+
+    it('RD-012: no celular, um ano que não é o atual abre nos 12 meses', async () => {
+      const { el } = await abrir({ ...grade2027(), today: '2026-05-10' }, { coarse: true });
+      expect(el.querySelector('[data-testid="mes-planejamento"]')).toBeNull();
+      expect(el.querySelectorAll('[data-testid="resumo-mes"]')).toHaveLength(12);
+    });
+
+    it('RD-012: no computador, o ano atual abre nos 12 meses', async () => {
+      const { el } = await abrir();
+      expect(el.querySelector('[data-testid="mes-planejamento"]')).toBeNull();
       expect(el.querySelectorAll('[data-testid="resumo-mes"]')).toHaveLength(12);
     });
   });
@@ -937,7 +973,7 @@ describe('PlanejamentoPage', () => {
     });
 
     it('celular: o botão também aparece (RD-008)', async () => {
-      const { el } = await abrir(grade2027(), { coarse: true });
+      const { el } = await abrir(grade2027(), { coarse: true, query: { visao: 'ano' } });
       expect(el.querySelector('[data-testid="copiar-ano-anterior"]')?.textContent).toContain(
         'Copiar de 2026',
       );

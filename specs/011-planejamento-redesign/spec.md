@@ -100,12 +100,23 @@ e "Repetir em outros meses…" / "Transformar em recorrência" no menu do item.
 - **RD-010 Planilha (computador)**: em ≥ 1024 px, a alternância "Por mês | Planilha" mostra a grade
   anual da 007 (edição inline, Enter/Tab/Esc, totais no rodapé) para quem prefere o jeito da planilha
   (`?visao=planilha`). No celular a alternância não aparece e a visão é sempre "Por mês".
+- **RD-012 Celular abre no mês de hoje** (decisão do dono, 2026-12-01): abaixo de 1024 px, sem `?mes`,
+  a tela do ano atual abre direto no mês de hoje, com o botão "Ver o ano de <ano>" no topo. Ele leva
+  aos 12 cartões (`?visao=ano`, para não reabrir o mês; trocar de ano mantém essa visão). Outros anos
+  (passados ou futuros) abrem nos 12 cartões, porque não há "mês de hoje" neles e a visão geral é o
+  melhor ponto de partida. O computador sempre abre nos 12 cartões. No celular, os cartões ficam
+  compactos: Entradas, Saídas e Sobra lado a lado.
 - **RD-011 Avisos**: erros e avisos ("11 meses preenchidos; 1 já tinha valor…") ficam logo abaixo
   das ações, como hoje.
 
+### Decisões do dono (2026-12-01)
+
+- A visão "Planilha" continua no computador; o gráfico do ano fica só no Painel; no "Novo item", a
+  carteira e o dia continuam recolhidos; orçamento por categoria fica para uma feature futura (abaixo).
+
 ### Fora do escopo / follow-up
 
-- **Categorias (PR #243, ainda não na `main`)**: a grade agrupa por descrição e a API de planejamento
+- **Categorias (PR #243, já na `main`)**: a grade agrupa por descrição e a API de planejamento
   não devolve `categoryId` por linha. Mostrar ícone/cor da categoria em cada item (ou agrupar por
   categoria, "orçamento por categoria") exige mudar `GET /years/{ano}/planning` para devolver a
   categoria do lançamento mais recente da linha e, no caso de orçamento, um novo modelo. Fica para
