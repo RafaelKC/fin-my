@@ -1,5 +1,27 @@
-import { normalizeText } from '../../core/money';
-import { InvoiceRow, PlanningCell, PlanningKind, PlanningRow } from './planning.models';
+import { centavosParaCampo } from '../carteiras/carteira-form.page';
+import { monthLabel, normalizeText } from '../../core/money';
+import {
+  InvoiceCell,
+  InvoiceRow,
+  PlanningCell,
+  PlanningGrid,
+  PlanningKind,
+  PlanningRow,
+  PlanningTotals,
+} from './planning.models';
+
+/** Item do planejamento (linha de Entrada/Saída ou de fatura) com um id estável (`key` ou `invoice:id`). */
+export interface LinhaTabela {
+  id: string;
+  tipo: 'income' | 'expense' | 'invoice';
+  rotulo: string;
+  arquivada: boolean;
+  /** Criada por "Novo item" e ainda sem lançamentos: só existe na tela. */
+  nova: boolean;
+  cells: (PlanningCell | InvoiceCell)[];
+  entrada?: PlanningRow;
+  fatura?: InvoiceRow;
+}
 
 /** Chave da linha como o servidor monta: `tipo:descrição normalizada` (FR-002). */
 export function chaveDaLinha(kind: PlanningKind, description: string): string {
@@ -123,4 +145,103 @@ export function vizinha(
       if (m > 0) return { linha: atual.linha, mes: meses[m - 1] };
       return r > 0 ? { linha: linhas[r - 1], mes: meses[meses.length - 1] } : null;
   }
+}
+
+// ---- Apresentação (011) ----
+
+/** Valor exibido da célula; `null` quando não há nada planejado (sem lançamento / sem estimativa). */
+export function valorDaCelula(c: PlanningCell | InvoiceCell): number | null {
+  if ('itemCount' in c) return c.itemCount > 0 ? c.plannedCents : null;
+  return c.plannedCents > 0 || c.estimateCents ? c.plannedCents : null;
+}
+
+/** Texto inicial do campo de edição: o valor (a estimativa, na fatura) ou vazio. */
+export function textoInicial(c: PlanningCell | InvoiceCell): string {
+  if ('itemCount' in c) return c.itemCount > 0 ? centavosParaCampo(c.plannedCents) : '';
+  return c.estimateCents ? centavosParaCampo(c.estimateCents) : '';
+}
+
+/** A célula tem algo que a pessoa planejou (lançamento ou estimativa)? */
+export function celulaPlanejada(c: PlanningCell | InvoiceCell): boolean {
+  return 'itemCount' in c ? c.itemCount > 0 : !!c.estimateCents;
+}
+
+/** Nome do mês sem o ano: `2027-03` → `Março`. */
+export function nomeDoMes(mes: string): string {
+  return monthLabel(mes).split(' de ')[0];
+}
+
+export type FaseDoMes = 'passado' | 'atual' | 'futuro';
+
+/** Resumo de um mês para o cartão da visão do ano (RD-003). */
+export interface ResumoMes {
+  mes: string;
+  nome: string;
+  fase: FaseDoMes;
+  entradasPrevistas: number;
+  saidasPrevistas: number;
+  resultadoPrevisto: number;
+  saldoFinalPrevisto: number;
+  /** `null` em meses futuros ou sem o Painel. */
+  entradasRealizadas: number | null;
+  saidasRealizadas: number | null;
+}
+
+/** Realizado de um mês como o Painel devolve (`GET /years/{ano}/panel`, `months[].actual`). */
+export interface RealizadoDoMes {
+  month: string;
+  actual: { incomeCents: number; expenseCents: number };
+}
+
+/**
+ * Os 12 cartões do ano: planejado dos `totals` da grade (atualizados a cada edição, FR-008) e
+ * realizado do Painel só para meses já iniciados.
+ */
+export function resumoDosMeses(
+  totais: PlanningTotals,
+  realizado: readonly RealizadoDoMes[] | null,
+  hoje: string,
+): ResumoMes[] {
+  const mesDeHoje = hoje.slice(0, 7);
+  const porMes = new Map((realizado ?? []).map((r) => [r.month, r.actual]));
+  return totais.months.map((t) => {
+    const fase: FaseDoMes =
+      t.month < mesDeHoje ? 'passado' : t.month === mesDeHoje ? 'atual' : 'futuro';
+    const real = fase === 'futuro' ? undefined : porMes.get(t.month);
+    return {
+      mes: t.month,
+      nome: nomeDoMes(t.month),
+      fase,
+      entradasPrevistas: t.incomeCents,
+      saidasPrevistas: t.expenseCents,
+      resultadoPrevisto: t.resultCents,
+      saldoFinalPrevisto: t.finalBalanceCents,
+      entradasRealizadas: real ? real.incomeCents : null,
+      saidasRealizadas: real ? real.expenseCents : null,
+    };
+  });
+}
+
+/** Itens de um mês: os que têm valor planejado e os demais (atrás de "Mostrar…", RD-004). */
+export function itensDoMes(
+  linhas: readonly LinhaTabela[],
+  mes: string,
+): { comValor: LinhaTabela[]; semValor: LinhaTabela[] } {
+  const comValor: LinhaTabela[] = [];
+  const semValor: LinhaTabela[] = [];
+  for (const l of linhas) {
+    const c = l.cells.find((x) => x.month === mes);
+    if (c && celulaPlanejada(c)) comValor.push(l);
+    else semValor.push(l);
+  }
+  return { comValor, semValor };
+}
+
+/** Ano sem nenhum item nem estimativa de cartão (RD-009). Recorrências contam como itens. */
+export function anoVazio(grade: PlanningGrid): boolean {
+  return (
+    grade.incomeRows.length === 0 &&
+    grade.expenseRows.length === 0 &&
+    grade.invoiceRows.every((f) => f.cells.every((c) => !c.estimateCents))
+  );
 }
