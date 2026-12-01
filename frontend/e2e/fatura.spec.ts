@@ -311,7 +311,22 @@ const exemplo = () => [
   nova('lanche', 'Lanche', 20962),
 ];
 
-const linha = (page: Page, texto: string) => page.getByTestId('compra').filter({ hasText: texto });
+/** Linha da compra; "Casa China 2/3" acha a descrição e a parcela (que fica na linha de detalhes). */
+const linha = (page: Page, texto: string) => {
+  const parcela = /^(.*) (\d{1,3}\/\d{1,3})$/.exec(texto);
+  const compras = page.getByTestId('compra');
+  return parcela
+    ? compras
+        .filter({ hasText: parcela[1] })
+        .filter({ has: page.getByTestId('parcela').getByText(parcela[2], { exact: true }) })
+    : compras.filter({ hasText: texto });
+};
+
+/** Ação do menu ⋮ da compra (mover, excluir). */
+const noMenu = async (page: Page, texto: string, acao: string) => {
+  await linha(page, texto).getByTestId('compra-menu').click();
+  await page.getByTestId(acao).click();
+};
 
 test.describe('fatura (US5, US6.2, US7) — API simulada', () => {
   test('mostra datas, situação, totais e a lista; navega entre faturas (US5.2, US6.2)', async ({
@@ -356,7 +371,7 @@ test.describe('fatura (US5, US6.2, US7) — API simulada', () => {
     await simular(page, exemplo());
     await page.goto('/cartoes/c-azul/faturas/2026-03');
 
-    await linha(page, 'Shopee').getByTestId('mover-seguinte').click();
+    await noMenu(page, 'Shopee', 'mover-seguinte');
     await expect(linha(page, 'Shopee')).toHaveCount(0);
     await expect(page.getByTestId('total')).toContainText('R$ 156,00');
 
@@ -373,7 +388,7 @@ test.describe('fatura (US5, US6.2, US7) — API simulada', () => {
       nova('c3', 'Casa China', 3333, { mes: '2026-04', plano: 'p', numero: 3, total: 3 }),
     ]);
     await page.goto('/cartoes/c-azul/faturas/2026-03');
-    await linha(page, 'Casa China 2/3').getByTestId('mover-seguinte').click();
+    await noMenu(page, 'Casa China 2/3', 'mover-seguinte');
     const dialogo = page.getByRole('dialog');
     await expect(dialogo).toContainText('Mover só esta parcela ou esta e as seguintes?');
     await dialogo.getByTestId('escopo-this_and_following').click();
@@ -392,7 +407,7 @@ test.describe('fatura (US5, US6.2, US7) — API simulada', () => {
       nova('c3', 'Casa China', 3333, { mes: '2026-05', plano: 'p', numero: 3, total: 3 }),
     ]);
     await page.goto('/cartoes/c-azul/faturas/2026-03');
-    await linha(page, 'Casa China 1/3').getByTestId('excluir-compra').click();
+    await noMenu(page, 'Casa China 1/3', 'excluir-compra');
     const dialogo = page.getByRole('dialog');
     await expect(dialogo.getByTestId('escopo-this')).toHaveText('Só esta');
     await expect(dialogo.getByTestId('escopo-this_and_following')).toBeVisible();
@@ -406,7 +421,7 @@ test.describe('fatura (US5, US6.2, US7) — API simulada', () => {
   test('exclui compra à vista direto, com Desfazer', async ({ page }) => {
     await simular(page, exemplo());
     await page.goto('/cartoes/c-azul/faturas/2026-03');
-    await linha(page, 'Uber').getByTestId('excluir-compra').click();
+    await noMenu(page, 'Uber', 'excluir-compra');
     await expect(linha(page, 'Uber')).toHaveCount(0);
     await expect(page.getByTestId('total')).toContainText('R$ 187,05');
     await page.getByRole('button', { name: 'Desfazer' }).click();
@@ -503,6 +518,55 @@ test.describe('fatura (US5, US6.2, US7) — API simulada', () => {
     await expect(dialogo.getByRole('heading', { name: 'Editar compra' })).toBeVisible();
     await expect(dialogo.getByLabel('Valor', { exact: true })).toHaveValue('12,95');
     await expect(dialogo.getByRole('textbox', { name: 'Descrição' })).toHaveValue('Uber');
+  });
+
+  test('linha enxuta: ícone, descrição, valor, menu ⋮ e caixinha por último, sem rolagem lateral', async ({
+    page,
+  }) => {
+    await simular(
+      page,
+      [
+        ...exemplo(),
+        nova('longa', 'Assinatura anual do serviço de streaming com nome bem comprido', 19990),
+      ],
+      [{ id: 'pg1', mes: '2026-03', walletId: 'w-azul', centavos: 5000, date: '2026-03-20' }],
+    );
+    await page.goto('/cartoes/c-azul/faturas/2026-03');
+    await expect(page.getByTestId('compra')).toHaveCount(6);
+
+    const china = linha(page, 'Casa China 2/3');
+    await expect(china.getByTestId('descricao')).toHaveText('Casa China');
+    await expect(china.getByTestId('parcela')).toHaveText('2/3');
+
+    // ordem: botão da linha (ícone · texto · valor), menu ⋮ e a caixinha no fim
+    const ordem = await china.evaluate((li) =>
+      [...li.children]
+        .filter((c) => (c as HTMLElement).offsetParent !== null)
+        .map((c) => c.getAttribute('data-testid') ?? c.className),
+    );
+    expect(ordem).toEqual(['editar-compra', 'compra-menu', 'caixinha']);
+    const caixinha = await china.getByTestId('conferida').boundingBox();
+    const menu = await china.getByTestId('compra-menu').boundingBox();
+    const valor = await china.getByTestId('valor').boundingBox();
+    expect(valor!.x).toBeLessThan(menu!.x);
+    expect(menu!.x).toBeLessThan(caixinha!.x);
+    expect(menu!.height).toBeGreaterThanOrEqual(40);
+    expect(menu!.width).toBeGreaterThanOrEqual(40);
+
+    // linhas baixas e nada vaza para o lado
+    for (const item of await page.getByTestId('compra').all()) {
+      const caixa = await item.boundingBox();
+      expect(caixa!.height).toBeLessThanOrEqual(60);
+    }
+    const largura = await page.evaluate(() => ({
+      doc: document.documentElement.scrollWidth,
+      tela: window.innerWidth,
+    }));
+    expect(largura.doc).toBeLessThanOrEqual(largura.tela);
+
+    // pagamento: carteira e data na linha
+    await expect(page.getByTestId('pagamento')).toContainText('Azul');
+    await expect(page.getByTestId('pagamento')).toContainText('20/03');
   });
 
   test('mês inválido na rota mostra erro', async ({ page }) => {
@@ -604,13 +668,13 @@ test.describe('fatura (US5, US7) — stack real', () => {
     await page.goto(`/cartoes/${cartaoId}/faturas/${mesPassado}`);
 
     // US7.2: mover a Uber (já na fatura paga) para a seguinte e conferir a marca.
-    await linha(page, 'Uber').getByTestId('mover-seguinte').click();
+    await noMenu(page, 'Uber', 'mover-seguinte');
     await expect(linha(page, 'Uber')).toHaveCount(0);
     await page.getByTestId('fatura-seguinte').click();
     await expect(linha(page, 'Uber')).toContainText('movida manualmente');
 
     // Excluir com Desfazer.
-    await linha(page, 'Uber').getByTestId('excluir-compra').click();
+    await noMenu(page, 'Uber', 'excluir-compra');
     await expect(linha(page, 'Uber')).toHaveCount(0);
     await page.getByRole('button', { name: 'Desfazer' }).click();
     await expect(linha(page, 'Uber')).toBeVisible();

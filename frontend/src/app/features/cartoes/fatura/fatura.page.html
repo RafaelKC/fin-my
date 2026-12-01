@@ -33,78 +33,82 @@
       >
     </header>
 
-    <p class="datas" data-testid="datas-fatura">
-      Fecha em {{ diaEMes(f.closingDate) }} · vence em {{ diaEMes(f.dueDate) }}
-    </p>
-    <p class="situacao">
+    <p class="datas">
+      <span data-testid="datas-fatura"
+        >Fecha em {{ diaEMes(f.closingDate) }} · vence em {{ diaEMes(f.dueDate) }}</span
+      >
       <span class="selo estado" [attr.data-status]="f.status" data-testid="situacao">{{
         situacao()
       }}</span>
     </p>
 
-    <dl class="totais">
-      <div>
-        <dt>Total</dt>
-        <dd data-testid="total">{{ f.totalCents | brl }}</dd>
-      </div>
-      <div>
-        <dt>Pago</dt>
-        <dd data-testid="pago">{{ f.paidCents | brl }}</dd>
-      </div>
-      <div>
-        <dt>Restante</dt>
-        <dd data-testid="restante">{{ f.remainingCents | brl }}</dd>
-      </div>
-    </dl>
-    <p class="conferido" data-testid="conferido">
-      Conferido {{ f.reconciledCents | brl }} de {{ f.totalCents | brl }}
-    </p>
+    <section class="resumo" aria-label="Resumo da fatura">
+      <dl class="totais">
+        <div>
+          <dt>Total</dt>
+          <dd data-testid="total">{{ f.totalCents | brl }}</dd>
+        </div>
+        <div>
+          <dt>Pago</dt>
+          <dd data-testid="pago">{{ f.paidCents | brl }}</dd>
+        </div>
+        <div>
+          <dt>Restante</dt>
+          <dd data-testid="restante">{{ f.remainingCents | brl }}</dd>
+        </div>
+      </dl>
+      <p class="conferido" data-testid="conferido">
+        Conferido {{ f.reconciledCents | brl }} de {{ f.totalCents | brl }}
+      </p>
 
-    <section class="estimativa" aria-labelledby="titulo-estimativa" data-testid="estimativa">
-      <h2 id="titulo-estimativa">Estimativa</h2>
-      @if (f.estimateCents) {
-        <p data-testid="estimativa-texto">
-          Estimado {{ f.estimateCents | brl }}
-          @if (!f.estimateActive) {
-            <span class="ajuda">· já fechou: vale só como referência</span>
+      <section class="estimativa" aria-labelledby="titulo-estimativa" data-testid="estimativa">
+        <div class="estimativa-texto">
+          <h2 id="titulo-estimativa">Estimativa</h2>
+          @if (f.estimateCents) {
+            <p data-testid="estimativa-texto">
+              Estimado {{ f.estimateCents | brl }}
+              @if (!f.estimateActive) {
+                <span class="ajuda">· já fechou: vale só como referência</span>
+              }
+            </p>
+            @if (f.estimateActive) {
+              <p class="ajuda" data-testid="estimativa-previsto">
+                Previsto {{ previsto() | brl }} — lançado {{ f.totalCents | brl }}
+              </p>
+            }
+          } @else {
+            <p class="ajuda">Sem estimativa para esta fatura.</p>
           }
-        </p>
-        @if (f.estimateActive) {
-          <p class="ajuda" data-testid="estimativa-previsto">
-            Previsto {{ previsto() | brl }} — lançado {{ f.totalCents | brl }}
-          </p>
-        }
-      } @else {
-        <p class="ajuda">Sem estimativa para esta fatura.</p>
-      }
-      <div class="botoes">
-        <button
-          z-button
-          zType="outline"
-          zSize="sm"
-          type="button"
-          class="botao pequeno"
-          data-testid="estimativa-editar"
-          [disabled]="ocupado()"
-          (click)="editarEstimativa()"
-        >
-          {{ f.estimateCents ? 'Alterar estimativa' : 'Definir estimativa' }}
-        </button>
-        @if (f.estimateCents) {
+        </div>
+        <div class="botoes">
           <button
             z-button
-            zType="destructive"
+            zType="outline"
             zSize="sm"
             type="button"
-            class="botao pequeno perigo"
-            data-testid="estimativa-remover"
+            class="botao pequeno"
+            data-testid="estimativa-editar"
             [disabled]="ocupado()"
-            (click)="removerEstimativa()"
+            (click)="editarEstimativa()"
           >
-            Remover estimativa
+            {{ f.estimateCents ? 'Alterar estimativa' : 'Definir estimativa' }}
           </button>
-        }
-      </div>
+          @if (f.estimateCents) {
+            <button
+              z-button
+              zType="destructive"
+              zSize="sm"
+              type="button"
+              class="botao pequeno perigo"
+              data-testid="estimativa-remover"
+              [disabled]="ocupado()"
+              (click)="removerEstimativa()"
+            >
+              Remover estimativa
+            </button>
+          }
+        </div>
+      </section>
     </section>
 
     @if (porPessoa().length > 0) {
@@ -179,8 +183,64 @@
       } @else {
         <ul class="lista" data-testid="lista-compras">
           @for (c of f.purchases; track c.id) {
-            <li class="compra" data-testid="compra">
-              <div class="linha">
+            <li class="item" data-testid="compra">
+              @if (podeEditar(c)) {
+                <button
+                  type="button"
+                  class="linha"
+                  data-testid="editar-compra"
+                  [attr.title]="'Editar ' + c.displayDescription"
+                  (click)="editar(c)"
+                >
+                  <ng-container *ngTemplateOutlet="conteudoCompra; context: { $implicit: c }" />
+                </button>
+              } @else {
+                <div class="linha estatica">
+                  <ng-container *ngTemplateOutlet="conteudoCompra; context: { $implicit: c }" />
+                </div>
+              }
+              <button
+                type="button"
+                class="item-menu"
+                data-testid="compra-menu"
+                [attr.aria-label]="'Mais ações de ' + c.displayDescription"
+                [zDisabled]="ocupado()"
+                z-dropdown
+                [zDropdownMenu]="menuCompra"
+              >
+                <app-icone nome="more_vert" tamanho="1.25rem" />
+              </button>
+              <z-dropdown-menu-content #menuCompra="zDropdownMenuContent" zAlign="end" class="w-64">
+                <button
+                  z-dropdown-menu-item
+                  type="button"
+                  data-testid="mover-anterior"
+                  [attr.aria-label]="'Mover para a fatura anterior: ' + c.displayDescription"
+                  (click)="mover(c, 'previous')"
+                >
+                  <app-icone nome="chevron_left" tamanho="1rem" />Mover para a fatura anterior
+                </button>
+                <button
+                  z-dropdown-menu-item
+                  type="button"
+                  data-testid="mover-seguinte"
+                  [attr.aria-label]="'Mover para a próxima fatura: ' + c.displayDescription"
+                  (click)="mover(c, 'next')"
+                >
+                  <app-icone nome="chevron_right" tamanho="1rem" />Mover para a próxima fatura
+                </button>
+                <button
+                  z-dropdown-menu-item
+                  zType="destructive"
+                  type="button"
+                  data-testid="excluir-compra"
+                  [attr.aria-label]="'Excluir ' + c.displayDescription"
+                  (click)="excluir(c)"
+                >
+                  <app-icone nome="delete" tamanho="1rem" />Excluir
+                </button>
+              </z-dropdown-menu-content>
+              <label class="caixinha">
                 <input
                   type="checkbox"
                   class="conferida"
@@ -190,93 +250,55 @@
                   [attr.aria-label]="'Conferida: ' + c.displayDescription"
                   (change)="conferir(c, $any($event.target).checked)"
                 />
-                <div class="texto">
-                  <app-categoria-badge [categoryId]="c.categoryId" />
-                  <span class="descricao" data-testid="descricao">{{ c.displayDescription }}</span>
-                  <app-selo-via-claude [via]="c.createdVia" />
-                  <app-selo-recorrencia
-                    [recorrenciaId]="c.recurrenceId"
-                    [alterada]="c.recurrenceModified"
-                  />
-                  @if ((c.splitCount ?? 0) > 1) {
-                    <span class="selo" data-testid="selo-divisao"
-                      >Dividida em {{ c.splitCount }}</span
-                    >
-                  }
-                  <span class="ajuda">
-                    {{ diaEMes(c.date) }}
-                    @if (c.nature === 'credit') {
-                      · crédito
-                    }
-                    @if (c.manuallyMoved) {
-                      · movida manualmente
-                    }
-                  </span>
-                </div>
-                <strong class="valor" [class.credito]="c.nature === 'credit'" data-testid="valor">{{
-                  valorCompra(c) | brl
-                }}</strong>
-              </div>
-              <div class="botoes">
-                @if (podeEditar(c)) {
-                  <button
-                    z-button
-                    zType="outline"
-                    zSize="sm"
-                    type="button"
-                    class="botao pequeno"
-                    data-testid="editar-compra"
-                    [attr.aria-label]="'Editar ' + c.displayDescription"
-                    (click)="editar(c)"
-                  >
-                    <app-icone nome="edit" tamanho="1.125rem" />
-                  </button>
-                }
-                <button
-                  z-button
-                  zType="outline"
-                  zSize="sm"
-                  type="button"
-                  class="botao pequeno"
-                  data-testid="mover-anterior"
-                  [disabled]="ocupado()"
-                  [attr.aria-label]="'Mover para a fatura anterior: ' + c.displayDescription"
-                  (click)="mover(c, 'previous')"
-                >
-                  <app-icone nome="chevron_left" tamanho="1rem" />Anterior
-                </button>
-                <button
-                  z-button
-                  zType="outline"
-                  zSize="sm"
-                  type="button"
-                  class="botao pequeno"
-                  data-testid="mover-seguinte"
-                  [disabled]="ocupado()"
-                  [attr.aria-label]="'Mover para a próxima fatura: ' + c.displayDescription"
-                  (click)="mover(c, 'next')"
-                >
-                  Próxima<app-icone nome="chevron_right" tamanho="1rem" />
-                </button>
-                <button
-                  z-button
-                  zType="destructive"
-                  zSize="sm"
-                  type="button"
-                  class="botao pequeno perigo"
-                  data-testid="excluir-compra"
-                  [disabled]="ocupado()"
-                  [attr.aria-label]="'Excluir ' + c.displayDescription"
-                  (click)="excluir(c)"
-                >
-                  <app-icone nome="delete" tamanho="1.125rem" />
-                </button>
-              </div>
+              </label>
             </li>
           }
         </ul>
       }
     </section>
+
+    <ng-template #conteudoCompra let-c>
+      <app-categoria-badge
+        class="marca"
+        [categoryId]="c.categoryId"
+        [tipo]="c.nature === 'credit' ? 'income' : 'expense'"
+      />
+      <span class="texto">
+        <span class="descricao">
+          <span class="descricao-texto" data-testid="descricao">{{ descricaoCurta(c) }}</span>
+          <app-selo-recorrencia
+            class="compacta"
+            [recorrenciaId]="c.recurrenceId"
+            [alterada]="c.recurrenceModified"
+          />
+          <app-selo-via-claude [via]="c.createdVia" />
+        </span>
+        <span class="meta">
+          <span class="meta-texto"
+            >{{ diaEMes(c.date) }}
+            @if (ehParcela(c)) {
+              ·
+              <span data-testid="parcela">{{ c.installmentNumber }}/{{ c.installmentTotal }}</span>
+            }
+            @if (pessoa(c); as nome) {
+              · {{ nome }}
+            }
+            @if ((c.splitCount ?? 0) > 1) {
+              · <span data-testid="selo-divisao">Dividida em {{ c.splitCount }}</span>
+            }
+            @if (c.nature === 'credit') {
+              · crédito
+            }
+            @if (c.manuallyMoved) {
+              · movida manualmente
+            }
+          </span>
+        </span>
+      </span>
+      <span class="valor" [class.credito]="c.nature === 'credit'" data-testid="valor">{{
+        valorCompra(c) | brl
+      }}</span>
+    </ng-template>
 
     <section aria-labelledby="titulo-pagamentos">
       <h2 id="titulo-pagamentos">Pagamentos</h2>
@@ -285,42 +307,37 @@
       } @else {
         <ul class="lista" data-testid="lista-pagamentos">
           @for (p of f.payments; track p.id) {
-            <li class="compra" data-testid="pagamento">
-              <div class="linha">
-                <div class="texto">
-                  <span class="descricao">{{ diaEMes(p.date) }} · {{ nomeCarteira(p) }}</span>
-                </div>
-                <strong class="valor" data-testid="valor-pagamento">{{
-                  p.amountCents | brl
-                }}</strong>
-              </div>
-              <div class="botoes">
-                <button
-                  z-button
-                  zType="outline"
-                  zSize="sm"
-                  type="button"
-                  class="botao pequeno"
-                  data-testid="editar-pagamento"
-                  [attr.aria-label]="'Editar pagamento de ' + diaEMes(p.date)"
-                  (click)="editarPagamento(p)"
-                >
-                  Editar
-                </button>
-                <button
-                  z-button
-                  zType="destructive"
-                  zSize="sm"
-                  type="button"
-                  class="botao pequeno perigo"
-                  data-testid="excluir-pagamento"
-                  [disabled]="ocupado()"
-                  [attr.aria-label]="'Excluir pagamento de ' + diaEMes(p.date)"
-                  (click)="excluirPagamento(p)"
-                >
-                  Excluir
-                </button>
-              </div>
+            <li class="item" data-testid="pagamento">
+              <button
+                type="button"
+                class="linha"
+                data-testid="editar-pagamento"
+                [attr.title]="'Editar pagamento de ' + diaEMes(p.date)"
+                (click)="editarPagamento(p)"
+              >
+                <span class="marca pagamento" aria-hidden="true">
+                  <app-icone nome="account_balance_wallet" tamanho="1rem" />
+                </span>
+                <span class="texto">
+                  <span class="descricao">
+                    <span class="descricao-texto">{{ nomeCarteira(p) }}</span>
+                  </span>
+                  <span class="meta">
+                    <span class="meta-texto">Pagamento · {{ diaEMes(p.date) }}</span>
+                  </span>
+                </span>
+                <span class="valor" data-testid="valor-pagamento">{{ p.amountCents | brl }}</span>
+              </button>
+              <button
+                type="button"
+                class="item-menu perigo"
+                data-testid="excluir-pagamento"
+                [disabled]="ocupado()"
+                [attr.aria-label]="'Excluir pagamento de ' + diaEMes(p.date)"
+                (click)="excluirPagamento(p)"
+              >
+                <app-icone nome="delete" tamanho="1.125rem" />
+              </button>
             </li>
           }
         </ul>
