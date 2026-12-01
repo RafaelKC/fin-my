@@ -83,4 +83,31 @@ public class McpCategoryTests(PostgresFixture postgres) : McpTestBase(postgres)
         var entry = await space.Http.GetFromJsonAsync<JsonElement>($"/api/v1/entries/{entryId}");
         entry.GetProperty("categoryId").ValueKind.ShouldBe(JsonValueKind.Null);
     }
+
+    [Fact]
+    public async Task Alterar_o_parcelamento_mantem_a_categoria_das_parcelas()
+    {
+        var (space, mcp) = await ConnectLiaAsync();
+        await using var session = mcp;
+
+        var category = (await mcp.OkAsync("create_category", new { name = "Casa", kind = "expense", icon = "house" })).GetProperty("category").GetProperty("id").GetGuid();
+        var created = await space.Http.PostAsJsonAsync("/api/v1/card-purchases", new
+        {
+            description = "Sofá",
+            amount = "900,00",
+            date = "2026-03-10",
+            creditCardId = space.Verde,
+            categoryId = category,
+            installments = new { total = 3, mode = "total_amount" },
+        });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var plan = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("purchases")[0].GetProperty("installmentPlanId").GetGuid();
+
+        var updated = await space.Http.PutAsJsonAsync($"/api/v1/installment-plans/{plan}", new { installmentTotal = 2, amount = "450,00", amountMode = "installment_amount" });
+        updated.StatusCode.ShouldBe(HttpStatusCode.OK, await updated.Content.ReadAsStringAsync());
+
+        var parcels = (await updated.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
+        parcels.Count.ShouldBe(2);
+        parcels.ShouldAllBe(p => p.GetProperty("categoryId").GetGuid() == category);
+    }
 }
