@@ -30,23 +30,30 @@ export function lerCarteiras(valor: string | null): string[] {
 /** `?tags=a,b` (ids de tags) → lista; mesmo formato de `carteiras`. */
 export const lerTags = lerCarteiras;
 
+/** `?categorias=a,b` (ids de categorias) → lista; mesmo formato de `carteiras`. */
+export const lerCategorias = lerCarteiras;
+
 /** `?situacao=` só aceita `planned` e `settled`; qualquer outra coisa = todas. */
 export function lerSituacao(valor: string | null): FiltroSituacao {
   return valor === 'planned' || valor === 'settled' ? valor : null;
 }
 
-/** Query string a manter ao navegar entre meses; omite o que está no padrão (`tipo` é o filtro do extrato). */
-export function montarQuery(
-  carteiras: readonly string[],
-  situacao: FiltroSituacao,
-  tags: readonly string[] = [],
-  tipo: string | null = null,
-): Record<string, string | null> {
+/** Query string dos filtros do mês; omite o que está no padrão (`tipo` é o filtro do extrato). */
+export function montarQuery(f: {
+  carteiras: readonly string[];
+  situacao: FiltroSituacao;
+  tags?: readonly string[];
+  tipo?: string | null;
+  categorias?: readonly string[];
+}): Record<string, string | null> {
+  const lista = (ids: readonly string[] | undefined) =>
+    ids !== undefined && ids.length > 0 ? ids.join(',') : null;
   return {
-    carteiras: carteiras.length > 0 ? carteiras.join(',') : null,
-    situacao,
-    ...(tags.length > 0 ? { tags: tags.join(',') } : {}),
-    ...(tipo !== null ? { tipo } : {}),
+    carteiras: lista(f.carteiras),
+    situacao: f.situacao,
+    tags: lista(f.tags),
+    tipo: f.tipo ?? null,
+    categorias: lista(f.categorias),
   };
 }
 

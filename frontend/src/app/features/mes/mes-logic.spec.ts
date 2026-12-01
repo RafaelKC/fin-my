@@ -7,6 +7,7 @@ import {
   formatarData,
   lerCarteiras,
   lerSituacao,
+  lerCategorias,
   lerTags,
   montarQuery,
   ordenar,
@@ -34,18 +35,27 @@ describe('mes-logic', () => {
     expect(lerCarteiras(null)).toEqual([]);
     expect(lerSituacao('planned')).toBe('planned');
     expect(lerSituacao('x')).toBeNull();
-    expect(montarQuery(['a', 'b'], 'settled')).toEqual({ carteiras: 'a,b', situacao: 'settled' });
-    expect(montarQuery([], null)).toEqual({ carteiras: null, situacao: null });
-    expect(montarQuery([], null, ['t1', 't2'])).toEqual({
-      carteiras: null,
-      situacao: null,
+    const vazia = { carteiras: null, situacao: null, tags: null, tipo: null, categorias: null };
+    expect(montarQuery({ carteiras: ['a', 'b'], situacao: 'settled' })).toEqual({
+      ...vazia,
+      carteiras: 'a,b',
+      situacao: 'settled',
+    });
+    expect(montarQuery({ carteiras: [], situacao: null })).toEqual(vazia);
+    expect(montarQuery({ carteiras: [], situacao: null, tags: ['t1', 't2'] })).toEqual({
+      ...vazia,
       tags: 't1,t2',
     });
-    expect(montarQuery([], 'planned', [], 'invoice')).toEqual({
-      carteiras: null,
-      situacao: 'planned',
-      tipo: 'invoice',
-    });
+    expect(
+      montarQuery({
+        carteiras: [],
+        situacao: 'planned',
+        tags: [],
+        tipo: 'invoice',
+        categorias: ['c1', 'c2'],
+      }),
+    ).toEqual({ ...vazia, situacao: 'planned', tipo: 'invoice', categorias: 'c1,c2' });
+    expect(lerCategorias('c1,c1, c2')).toEqual(['c1', 'c2']);
     expect(lerTags('t1, t2,t1,')).toEqual(['t1', 't2']);
     expect(lerTags(null)).toEqual([]);
   });

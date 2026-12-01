@@ -84,6 +84,14 @@ describe('DevicePrefsService', () => {
     expect(prefs.lastWalletId('expense')).toBe('w-azul');
   });
 
+  it('detalhes do mês: recolhidos por padrão; aberto fica lembrado', () => {
+    expect(prefs.monthDetailsOpen()).toBe(false);
+    prefs.setMonthLayout('tipo');
+    prefs.setMonthDetailsOpen(true);
+    expect(prefs.monthDetailsOpen()).toBe(true);
+    expect(prefs.monthLayout()).toBe('tipo');
+  });
+
   it('com o armazenamento bloqueado, nada quebra', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('bloqueado');
@@ -98,6 +106,8 @@ describe('DevicePrefsService', () => {
     expect(() => prefs.rememberSaved('income', 'w')).not.toThrow();
     expect(prefs.homeScreen()).toBe('mes');
     expect(() => prefs.setHomeScreen('painel')).not.toThrow();
+    expect(prefs.monthDetailsOpen()).toBe(false);
+    expect(() => prefs.setMonthDetailsOpen(true)).not.toThrow();
     expect(prefs.monthLayout()).toBe('extrato');
     expect(() => prefs.setMonthLayout('tipo')).not.toThrow();
     expect(() => prefs.saveDraft({})).not.toThrow();

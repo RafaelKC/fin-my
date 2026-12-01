@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { comecarEmSaida, mesPorTipo } from './navegacao';
+import { abrirFiltrosDoMes, aplicarFiltrosDoMes, comecarEmSaida, mesPorTipo } from './navegacao';
 
 // Estes testes usam as listas por tipo da visão do mês (o padrão é o extrato, issue #247).
 test.beforeEach(async ({ page }) => mesPorTipo(page));
@@ -204,7 +204,9 @@ test.describe('transferências (US5) — API simulada', () => {
     await page.getByTestId('salvar').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
+    await abrirFiltrosDoMes(page);
     await page.getByTestId('filtro-carteira').filter({ hasText: 'Azul' }).click();
+    await aplicarFiltrosDoMes(page);
     await expect(page).toHaveURL(/carteiras=w-azul/);
     await expect(celula(page, 'transferencias-enviadas', 'realizado')).toHaveText('R$ 20,00');
     await expect(celula(page, 'saldo-final', 'realizado')).toHaveText('R$ 980,00');
@@ -216,8 +218,10 @@ test.describe('transferências (US5) — API simulada', () => {
     await expect(page.getByTestId('transferencia')).toContainText('R$ 20,00');
 
     // pela Poupança, a mesma transferência é "recebida"
+    await abrirFiltrosDoMes(page);
     await page.getByTestId('filtro-carteira').filter({ hasText: 'Azul' }).click();
     await page.getByTestId('filtro-carteira').filter({ hasText: 'Poupança' }).click();
+    await aplicarFiltrosDoMes(page);
     await expect(page.getByTestId('transferencia-rotulo')).toHaveText('Transferência recebida');
     await expect(celula(page, 'saldo-final', 'realizado')).toHaveText('R$ 20,00');
   });

@@ -29,7 +29,6 @@ import { CardsService } from '../cartoes/cards.service';
 import { InvoicesService } from '../cartoes/fatura/invoices.service';
 import { Wallet } from '../carteiras/wallet.models';
 import { WalletsService } from '../carteiras/wallets.service';
-import { TagFilter } from '../../shared/tag-picker/tag-filter';
 import { CardPurchase } from '../lancamento/card-purchase.models';
 import { CardPurchasesService } from '../lancamento/card-purchases.service';
 import { EntriesService } from '../lancamento/entries.service';
@@ -50,6 +49,7 @@ import {
   filtrarPorSituacao,
   formatarData,
   lerCarteiras,
+  lerCategorias,
   lerSituacao,
   lerTags,
   montarQuery,
@@ -60,6 +60,8 @@ import { MonthsService } from './months.service';
 import { PendenciasComponent } from './pendencias/pendencias.component';
 import { PendenciasService } from './pendencias/pendencias.service';
 import { ExtratoComponent } from './extrato/extrato.component';
+import { FiltrosMesComponent } from './filtros/filtros-mes.component';
+import { FiltrosMes } from './filtros/filtros-mes-logic';
 import {
   FiltroTipo,
   TIPOS_EXTRATO,
@@ -114,7 +116,7 @@ interface LinhaResumo {
     Icone,
     PendenciasComponent,
     ExtratoComponent,
-    TagFilter,
+    FiltrosMesComponent,
     SeloViaClaude,
     SeloRecorrencia,
   ],
@@ -143,6 +145,8 @@ export class MesPage {
   protected readonly situacao = signal<FiltroSituacao>(null);
   /** Filtro de tags (query `tags`, FR-004): lançamentos com qualquer uma delas. */
   protected readonly tagsSelecionadas = signal<string[]>([]);
+  /** Filtro de categorias (query `categorias`): lançamentos e compras numa delas. */
+  protected readonly categoriasSelecionadas = signal<string[]>([]);
   protected readonly visao = signal<MonthView | null>(null);
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
@@ -159,6 +163,16 @@ export class MesPage {
   protected readonly leitura = signal<MonthReading>(this.prefs.monthReading());
   /** Filtro de tipo do extrato (query `tipo`). */
   protected readonly tipo = signal<FiltroTipo>(null);
+  /** Tabela Previsto | Realizado ("Detalhes do mês"), recolhida por padrão; lembrada por aparelho. */
+  protected readonly detalhesAbertos = signal(this.prefs.monthDetailsOpen());
+  /** Todos os filtros da URL, para o painel de filtros. */
+  protected readonly filtros = computed<FiltrosMes>(() => ({
+    carteiras: this.carteirasSelecionadas(),
+    situacao: this.situacao(),
+    tipo: this.tipo(),
+    tags: this.tagsSelecionadas(),
+    categorias: this.categoriasSelecionadas(),
+  }));
   /** Só os tipos que aparecem no extrato do mês (e o escolhido, para poder desmarcar). */
   protected readonly tiposDoExtrato = computed(() => {
     const v = this.visao();
@@ -194,8 +208,11 @@ export class MesPage {
     if (situacao === null) return todas;
     return todas.filter((f) => (f.status === 'paid') === (situacao === 'settled'));
   });
-  protected readonly comFiltroTags = computed(() => this.tagsSelecionadas().length > 0);
-  /** Com filtro de tags: compras das faturas do mês com essas tags (research R6). */
+  /** Filtro de tags ou de categorias: o servidor recorta as listas (sem faturas nem transferências). */
+  protected readonly comFiltroLista = computed(
+    () => this.tagsSelecionadas().length > 0 || this.categoriasSelecionadas().length > 0,
+  );
+  /** Com filtro de tags ou categorias: compras das faturas do mês que passam nele (research R6). */
   protected readonly comprasFiltradas = computed<CardPurchase[]>(
     () => this.visao()?.purchases ?? [],
   );
@@ -261,23 +278,35 @@ export class MesPage {
     ];
   });
 
-  /** Destaque do topo: saldo final e Entradas/Saídas/Resultado (os mesmos números do resumo). */
+  /**
+   * Destaque do topo: em evidência o que já aconteceu (saldo e resultado realizados) e, menores,
+   * Entradas e Saídas previstas do mês e o saldo final previsto. Mês passado: o realizado é o final;
+   * mês futuro: nada realizado ainda, o destaque é o saldo final previsto.
+   */
   protected readonly destaque = computed(() => {
-    const linhas = this.linhasResumo();
-    const de = (id: string) => linhas.find((l) => l.id === id);
-    const saldo = de('saldo-final');
-    const entradas = de('entradas');
-    const saidas = de('saidas');
-    const resultado = de('resultado');
-    if (!saldo || !entradas || !saidas || !resultado) return null;
-    const total = Math.max(entradas.previsto, 0) + Math.max(saidas.previsto, 0);
+    const v = this.visao();
+    if (v === null) return null;
+    const mesDeHoje = v.today.slice(0, 7);
+    const futuro = v.month > mesDeHoje;
+    const passado = v.month < mesDeHoje;
+    const principal = futuro
+      ? { rotulo: 'Saldo final previsto', valor: v.planned.finalBalanceCents, apoio: null }
+      : {
+          rotulo: passado ? 'Saldo final' : 'Saldo atual',
+          valor: v.actual.finalBalanceCents,
+          apoio: {
+            rotulo: passado ? 'Resultado do mês' : 'Resultado até agora',
+            valor: v.actual.resultCents,
+          },
+        };
     return {
-      saldo,
-      entradas,
-      saidas,
-      resultado,
-      // Proporção das Saídas no total previsto, para a barra de equilíbrio.
-      parteSaidas: total > 0 ? Math.round((Math.max(saidas.previsto, 0) / total) * 100) : 0,
+      principal,
+      entradas: v.planned.incomeCents,
+      saidas: v.planned.expenseCents,
+      // No mês futuro o saldo final previsto já é o destaque: aqui vai o resultado previsto.
+      fecho: futuro
+        ? { rotulo: 'Resultado previsto', valor: v.planned.resultCents }
+        : { rotulo: 'Saldo final previsto', valor: v.planned.finalBalanceCents },
     };
   });
 
@@ -296,13 +325,20 @@ export class MesPage {
     this.recarregar$
       .pipe(
         switchMap(() =>
-          this.months.get(this.mes(), this.carteirasSelecionadas(), this.tagsSelecionadas()).pipe(
-            tap(() => this.erro.set(null)),
-            catchError((error: unknown) => {
-              this.erro.set(problemMessage(error));
-              return of(null);
-            }),
-          ),
+          this.months
+            .get(
+              this.mes(),
+              this.carteirasSelecionadas(),
+              this.tagsSelecionadas(),
+              this.categoriasSelecionadas(),
+            )
+            .pipe(
+              tap(() => this.erro.set(null)),
+              catchError((error: unknown) => {
+                this.erro.set(problemMessage(error));
+                return of(null);
+              }),
+            ),
         ),
         takeUntilDestroyed(),
       )
@@ -326,9 +362,11 @@ export class MesPage {
         this.tipo.set(lerTipo(query.get('tipo')));
         const tags = lerTags(query.get('tags'));
         this.tagsSelecionadas.set(tags);
+        const categorias = lerCategorias(query.get('categorias'));
+        this.categoriasSelecionadas.set(categorias);
 
-        // Só o mês, as carteiras e as tags vão à API; a situação filtra as listas aqui mesmo.
-        const chave = `${mes}|${carteiras.join(',')}|${tags.join(',')}`;
+        // Mês, carteiras, tags e categorias vão à API; situação e tipo filtram as listas aqui mesmo.
+        const chave = `${mes}|${carteiras.join(',')}|${tags.join(',')}|${categorias.join(',')}`;
         if (chave === this.chave) return;
         this.chave = chave;
         this.visao.set(null);
@@ -487,26 +525,17 @@ export class MesPage {
     this.prefs.setMonthReading(leitura);
   }
 
-  protected escolherTipo(tipo: FiltroTipo): void {
-    this.filtrar(this.carteirasSelecionadas(), this.situacao(), this.tagsSelecionadas(), tipo);
+  protected escolherDetalhes(abertos: boolean): void {
+    this.detalhesAbertos.set(abertos);
+    this.prefs.setMonthDetailsOpen(abertos);
   }
 
-  protected alternarCarteira(id: string): void {
-    const atual = this.carteirasSelecionadas();
-    const proximas = atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id];
-    this.filtrar(proximas, this.situacao(), this.tagsSelecionadas());
-  }
-
-  protected limparCarteiras(): void {
-    this.filtrar([], this.situacao(), this.tagsSelecionadas());
-  }
-
-  protected escolherSituacao(situacao: FiltroSituacao): void {
-    this.filtrar(this.carteirasSelecionadas(), situacao, this.tagsSelecionadas());
-  }
-
-  protected aoMudarTags(ids: string[]): void {
-    this.filtrar(this.carteirasSelecionadas(), this.situacao(), ids);
+  /** Filtros aplicados no painel (ou um chip removido): tudo vai para a query string. */
+  protected aoMudarFiltros(filtros: FiltrosMes): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: montarQuery(filtros),
+    });
   }
 
   /** Tocar numa compra do filtro abre o formulário em modo edição; salvar recarrega a visão. */
@@ -584,18 +613,6 @@ export class MesPage {
 
   protected cancelarDeslize(): void {
     this.inicioDoDeslize = null;
-  }
-
-  private filtrar(
-    carteiras: readonly string[],
-    situacao: FiltroSituacao,
-    tags: readonly string[],
-    tipo: FiltroTipo = this.tipo(),
-  ): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: montarQuery(carteiras, situacao, tags, tipo),
-    });
   }
 
   private lista(kind: Entry['kind']): Entry[] {

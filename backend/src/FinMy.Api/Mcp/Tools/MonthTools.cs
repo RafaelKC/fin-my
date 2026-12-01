@@ -33,7 +33,7 @@ public sealed class MonthTools(
     {
         var walletIds = await catalog.ResolveWalletsAsync(wallets, "wallets", cancellationToken);
         var result = await monthHandler.HandleAsync(
-            McpArgs.Month(month, clock.Today), walletIds.Count == 0 ? null : string.Join(',', walletIds), null, cancellationToken);
+            McpArgs.Month(month, clock.Today), walletIds.Count == 0 ? null : string.Join(',', walletIds), null, null, cancellationToken);
 
         return new McpObject()
             .Set("today", result.Today)

@@ -26,6 +26,8 @@ interface Prefs {
   monthLayout?: MonthLayout;
   /** Leitura do saldo no extrato do mês. */
   monthReading?: MonthReading;
+  /** "Detalhes do mês" (tabela Previsto | Realizado) aberto neste aparelho. */
+  monthDetailsOpen?: boolean;
 }
 
 function isKind(value: unknown): value is LancamentoKind {
@@ -96,6 +98,15 @@ export class DevicePrefsService {
 
   setMonthReading(monthReading: MonthReading): void {
     this.write(PREFS_KEY, { ...this.readPrefs(), monthReading });
+  }
+
+  /** Tabela de detalhes do mês aberta; sem escolha, recolhida. */
+  monthDetailsOpen(): boolean {
+    return this.readPrefs().monthDetailsOpen === true;
+  }
+
+  setMonthDetailsOpen(monthDetailsOpen: boolean): void {
+    this.write(PREFS_KEY, { ...this.readPrefs(), monthDetailsOpen });
   }
 
   readDraft<T>(): T | null {
