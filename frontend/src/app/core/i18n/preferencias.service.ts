@@ -1,4 +1,4 @@
-import { Injectable, effect, inject } from '@angular/core';
+import { Injectable, effect, inject, untracked } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { ApiClient } from '../api/api-client';
 import { AuthService } from '../auth/auth.service';
@@ -23,7 +23,7 @@ export class PreferenciasService {
     // Sessão aberta ou renovada: aplica o que veio do servidor (e atualiza o cache).
     effect(() => {
       const doServidor = this.auth.user()?.preferences;
-      if (doServidor) aplicarPreferencias(doServidor);
+      if (doServidor) untracked(() => aplicarPreferencias(doServidor));
     });
     // Textos internos dos componentes do Zard UI no mesmo idioma.
     effect(() => this.zard.setLocale(idiomaAtual() === 'en' ? 'en-US' : 'pt-BR'));

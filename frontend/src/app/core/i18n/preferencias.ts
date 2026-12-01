@@ -1,4 +1,4 @@
-import { computed, signal } from '@angular/core';
+import { computed, signal, untracked } from '@angular/core';
 
 /** Idiomas da interface. O português do Brasil é o idioma de origem dos textos. */
 export type Idioma = 'pt-BR' | 'en';
@@ -62,7 +62,12 @@ function lerCache(): Preferencias {
  * funções puras de formatação (`formatBrl`, `monthLabel`, `t`) leem daqui, e por ser um signal,
  * templates e `computed` que as usam acompanham a troca na hora.
  */
-const estado = signal<Preferencias>(lerCache());
+const estado = signal<Preferencias>(lerCache(), {
+  equal: (a, b) =>
+    a.language === b.language &&
+    a.dateFormat === b.dateFormat &&
+    a.decimalSeparator === b.decimalSeparator,
+});
 
 export const preferencias = estado.asReadonly();
 export const idiomaAtual = computed(() => estado().language);
@@ -81,7 +86,7 @@ refletirNoDocumento(estado());
 
 /** Aplica as preferências (e guarda no cache local). Devolve `true` se algo mudou. */
 export function aplicarPreferencias(valor: Partial<Preferencias>): boolean {
-  const atual = estado();
+  const atual = untracked(estado);
   const proximas = normalizarPreferencias({ ...atual, ...valor });
   const mudou =
     proximas.language !== atual.language ||
