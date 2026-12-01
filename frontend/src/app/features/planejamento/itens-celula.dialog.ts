@@ -26,8 +26,8 @@ const SITUACAO: Record<string, string> = { planned: 'Previsto', settled: 'Efetiv
     <h2 z-dialog-title>{{ data.titulo }}</h2>
     <div class="dialogo-corpo">
       <p class="nota" data-testid="itens-aviso">
-        Esta célula tem mais de um lançamento ou algum já efetivado. Edite cada lançamento
-        individualmente.
+        Este valor vem de mais de um lançamento ou de um lançamento já efetivado, por isso não dá
+        para mudar o total aqui. Edite cada lançamento individualmente.
       </p>
       <ul class="itens" data-testid="itens-celula">
         @for (i of data.items; track i.id) {

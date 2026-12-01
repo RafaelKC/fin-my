@@ -1,5 +1,13 @@
 import { PlanningCell } from './planning.models';
+import { faturaAzul, grade2027, linha, totais } from './testing';
 import {
+  LinhaTabela,
+  anoVazio,
+  itensDoMes,
+  nomeDoMes,
+  resumoDosMeses,
+  textoInicial,
+  valorDaCelula,
   aplicarLinha,
   chaveDaLinha,
   linhaVazia,
@@ -112,6 +120,96 @@ describe('planejamento-logic', () => {
         linha: 'a',
         mes: '2027-01',
       });
+    });
+  });
+
+  describe('apresentação (011)', () => {
+    it('resumo dos meses: planejado dos totais, realizado só até o mês de hoje (RD-003)', () => {
+      const realizado = ['2027-02', '2027-03', '2027-04'].map((month) => ({
+        month,
+        actual: { incomeCents: 400000, expenseCents: 125000 },
+      }));
+      const r = resumoDosMeses(totais(), realizado, '2027-03-20');
+      expect(r).toHaveLength(12);
+      expect(r[0]).toMatchObject({
+        mes: '2027-01',
+        nome: 'Janeiro',
+        fase: 'passado',
+        entradasPrevistas: 500000,
+        saidasPrevistas: 200000,
+        resultadoPrevisto: 300000,
+        saldoFinalPrevisto: 100000,
+        entradasRealizadas: null,
+      });
+      expect(r[1]).toMatchObject({ fase: 'passado', entradasRealizadas: 400000 });
+      expect(r[2]).toMatchObject({ fase: 'atual', saidasRealizadas: 125000 });
+      // abril é futuro: o realizado do Painel (se houver) não aparece
+      expect(r[3]).toMatchObject({ fase: 'futuro', entradasRealizadas: null });
+    });
+
+    it('resumo dos meses sem o Painel mostra só o planejado', () => {
+      const r = resumoDosMeses(totais(), null, '2027-03-20');
+      expect(r.every((m) => m.entradasRealizadas === null && m.saidasRealizadas === null)).toBe(
+        true,
+      );
+    });
+
+    it('itens do mês: separa os que têm valor (lançamento ou estimativa) dos vazios (RD-004)', () => {
+      const linhas: LinhaTabela[] = [
+        linha('expense', 'Natal', { 11: 80000 }),
+        linha('expense', 'Tim', { 3: 4499 }),
+      ].map((l) => ({
+        id: l.key,
+        tipo: l.kind,
+        rotulo: l.description,
+        arquivada: false,
+        nova: false,
+        cells: l.cells,
+        entrada: l,
+      }));
+      const f = faturaAzul({ 3: 80000 });
+      linhas.push({
+        id: 'invoice:c-azul',
+        tipo: 'invoice',
+        rotulo: 'Azul',
+        arquivada: false,
+        nova: false,
+        cells: f.cells,
+        fatura: f,
+      });
+      const marco = itensDoMes(linhas, '2027-03');
+      expect(marco.comValor.map((l) => l.rotulo)).toEqual(['Tim', 'Azul']);
+      expect(marco.semValor.map((l) => l.rotulo)).toEqual(['Natal']);
+      // fatura só com o total lançado (sem estimativa) não conta como planejada
+      expect(itensDoMes(linhas, '2027-05').comValor).toEqual([]);
+      // item novo ainda vazio fica visível para receber valor
+      linhas[0] = { ...linhas[0], nova: true };
+      expect(itensDoMes(linhas, '2027-05').comValor.map((l) => l.rotulo)).toEqual(['Natal']);
+    });
+
+    it('ano vazio: sem itens nem estimativas (RD-009)', () => {
+      expect(anoVazio(grade2027())).toBe(false);
+      const vazio = {
+        ...grade2027(),
+        incomeRows: [],
+        expenseRows: [],
+        invoiceRows: [faturaAzul()],
+      };
+      expect(anoVazio(vazio)).toBe(true);
+      expect(anoVazio({ ...vazio, invoiceRows: [faturaAzul({ 5: 80000 })] })).toBe(false);
+    });
+
+    it('valor e texto inicial da célula: lançamento, vazia e estimativa', () => {
+      expect(valorDaCelula(celula('2027-01', 4499))).toBe(4499);
+      expect(valorDaCelula(celula('2027-01', 0))).toBeNull();
+      expect(textoInicial(celula('2027-01', 120000))).toBe('1200,00');
+      expect(textoInicial(celula('2027-01', 0))).toBe('');
+      const est = faturaAzul({ 5: 80000 }).cells[4];
+      expect(valorDaCelula(est)).toBe(80000);
+      expect(textoInicial(est)).toBe('800,00');
+      const semEst = faturaAzul().cells[0];
+      expect(textoInicial(semEst)).toBe('');
+      expect(nomeDoMes('2027-12')).toBe('Dezembro');
     });
   });
 });

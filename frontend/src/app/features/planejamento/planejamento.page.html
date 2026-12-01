@@ -1,56 +1,112 @@
 <div class="pagina">
-  <header class="cabecalho">
-    <button
-      type="button"
-      class="seta"
-      aria-label="Ano anterior"
-      data-testid="planejamento-anterior"
-      [disabled]="noMinimo()"
-      (click)="ir(-1)"
-    >
-      <app-icone nome="chevron_left" />
-    </button>
-    <h1 class="titulo" data-testid="planejamento-titulo">Planejamento {{ ano() }}</h1>
-    <button
-      type="button"
-      class="seta"
-      aria-label="Próximo ano"
-      data-testid="planejamento-seguinte"
-      [disabled]="noMaximo()"
-      (click)="ir(1)"
-    >
-      <app-icone nome="chevron_right" />
-    </button>
+  <header class="topo">
+    <h1 data-testid="planejamento-titulo">Planejamento</h1>
+    <p class="proposito" data-testid="planejamento-proposito">
+      Quanto você espera receber e gastar em cada mês do ano. O que você planeja vira lançamento
+      previsto, que aparece na tela do mês e no Painel.
+    </p>
+    <details class="como-funciona" data-testid="como-funciona">
+      <summary><app-icone nome="info" />Como funciona?</summary>
+      <ul>
+        <li>
+          <strong>Itens</strong>: cada item (Salário, Natal, Academia…) junta os lançamentos com a
+          mesma descrição. Contas cadastradas como <a routerLink="/recorrencias">recorrência</a> já
+          aparecem aqui sozinhas.
+        </li>
+        <li>
+          <strong>Planejar um valor</strong> num mês cria um lançamento <em>previsto</em> naquele
+          mês. Mudar ou limpar o valor altera ou exclui esse previsto. Quando a conta for paga, é só
+          efetivá-la na tela do mês.
+        </li>
+        <li>
+          <strong>Cartões</strong>: o valor é uma <em>estimativa</em> de gasto na fatura. Até a
+          fatura fechar, o previsto usa o maior valor entre a estimativa e o que já foi lançado.
+        </li>
+        <li>
+          <strong>Repetir em vários meses</strong> (menu ⋮ do item) põe o mesmo valor em vários
+          meses de uma vez, sem mexer nos meses que já têm valor.
+        </li>
+        <li>
+          <strong>Copiar de {{ ano() - 1 }}</strong> traz os itens avulsos do ano anterior (13º,
+          IPVA, presentes) e as estimativas de cartão; você escolhe quais.
+        </li>
+        <li><strong>Realizado</strong> é o que já foi efetivado no mês, como no Painel.</li>
+      </ul>
+    </details>
   </header>
 
-  <div class="acoes">
-    <button
-      z-button
-      zType="outline"
-      type="button"
-      class="botao"
-      data-testid="nova-linha"
-      [disabled]="grade() === null"
-      (click)="novaLinha()"
-    >
-      <app-icone nome="add" />
-      Nova linha
-    </button>
-    @if (desktop()) {
+  <!-- Com um mês aberto, o próprio mês tem a navegação e o "Novo item" (011 RD-004). -->
+  @if (mesAberto() === null || visao() === 'planilha') {
+    <header class="cabecalho">
+      <button
+        type="button"
+        class="seta"
+        aria-label="Ano anterior"
+        data-testid="planejamento-anterior"
+        [disabled]="noMinimo()"
+        (click)="ir(-1)"
+      >
+        <app-icone nome="chevron_left" />
+      </button>
+      <span class="titulo" data-testid="planejamento-ano">{{ ano() }}</span>
+      <button
+        type="button"
+        class="seta"
+        aria-label="Próximo ano"
+        data-testid="planejamento-seguinte"
+        [disabled]="noMaximo()"
+        (click)="ir(1)"
+      >
+        <app-icone nome="chevron_right" />
+      </button>
+    </header>
+
+    <div class="acoes">
+      <button
+        z-button
+        type="button"
+        data-testid="nova-linha"
+        [disabled]="grade() === null"
+        (click)="novoItem()"
+      >
+        <app-icone nome="add" />
+        Novo item
+      </button>
       <button
         z-button
         zType="outline"
         type="button"
-        class="botao"
         data-testid="copiar-ano-anterior"
         [disabled]="grade() === null"
         (click)="copiarDoAnoAnterior()"
       >
         <app-icone nome="content_copy" />
-        Copiar do ano anterior
+        Copiar de {{ ano() - 1 }}
       </button>
-    }
-  </div>
+      @if (desktop()) {
+        <div class="visoes" role="group" aria-label="Visão">
+          <button
+            type="button"
+            class="chip"
+            data-testid="visao-meses"
+            [attr.aria-pressed]="visao() === 'meses'"
+            (click)="trocarVisao('meses')"
+          >
+            Por mês
+          </button>
+          <button
+            type="button"
+            class="chip"
+            data-testid="visao-planilha"
+            [attr.aria-pressed]="visao() === 'planilha'"
+            (click)="trocarVisao('planilha')"
+          >
+            Planilha
+          </button>
+        </div>
+      }
+    </div>
+  }
 
   @if (erro(); as mensagem) {
     <p class="erro" role="alert" data-testid="erro-planejamento">{{ mensagem }}</p>
@@ -60,201 +116,74 @@
   }
 
   @if (grade() !== null) {
-    <div class="tabela-rolavel">
-      <table class="tabela" data-testid="planejamento-tabela">
-        <caption class="so-leitor">
-          Planejamento de
-          {{
-            ano()
-          }}
-          (Previsto)
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col" class="rotulo">Item</th>
-            @for (m of rotulosMeses(); track m.mes) {
-              <th scope="col" [class.hoje]="m.mes === mesDeHoje()" data-testid="mes-coluna">
-                {{ m.rotulo }}
-              </th>
-            }
-          </tr>
-        </thead>
-
-        @for (
-          bloco of [
-            { id: 'entradas', titulo: 'Entradas', linhas: entradas() },
-            { id: 'saidas', titulo: 'Saídas', linhas: saidas() },
-            { id: 'faturas', titulo: 'Faturas', linhas: faturas() },
-          ];
-          track bloco.id
-        ) {
-          <tbody [attr.data-testid]="'bloco-' + bloco.id">
-            <tr class="secao">
-              <th scope="colgroup" colspan="13">{{ bloco.titulo }}</th>
-            </tr>
-            @if (bloco.linhas.length === 0) {
-              <tr class="vazio">
-                <td colspan="13">Nenhuma linha.</td>
-              </tr>
-            }
-            @for (l of bloco.linhas; track l.id) {
-              <tr data-testid="linha" [attr.data-linha]="l.id">
-                <th scope="row" class="rotulo">
-                  <span class="nome" data-testid="linha-nome">
-                    {{ l.rotulo }}
-                    @if (l.arquivada) {
-                      <span class="nota">(arquivado)</span>
-                    }
-                  </span>
-                  @if (desktop() || l.entrada) {
-                    <button
-                      type="button"
-                      class="menu-linha"
-                      data-testid="linha-menu"
-                      [attr.aria-label]="'Ações de ' + l.rotulo"
-                      z-dropdown
-                      [zDropdownMenu]="menuLinha"
-                    >
-                      <app-icone nome="more_vert" />
-                    </button>
-                    <z-dropdown-menu-content
-                      #menuLinha="zDropdownMenuContent"
-                      zAlign="end"
-                      class="w-60"
-                    >
-                      @if (desktop()) {
-                        <button
-                          z-dropdown-menu-item
-                          type="button"
-                          data-testid="menu-preencher"
-                          (click)="preencher(l)"
-                        >
-                          Preencher meses
-                        </button>
-                      }
-                      @if (l.entrada) {
-                        <button
-                          z-dropdown-menu-item
-                          type="button"
-                          data-testid="menu-recorrencia"
-                          (click)="transformarEmRecorrencia(l)"
-                        >
-                          Transformar em recorrência
-                        </button>
-                      }
-                    </z-dropdown-menu-content>
-                  }
-                </th>
-                @for (c of l.cells; track c.month) {
-                  <td
-                    class="celula"
-                    data-testid="celula"
-                    [attr.data-mes]="c.month"
-                    [class.hoje]="c.month === mesDeHoje()"
-                    [class.efetivado]="todosEfetivados(c)"
-                    [class.lista]="naoEditavel(c)"
-                  >
-                    @if (emEdicao(l, c.month)) {
-                      <input
-                        #campoCelula
-                        class="campo"
-                        type="text"
-                        inputmode="decimal"
-                        autocomplete="off"
-                        spellcheck="false"
-                        data-testid="celula-campo"
-                        placeholder="0,00"
-                        [attr.aria-label]="rotuloDaCelula(l, c.month)"
-                        [value]="editando()!.texto"
-                        (input)="digitar($event)"
-                        (keydown)="teclar($event, l, c.month)"
-                        (blur)="sairDoCampo(l, c.month)"
-                      />
-                    } @else {
-                      <button
-                        type="button"
-                        class="valor"
-                        data-testid="celula-valor"
-                        (click)="clicarCelula(l, c)"
-                      >
-                        <span class="so-leitor">{{ rotuloDaCelula(l, c.month) }}: </span>
-                        @let v = valorDaCelula(c);
-                        @if (v !== null) {
-                          <span>{{ v | brl }}</span>
-                        }
-                        @if (todosEfetivados(c)) {
-                          <app-icone nome="check_circle" class="selo-efetivado" />
-                          <span class="so-leitor"> (efetivado)</span>
-                        }
-                        @if (naoEditavel(c)) {
-                          <span class="so-leitor">
-                            (vários lançamentos ou efetivado: abrir lista)</span
-                          >
-                        }
-                        @if (temEstimativa(c)) {
-                          <small class="estimativa" data-testid="celula-estimativa"
-                            >est. {{ c.estimateCents | brl }}</small
-                          >
-                        }
-                      </button>
-                    }
-                  </td>
-                }
-              </tr>
-            }
-          </tbody>
-        }
-
-        @if (totais(); as t) {
-          <tfoot data-testid="planejamento-totais">
-            <tr data-testid="total-entradas">
-              <th scope="row" class="rotulo">Entradas</th>
-              @for (m of t.months; track m.month) {
-                <td [class.hoje]="m.month === mesDeHoje()" [attr.data-mes]="m.month">
-                  {{ m.incomeCents | brl }}
-                </td>
-              }
-            </tr>
-            <tr data-testid="total-saidas">
-              <th scope="row" class="rotulo">Saídas</th>
-              @for (m of t.months; track m.month) {
-                <td [class.hoje]="m.month === mesDeHoje()" [attr.data-mes]="m.month">
-                  {{ m.expenseCents | brl }}
-                </td>
-              }
-            </tr>
-            <tr data-testid="total-resultado">
-              <th scope="row" class="rotulo">Resultado</th>
-              @for (m of t.months; track m.month) {
-                <td
-                  [class.hoje]="m.month === mesDeHoje()"
-                  [class.negativo]="m.resultCents < 0"
-                  [attr.data-mes]="m.month"
-                >
-                  {{ m.resultCents | brl }}
-                </td>
-              }
-            </tr>
-            <tr data-testid="total-saldo">
-              <th scope="row" class="rotulo">Saldo final</th>
-              @for (m of t.months; track m.month) {
-                <td
-                  [class.hoje]="m.month === mesDeHoje()"
-                  [class.negativo]="m.finalBalanceCents < 0"
-                  [attr.data-mes]="m.month"
-                >
-                  {{ m.finalBalanceCents | brl }}
-                </td>
-              }
-            </tr>
-          </tfoot>
-        }
-      </table>
-    </div>
-    @if (pontosGrafico().length > 0) {
-      <section class="resumo-grafico" aria-labelledby="titulo-grafico-plano">
-        <h2 id="titulo-grafico-plano">Entradas, saídas e saldo planejados</h2>
-        <app-chart-anual [pontos]="pontosGrafico()" [descricao]="'Planejado de ' + ano()" />
+    @if (visao() === 'planilha') {
+      <p class="dica">
+        Clique num valor para editar; Enter ou Tab salvam e andam, Esc cancela. Células sublinhadas
+        têm mais de um lançamento ou já foram efetivadas.
+      </p>
+      <app-planejamento-grade
+        [ano]="ano()"
+        [meses]="meses()"
+        [mesDeHoje]="mesDeHoje()"
+        [entradas]="entradas()"
+        [saidas]="saidas()"
+        [faturas]="faturas()"
+        [totais]="totais()"
+        (salvar)="salvarDaGrade($event)"
+        (abrirItens)="abrirItens($event.linha, $event.cell)"
+        (preencher)="preencher($event)"
+        (recorrencia)="transformarEmRecorrencia($event)"
+      />
+    } @else if (mesAberto(); as mes) {
+      <app-planejamento-mes
+        [mes]="mes"
+        [resumo]="resumoDoMesAberto()"
+        [entradas]="entradas()"
+        [saidas]="saidas()"
+        [faturas]="faturas()"
+        (editar)="editarItem($event)"
+        (preencher)="preencher($event)"
+        (recorrencia)="transformarEmRecorrencia($event)"
+        (novoItem)="novoItem()"
+        (trocarMes)="trocarMes($event)"
+        (voltar)="abrirMes(null)"
+      />
+    } @else {
+      @if (vazio()) {
+        <div class="vazio" data-testid="planejamento-vazio">
+          <app-icone nome="event_note" tamanho="2rem" class="vazio-icone" />
+          <p>
+            <strong>Nada planejado para {{ ano() }} ainda.</strong>
+          </p>
+          <p>Comece de um destes jeitos:</p>
+          <div class="vazio-acoes">
+            <button z-button type="button" data-testid="vazio-novo-item" (click)="novoItem()">
+              <app-icone nome="add" />
+              Novo item
+            </button>
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              data-testid="vazio-copiar"
+              (click)="copiarDoAnoAnterior()"
+            >
+              <app-icone nome="content_copy" />
+              Copiar de {{ ano() - 1 }}
+            </button>
+            <a z-button zType="outline" routerLink="/recorrencias" data-testid="vazio-recorrencias">
+              <app-icone nome="repeat" />
+              Cadastrar contas fixas
+            </a>
+          </div>
+        </div>
+      }
+      <section class="visao-ano" aria-labelledby="titulo-meses">
+        <div class="titulo-secao">
+          <h2 id="titulo-meses">Mês a mês</h2>
+          <p class="dica">Toque num mês para ver e planejar os itens dele.</p>
+        </div>
+        <app-planejamento-meses [meses]="resumo()" (abrir)="abrirMes($event)" />
       </section>
     }
   } @else if (erro() === null) {

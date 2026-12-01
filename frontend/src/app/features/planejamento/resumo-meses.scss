@@ -1,0 +1,160 @@
+:host {
+  display: block;
+}
+.meses {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .meses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .meses {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .meses {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.mes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  font: var(--fonte-corpo);
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--sombra-cartao);
+  cursor: pointer;
+  transition:
+    border-color 120ms,
+    transform 120ms;
+
+  &:hover {
+    border-color: var(--border-forte);
+  }
+  &:active {
+    transform: scale(0.99);
+  }
+  &.atual {
+    border-color: var(--primary);
+    box-shadow:
+      inset 3px 0 0 var(--primary),
+      var(--sombra-cartao);
+  }
+}
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nome {
+  font: var(--fonte-titulo-p);
+}
+.numeros {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+
+  div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  dt {
+    color: var(--muted-foreground);
+    font: var(--fonte-rotulo);
+  }
+  dd {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .realizado {
+    color: var(--muted-foreground);
+    font: var(--fonte-rotulo-p);
+  }
+  .sobra dd {
+    font-weight: 700;
+  }
+}
+.rodape {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  color: var(--muted-foreground);
+  font: var(--fonte-rotulo);
+  border-top: 1px solid var(--border);
+
+  strong {
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  strong.negativo {
+    color: var(--saida);
+  }
+}
+
+/* Celular: cartão compacto, com Entradas, Saídas e Sobra lado a lado (RD-012). */
+@media (max-width: 639.98px) {
+  .meses {
+    gap: 8px;
+  }
+  .mes {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .numeros {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    div {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 0;
+    }
+    dt {
+      font: var(--fonte-rotulo-p);
+    }
+    dd {
+      align-items: flex-start;
+      min-width: 0;
+      font: var(--fonte-rotulo);
+      font-weight: 600;
+      white-space: normal;
+    }
+    .realizado {
+      font-weight: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+  .rodape {
+    padding-top: 6px;
+    font: var(--fonte-rotulo-p);
+  }
+}

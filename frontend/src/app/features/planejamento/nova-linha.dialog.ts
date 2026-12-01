@@ -1,4 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { monthShortLabel, parseValueExpression, valueExpressionMessages } from '../../core/money';
+import { AmountInput } from '../../shared/amount-input/amount-input';
 import { DESCRICAO_MAX } from '../lancamento/entry.models';
 import { PlanningKind } from './planning.models';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
@@ -16,6 +20,10 @@ export interface NovaLinhaData {
   carteiras: OpcaoCarteira[];
   /** Carteira principal, escolhida de início. */
   carteiraPadrao: string;
+  /** Meses `AAAA-MM` do ano mostrado. */
+  meses: string[];
+  /** Meses já marcados (o mês aberto, se houver). */
+  mesesMarcados: string[];
 }
 
 export interface NovaLinhaResultado {
@@ -23,9 +31,17 @@ export interface NovaLinhaResultado {
   description: string;
   walletId: string;
   day: number;
+  /** Valor planejado (`''` cria o item vazio). */
+  amount: string;
+  /** Meses que recebem o valor (vazio quando não há valor). */
+  months: string[];
 }
 
-/** Diálogo "Nova linha" (US1.8): tipo, descrição, carteira e dia; a linha só vive na tela até receber valores. */
+/**
+ * Diálogo "Novo item" (antiga "Nova linha", US1.7; 011 RD-006): tipo, descrição, valor, meses,
+ * carteira e dia. Com valor e meses, a página cria os previstos de uma vez; sem valor, o item vazio
+ * só vive na tela até receber valores.
+ */
 @Component({
   selector: 'app-nova-linha-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,11 +51,17 @@ export interface NovaLinhaResultado {
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
     ZardNativeSelectDirective,
+    ReactiveFormsModule,
+    AmountInput,
   ],
   styleUrl: './dialogos.scss',
   template: `
-    <h2 z-dialog-title>Nova linha</h2>
+    <h2 z-dialog-title>Novo item</h2>
     <div class="dialogo-corpo">
+      <p class="ajuda">
+        Um item é algo que entra ou sai do seu dinheiro, como "Salário", "IPVA" ou "Academia". O
+        valor vira um lançamento previsto em cada mês marcado.
+      </p>
       <div class="campo">
         <span id="nl-tipo">Tipo</span>
         <div class="opcoes" role="group" aria-labelledby="nl-tipo">
@@ -76,36 +98,67 @@ export interface NovaLinhaResultado {
           (input)="descricao.set($any($event.target).value)"
         />
       </div>
-      <div class="campo">
-        <label for="nl-carteira">Carteira</label>
-        <select
-          z-native-select
-          id="nl-carteira"
-          data-testid="nova-linha-carteira"
-          (change)="carteira.set($any($event.target).value)"
-        >
-          @for (c of data.carteiras; track c.id) {
-            <option [value]="c.id" [selected]="c.id === carteira()">{{ c.name }}</option>
-          }
-        </select>
-      </div>
-      <div class="campo">
-        <label for="nl-dia">Dia do mês</label>
-        <input
-          appCampo
-          id="nl-dia"
-          type="number"
-          min="1"
-          max="31"
-          inputmode="numeric"
-          data-testid="nova-linha-dia"
-          [value]="dia()"
-          (input)="dia.set($any($event.target).value)"
-        />
-        @if (!diaValido()) {
-          <span class="erro">Informe um dia de 1 a 31.</span>
+      <app-amount-input [formControl]="valor" label="Valor por mês (opcional)" />
+      <fieldset class="meses" data-testid="nova-linha-meses">
+        <legend class="legenda-meses">
+          Em quais meses?
+          <span class="atalhos">
+            <button type="button" class="link" data-testid="meses-todos" (click)="marcarTodos()">
+              Todos
+            </button>
+            <button type="button" class="link" data-testid="meses-nenhum" (click)="limparMeses()">
+              Nenhum
+            </button>
+          </span>
+        </legend>
+        @for (m of data.meses; track m) {
+          <label>
+            <input
+              type="checkbox"
+              [attr.data-mes]="m"
+              [checked]="meses().has(m)"
+              (change)="alternarMes(m)"
+            />
+            {{ rotulo(m) }}
+          </label>
         }
-      </div>
+      </fieldset>
+      @if (erroValor(); as mensagem) {
+        <p class="erro" role="alert" data-testid="nova-linha-erro">{{ mensagem }}</p>
+      }
+      <details class="mais" data-testid="nova-linha-mais">
+        <summary>Carteira e dia do mês</summary>
+        <div class="campo">
+          <label for="nl-carteira">Carteira</label>
+          <select
+            z-native-select
+            id="nl-carteira"
+            data-testid="nova-linha-carteira"
+            (change)="carteira.set($any($event.target).value)"
+          >
+            @for (c of data.carteiras; track c.id) {
+              <option [value]="c.id" [selected]="c.id === carteira()">{{ c.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="nl-dia">Dia do mês</label>
+          <input
+            appCampo
+            id="nl-dia"
+            type="number"
+            min="1"
+            max="31"
+            inputmode="numeric"
+            data-testid="nova-linha-dia"
+            [value]="dia()"
+            (input)="dia.set($any($event.target).value)"
+          />
+          @if (!diaValido()) {
+            <span class="erro">Informe um dia de 1 a 31.</span>
+          }
+        </div>
+      </details>
     </div>
     <footer z-dialog-footer>
       <button
@@ -126,7 +179,7 @@ export interface NovaLinhaResultado {
         [disabled]="!valido()"
         (click)="criar()"
       >
-        Criar linha
+        Criar item
       </button>
     </footer>
   `,
@@ -141,22 +194,56 @@ export class NovaLinhaDialog {
   protected readonly descricao = signal('');
   protected readonly carteira = signal(this.data.carteiraPadrao);
   protected readonly dia = signal('1');
+  protected readonly valor = new FormControl('', { nonNullable: true });
+  private readonly textoValor = toSignal(this.valor.valueChanges, { initialValue: '' });
+  protected readonly meses = signal<ReadonlySet<string>>(new Set(this.data.mesesMarcados));
+  protected readonly rotulo = (m: string): string => monthShortLabel(m).slice(0, 3);
+
+  /** Com valor, ele precisa ser válido e ter ao menos um mês. */
+  protected readonly erroValor = computed(() => {
+    const texto = this.textoValor().trim();
+    if (texto === '') return null;
+    const analise = parseValueExpression(texto, false);
+    if (!analise.ok) return valueExpressionMessages[analise.error];
+    return this.meses().size === 0 ? 'Marque ao menos um mês para o valor.' : null;
+  });
 
   protected readonly diaValido = computed(() => {
     const n = Number(this.dia());
     return Number.isInteger(n) && n >= 1 && n <= 31;
   });
   protected readonly valido = computed(
-    () => this.descricao().trim() !== '' && this.diaValido() && this.carteira() !== '',
+    () =>
+      this.descricao().trim() !== '' &&
+      this.diaValido() &&
+      this.carteira() !== '' &&
+      this.erroValor() === null,
   );
+
+  protected alternarMes(mes: string): void {
+    const novo = new Set(this.meses());
+    if (!novo.delete(mes)) novo.add(mes);
+    this.meses.set(novo);
+  }
+
+  protected marcarTodos(): void {
+    this.meses.set(new Set(this.data.meses));
+  }
+
+  protected limparMeses(): void {
+    this.meses.set(new Set());
+  }
 
   protected criar(): void {
     if (!this.valido()) return;
+    const amount = this.valor.value.trim();
     this.ref.close({
       kind: this.kind(),
       description: this.descricao().trim(),
       walletId: this.carteira(),
       day: Number(this.dia()),
+      amount,
+      months: amount === '' ? [] : this.data.meses.filter((m) => this.meses().has(m)),
     });
   }
 }

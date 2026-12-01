@@ -11,6 +11,34 @@
   display: flex;
   gap: 8px;
 }
+.legenda-meses {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font: var(--fonte-rotulo-g);
+}
+.atalhos {
+  display: flex;
+  gap: 4px;
+}
+.link {
+  min-height: 36px;
+  padding: 0 8px;
+  font: var(--fonte-rotulo);
+  color: var(--primary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--muted);
+  }
+}
+.ajuda {
+  margin: 0 0 12px;
+}
 .meses {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
@@ -19,11 +47,17 @@
   padding: 0;
   border: 0;
 
+  legend {
+    grid-column: 1 / -1;
+  }
   label {
     display: flex;
     align-items: center;
     gap: 6px;
     min-height: 44px;
+  }
+  label.ocupado {
+    color: var(--muted-foreground);
   }
 }
 .itens {
@@ -82,4 +116,18 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
+}
+.mais {
+  margin-top: 4px;
+
+  summary {
+    min-height: 44px;
+    line-height: 44px;
+    font: var(--fonte-rotulo-g);
+    color: var(--primary);
+    cursor: pointer;
+  }
+  .campo {
+    margin-top: 8px;
+  }
 }

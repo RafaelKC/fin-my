@@ -2,9 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { irPara } from './navegacao';
 import { carteiraAzul, sessao } from './tags-api';
 
-// 007 T005 — Tela /planejamento/:ano (US1). API simulada em memória: a grade é calculada a partir dos
+// 007 T005 / 011 — Tela /planejamento/:ano. API simulada em memória: a grade é calculada a partir dos
 // lançamentos como o servidor faz (linha por descrição, célula = soma, totais = Entradas − Saídas).
-// Computador: edição inline, Nova linha, Preencher meses, lista de célula. Celular: edição por diálogo.
+// Visão "Por mês" (padrão, celular e computador): cartões do ano, mês aberto, edição por diálogo,
+// Novo item com valor e meses. Visão "Planilha" (?visao=planilha, só computador): edição inline.
 
 const HOJE = '2027-03-10T12:00:00-03:00';
 const MESES = Array.from({ length: 12 }, (_, i) => `2027-${String(i + 1).padStart(2, '0')}`);
@@ -125,6 +126,31 @@ async function simular(page: Page, itens: Item[]) {
       },
     }),
   );
+  await page.route('**/api/v1/years/2027/panel', (route) => {
+    const coluna = (income: number, expense: number) => ({
+      openingBalanceCents: 0,
+      walletsInitialBalanceCents: 0,
+      incomeCents: income,
+      expenseCents: expense,
+      resultCents: income - expense,
+      transfersInCents: 0,
+      transfersOutCents: 0,
+      finalBalanceCents: 0,
+    });
+    const zero = { incomeCents: 0, expenseCents: 0, resultCents: 0, finalBalanceCents: 0 };
+    return route.fulfill({
+      json: {
+        year: 2027,
+        today: '2027-03-10',
+        months: MESES.map((month) => ({
+          month,
+          planned: coluna(0, 0),
+          actual: coluna(month <= '2027-03' ? 100000 : 0, month <= '2027-03' ? 25000 : 0),
+        })),
+        totals: { planned: zero, actual: zero },
+      },
+    });
+  });
   await page.route('**/api/v1/years/2027/planning/cells', async (route) => {
     const c = route.request().postDataJSON();
     if (c.kind === 'invoice') {
@@ -224,15 +250,22 @@ const celula = (page: Page, linha: string, mes: string) =>
   page.locator(`[data-linha="${linha}"] [data-testid="celula"][data-mes="${mes}"]`);
 const total = (page: Page, qual: string, mes: string) =>
   page.locator(`[data-testid="total-${qual}"] [data-mes="${mes}"]`);
+const cartaoMes = (page: Page, mes: string) =>
+  page.locator(`[data-testid="resumo-mes"][data-mes="${mes}"]`);
+const itemDoMes = (page: Page, linha: string) =>
+  page.locator(`[data-testid="item"][data-linha="${linha}"]`);
+const PLANILHA = '/planejamento/2027?visao=planilha';
 
 test.describe('planejamento do ano (US1) — API simulada', () => {
-  test('US1.1: blocos, 12 meses e as linhas de total', async ({ page }) => {
+  test('Planilha (US1.1): blocos, 12 meses e as linhas de total', async ({ page }, info) => {
+    test.skip(info.project.name === 'mobile', 'a planilha é do computador');
     await simular(page, [
       item('e1', 'income', 'Salário', 1, 500000),
       item('e2', 'expense', 'Tim', 1, 4499),
     ]);
-    await page.goto('/planejamento/2027');
-    await expect(page.getByTestId('planejamento-titulo')).toHaveText('Planejamento 2027');
+    await page.goto(PLANILHA);
+    await expect(page.getByTestId('planejamento-titulo')).toHaveText('Planejamento');
+    await expect(page.getByTestId('planejamento-ano')).toHaveText('2027');
     await expect(page.getByTestId('mes-coluna')).toHaveCount(12);
     await expect(page.getByTestId('bloco-entradas').getByTestId('linha-nome')).toHaveText([
       'Salário',
@@ -254,12 +287,12 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
     await expect(page).toHaveURL(/\/planejamento\/\d{4}$/);
   });
 
-  test('Teste independente da US1: Natal 1.200 e 13º salário 1.500 em dezembro somam +300 no resultado', async ({
+  test('Planilha: Natal 1.200 e 13º salário 1.500 em dezembro somam +300 no resultado', async ({
     page,
   }, info) => {
-    test.skip(info.project.name === 'mobile', 'edição inline é do computador');
+    test.skip(info.project.name === 'mobile', 'a planilha é do computador');
     await simular(page, []);
-    await page.goto('/planejamento/2027');
+    await page.goto(PLANILHA);
     await expect(total(page, 'resultado', '2027-12')).toContainText('0,00');
 
     const novaLinha = async (tipo: 'saida' | 'entrada', descricao: string) => {
@@ -290,7 +323,7 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
   test('US3: Copiar do ano anterior lista as linhas, copia as marcadas e informa os pulados', async ({
     page,
   }, info) => {
-    test.skip(info.project.name === 'mobile', '"Copiar do ano anterior" é do computador');
+    test.skip(info.project.name === 'mobile', 'confere na planilha, que é do computador');
     const itens: Item[] = [item('e9', 'expense', 'Natal', 12, 100000)];
     await simular(page, itens);
     const origem = [
@@ -336,7 +369,7 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
       return route.fulfill({ json: { created, skipped } });
     });
 
-    await page.goto('/planejamento/2027');
+    await page.goto(PLANILHA);
     await page.getByTestId('copiar-ano-anterior').click();
     await expect(page.getByTestId('copiar-linha')).toHaveCount(3);
     await expect(page.getByTestId('copiar-confirmar')).toBeDisabled();
@@ -364,9 +397,9 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
   });
 
   test('US1.3, US1.4 e US1.6: alterar com expressão, apagar e desfazer', async ({ page }, info) => {
-    test.skip(info.project.name === 'mobile', 'edição inline é do computador');
+    test.skip(info.project.name === 'mobile', 'a planilha é do computador');
     await simular(page, [item('e2', 'expense', 'Tim', 3, 4499)]);
-    await page.goto('/planejamento/2027');
+    await page.goto(PLANILHA);
 
     await celula(page, 'expense:tim', '2027-03').getByTestId('celula-valor').click();
     const campo = page.getByTestId('celula-campo');
@@ -385,9 +418,9 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
   });
 
   test('Tab salva e vai para o mês seguinte; Esc cancela', async ({ page }, info) => {
-    test.skip(info.project.name === 'mobile', 'edição inline é do computador');
+    test.skip(info.project.name === 'mobile', 'a planilha é do computador');
     await simular(page, [item('e2', 'expense', 'Tim', 3, 4499)]);
-    await page.goto('/planejamento/2027');
+    await page.goto(PLANILHA);
     await celula(page, 'expense:tim', '2027-05').getByTestId('celula-valor').click();
     await page.getByTestId('celula-campo').fill('10');
     await page.getByTestId('celula-campo').press('Tab');
@@ -398,33 +431,47 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
     await expect(celula(page, 'expense:tim', '2027-06')).not.toContainText('77');
   });
 
-  test('US1.5: célula com 2 lançamentos abre a lista, sem alterar nada', async ({ page }) => {
+  test('US1.5 (mês aberto): item com 2 lançamentos abre a lista, sem alterar nada', async ({
+    page,
+  }) => {
     await simular(page, [
       item('e1', 'expense', 'Mercado', 3, 10000),
       item('e2', 'expense', 'Mercado', 3, 5000),
     ]);
-    await page.goto('/planejamento/2027');
-    await expect(celula(page, 'expense:mercado', '2027-03')).toContainText('150,00');
-    await celula(page, 'expense:mercado', '2027-03').getByTestId('celula-valor').click();
+    await page.goto('/planejamento/2027?mes=2027-03');
+    await expect(itemDoMes(page, 'expense:mercado')).toContainText('2 lançamentos');
+    await expect(itemDoMes(page, 'expense:mercado').getByTestId('item-valor')).toHaveText(
+      'R$ 150,00',
+    );
+    await itemDoMes(page, 'expense:mercado').getByTestId('item-editar').click();
     await expect(page.getByTestId('item-celula')).toHaveCount(2);
     await expect(page.getByTestId('itens-aviso')).toContainText('individualmente');
     await page.getByTestId('fechar').click();
-    await expect(celula(page, 'expense:mercado', '2027-03')).toContainText('150,00');
+    await expect(itemDoMes(page, 'expense:mercado').getByTestId('item-valor')).toHaveText(
+      'R$ 150,00',
+    );
   });
 
-  test('célula com lançamento efetivado fica marcada e abre a lista', async ({ page }) => {
+  test('item efetivado fica marcado e abre a lista', async ({ page }) => {
     await simular(page, [item('e1', 'expense', 'Luz', 2, 12000, 'settled')]);
-    await page.goto('/planejamento/2027');
-    await expect(celula(page, 'expense:luz', '2027-02')).toHaveClass(/efetivado/);
-    await celula(page, 'expense:luz', '2027-02').getByTestId('celula-valor').click();
+    await page.goto('/planejamento/2027?mes=2027-02');
+    await expect(itemDoMes(page, 'expense:luz').getByTestId('item-efetivado')).toBeVisible();
+    await itemDoMes(page, 'expense:luz').getByTestId('item-editar').click();
     await expect(page.getByTestId('item-celula')).toHaveCount(1);
     await expect(page.getByTestId('item-celula')).toContainText('Efetivado');
   });
 
+  test('Planilha: célula com lançamento efetivado fica marcada', async ({ page }, info) => {
+    test.skip(info.project.name === 'mobile', 'a planilha é do computador');
+    await simular(page, [item('e1', 'expense', 'Luz', 2, 12000, 'settled')]);
+    await page.goto(PLANILHA);
+    await expect(celula(page, 'expense:luz', '2027-02')).toHaveClass(/efetivado/);
+  });
+
   test('US2.4: valor na linha do cartão define a estimativa', async ({ page }, info) => {
-    test.skip(info.project.name === 'mobile', 'edição inline é do computador');
+    test.skip(info.project.name === 'mobile', 'a planilha é do computador');
     await simular(page, []);
-    await page.goto('/planejamento/2027');
+    await page.goto(PLANILHA);
     await celula(page, 'invoice:c-azul', '2027-05').getByTestId('celula-valor').click();
     await page.getByTestId('celula-campo').fill('800');
     await page.getByTestId('celula-campo').press('Enter');
@@ -435,12 +482,12 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
     await expect(total(page, 'saidas', '2027-05')).toContainText('800,00');
   });
 
-  test('US1.8: Preencher meses cria nos meses vazios e informa os pulados', async ({
+  test('Planilha (US1.8): Repetir em vários meses cria nos meses vazios e informa os pulados', async ({
     page,
   }, info) => {
-    test.skip(info.project.name === 'mobile', 'Preencher meses é do computador');
+    test.skip(info.project.name === 'mobile', 'a planilha é do computador');
     await simular(page, [item('e1', 'expense', 'Internet', 2, 9990)]);
-    await page.goto('/planejamento/2027');
+    await page.goto(PLANILHA);
     await page.locator('[data-linha="expense:internet"]').getByTestId('linha-menu').click();
     await page.getByTestId('menu-preencher').click();
     await page.locator('app-amount-input input').fill('300');
@@ -461,8 +508,8 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
     ]);
     await page.route('**/api/v1/credit-cards**', (route) => route.fulfill({ json: [] }));
     await page.route('**/api/v1/tags**', (route) => route.fulfill({ json: [] }));
-    await page.goto('/planejamento/2027');
-    await page.locator('[data-linha="expense:tim"]').getByTestId('linha-menu').click();
+    await page.goto('/planejamento/2027?mes=2027-01');
+    await itemDoMes(page, 'expense:tim').getByTestId('linha-menu').click();
     await page.getByTestId('menu-recorrencia').click();
     await expect(page).toHaveURL(/\/recorrencias\/nova\?/);
     await expect(page.locator('#descricao')).toHaveValue('Tim');
@@ -471,31 +518,153 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
     await expect(page.locator('#mes-inicial')).toHaveValue('2027-01');
   });
 
-  test('celular: a célula é editada por diálogo e "Preencher meses" não aparece', async ({
+  test('Por mês: cartões do ano com planejado x realizado; tocar abre o mês', async ({ page }) => {
+    await simular(page, [
+      item('e1', 'income', 'Salário', 1, 500000),
+      item('e2', 'expense', 'Tim', 1, 4499),
+    ]);
+    await page.goto('/planejamento/2027?visao=ano');
+    await expect(page.getByTestId('planejamento-proposito')).toContainText(
+      'vira lançamento previsto',
+    );
+    await expect(page.getByTestId('resumo-mes')).toHaveCount(12);
+    await expect(page.getByTestId('planejamento-tabela')).toHaveCount(0);
+    await expect(cartaoMes(page, '2027-01').getByTestId('resumo-entradas')).toContainText(
+      'R$ 5.000,00',
+    );
+    await expect(cartaoMes(page, '2027-01').getByTestId('resumo-entradas')).toContainText(
+      'realizado R$ 1.000,00',
+    );
+    await expect(cartaoMes(page, '2027-01').getByTestId('resumo-resultado')).toHaveText(
+      'R$ 4.955,01',
+    );
+    await expect(cartaoMes(page, '2027-03')).toContainText('Este mês');
+    await expect(cartaoMes(page, '2027-04')).not.toContainText('realizado');
+
+    await cartaoMes(page, '2027-01').click();
+    await expect(page).toHaveURL(/\/planejamento\/2027\?mes=2027-01$/);
+    await expect(page.getByTestId('mes-plano-titulo')).toHaveText('Janeiro de 2027');
+    await expect(page.getByTestId('secao-entradas').getByTestId('item-nome')).toHaveText([
+      'Salário',
+    ]);
+    await page.getByTestId('mes-plano-seguinte').click();
+    await expect(page.getByTestId('mes-plano-titulo')).toHaveText('Fevereiro de 2027');
+    await expect(page.getByTestId('secao-saidas')).toContainText('Nada planejado em fevereiro');
+    await page.getByTestId('mostrar-vazios').click();
+    await expect(page.getByTestId('secao-saidas').getByTestId('item-nome')).toHaveText(['Tim']);
+    await page.getByTestId('voltar-ano').click();
+    await expect(page.getByTestId('resumo-mes')).toHaveCount(12);
+  });
+
+  test('Teste independente da US1 (por mês): Natal 1.200 e 13º 1.500 em dezembro somam +300', async ({
+    page,
+  }) => {
+    await simular(page, []);
+    await page.goto('/planejamento/2027?visao=ano');
+    await expect(page.getByTestId('planejamento-vazio')).toContainText(
+      'Nada planejado para 2027 ainda',
+    );
+    await cartaoMes(page, '2027-12').click();
+
+    const novoItem = async (tipo: 'saida' | 'entrada', descricao: string, valor: string) => {
+      await page.getByTestId('novo-item-mes').click();
+      await page.getByTestId(`nova-linha-${tipo}`).click();
+      await page.getByTestId('nova-linha-descricao').fill(descricao);
+      await page.locator('app-nova-linha-dialog app-amount-input input').fill(valor);
+      await expect(
+        page.locator('[data-testid="nova-linha-meses"] input[data-mes="2027-12"]'),
+      ).toBeChecked();
+      await page.getByTestId('nova-linha-criar').click();
+    };
+    await novoItem('saida', 'Natal', '1200');
+    await expect(itemDoMes(page, 'expense:natal').getByTestId('item-valor')).toHaveText(
+      'R$ 1.200,00',
+    );
+    await expect(page.getByTestId('mes-plano-resultado')).toContainText('1.200,00');
+    await novoItem('entrada', '13º salário', '1500');
+    await expect(page.getByTestId('aviso-planejamento')).toHaveText('1 mês preenchido.');
+    await expect(page.getByTestId('mes-plano-resultado')).toHaveText('R$ 300,00');
+    await page.getByTestId('voltar-ano').click();
+    await expect(cartaoMes(page, '2027-12').getByTestId('resumo-resultado')).toHaveText(
+      'R$ 300,00',
+    );
+  });
+
+  test('Por mês: editar o valor por diálogo, limpar e estimativa do cartão', async ({ page }) => {
+    await simular(page, [item('e2', 'expense', 'Tim', 5, 4499)]);
+    await page.goto('/planejamento/2027?mes=2027-05');
+    await itemDoMes(page, 'expense:tim').getByTestId('item-editar').click();
+    await expect(page.getByTestId('celula-ajuda')).toContainText('Altera o lançamento previsto');
+    await page.locator('app-celula-dialog input').fill('70');
+    await page.getByTestId('celula-salvar').click();
+    await expect(itemDoMes(page, 'expense:tim').getByTestId('item-valor')).toHaveText('R$ 70,00');
+    await expect(page.getByTestId('mes-plano-saidas')).toHaveText('R$ 70,00');
+
+    await itemDoMes(page, 'expense:tim').getByTestId('item-editar').click();
+    await page.getByTestId('celula-limpar').click();
+    await expect(page.getByTestId('secao-saidas')).toContainText('Nada planejado em maio');
+    await expect(page.getByTestId('mes-plano-saidas')).toHaveText('R$ 0,00');
+
+    await page.getByTestId('mostrar-vazios').click();
+    await itemDoMes(page, 'invoice:c-azul').getByTestId('item-editar').click();
+    await expect(page.getByTestId('celula-ajuda')).toContainText('Não cria compra');
+    await page.locator('app-celula-dialog input').fill('800');
+    await page.getByTestId('celula-salvar').click();
+    await expect(itemDoMes(page, 'invoice:c-azul').getByTestId('item-valor')).toHaveText(
+      'R$ 800,00',
+    );
+    await expect(page.getByTestId('mes-plano-saidas')).toHaveText('R$ 800,00');
+  });
+
+  test('Por mês: Repetir em vários meses a partir do mês aberto', async ({ page }) => {
+    await simular(page, [item('e1', 'expense', 'Internet', 10, 9990)]);
+    await page.goto('/planejamento/2027?mes=2027-10');
+    await itemDoMes(page, 'expense:internet').getByTestId('linha-menu').click();
+    await page.getByTestId('menu-preencher').click();
+    await expect(page.getByTestId('preencher-ajuda')).toContainText('não mudam');
+    await page.locator('app-preencher-dialog app-amount-input input').fill('100');
+    await page.getByTestId('preencher-confirmar').click();
+    await expect(page.getByTestId('aviso-planejamento')).toHaveText(
+      '2 meses preenchidos; 1 mês já tinha valor e foi pulado.',
+    );
+    await page.getByTestId('mes-plano-seguinte').click();
+    await expect(itemDoMes(page, 'expense:internet').getByTestId('item-valor')).toHaveText(
+      'R$ 100,00',
+    );
+  });
+
+  test('celular: abre no mês de hoje, "Ver o ano" mostra os 12 meses, sem rolagem horizontal', async ({
     page,
   }, info) => {
     test.skip(info.project.name !== 'mobile', 'versão celular');
     await simular(page, [item('e2', 'expense', 'Tim', 3, 4499)]);
+    const semRolagem = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      );
     await page.goto('/planejamento/2027');
-    await expect(page.getByTestId('planejamento-tabela')).toBeVisible();
+    await expect(page.getByTestId('mes-plano-titulo')).toHaveText('Março de 2027');
+    await expect(itemDoMes(page, 'expense:tim')).toBeVisible();
+    await expect(page.getByTestId('planejamento-tabela')).toHaveCount(0);
+    expect(await semRolagem()).toBe(true);
 
-    await celula(page, 'expense:tim', '2027-05').getByTestId('celula-valor').click();
-    await expect(page.getByTestId('celula-campo')).toHaveCount(0);
-    await page.locator('app-celula-dialog input').fill('70');
-    await page.getByTestId('celula-salvar').click();
-    await expect(celula(page, 'expense:tim', '2027-05')).toContainText('70,00');
-    await expect(total(page, 'saidas', '2027-05')).toContainText('70,00');
+    await page.getByTestId('voltar-ano').click();
+    await expect(page).toHaveURL(/\/planejamento\/2027\?visao=ano$/);
+    await expect(page.getByTestId('resumo-mes')).toHaveCount(12);
+    await expect(page.getByTestId('visao-planilha')).toHaveCount(0);
+    await expect(page.getByTestId('copiar-ano-anterior')).toBeVisible();
+    await expect(page.getByTestId('nova-linha')).toBeVisible();
+    expect(await semRolagem()).toBe(true);
+    // o voltar do navegador reabre o mês
+    await page.goBack();
+    await expect(page.getByTestId('mes-plano-titulo')).toHaveText('Março de 2027');
+  });
 
-    await page.locator('[data-linha="expense:tim"]').getByTestId('linha-menu').click();
-    await expect(page.getByTestId('menu-recorrencia')).toBeVisible();
-    await expect(page.getByTestId('menu-preencher')).toHaveCount(0);
-
-    // a 1ª coluna fica fixa ao rolar os meses
-    const rotulo = page.locator('[data-linha="expense:tim"] th.rotulo');
-    await page.keyboard.press('Escape');
-    const antes = (await rotulo.boundingBox())!.x;
-    await page.locator('.tabela-rolavel').evaluate((el) => (el.scrollLeft = 400));
-    const depois = (await rotulo.boundingBox())!.x;
-    expect(Math.abs(depois - antes)).toBeLessThan(2);
+  test('computador: abre nos 12 meses', async ({ page }, info) => {
+    test.skip(info.project.name === 'mobile', 'versão computador');
+    await simular(page, []);
+    await page.goto('/planejamento/2027');
+    await expect(page.getByTestId('resumo-mes')).toHaveCount(12);
+    await expect(page.getByTestId('mes-planejamento')).toHaveCount(0);
   });
 });
