@@ -95,6 +95,19 @@ compras, **a fatura** (mês e vencimento; em parcelado, valor da parcela e a pri
 as partes). Termine oferecendo: "Quer desfazer?". O desfazer vale por **10 minutos** e só para o que o
 Claude criou; depois disso oriente a excluir pelo app ou use `delete_entry` com confirmação.
 
+## Montar o Espaço ou migrar de outro app
+
+Para começar do zero ou trazer dados de outro app (Organizze, planilha):
+
+1. Carteiras: `create_wallet` (`name`, `initialBalance`, `initialBalanceDate`, `bank` por nome, ex.: "Inter").
+2. Cartões: `create_credit_card` (`name`, `closingDay`, `dueDay`, `paymentWallet`, `limit`, `bank`).
+3. Tags: `create_tag`; pessoas com quem há contas a acertar usam `isSettlement: true`.
+4. Saldo de acerto já existente: `create_entry` com a tag de acerto (`expense` = a pessoa te deve; `income` = você deve a ela).
+5. Parcelamentos em andamento: `create_card_purchase` com `installments: { total, mode: "in_progress", nextNumber }`.
+6. Histórico: `create_entry`, `create_card_purchase` e `create_transfer`, com `requestId` para poder repetir sem duplicar.
+
+Confira com `list_catalog` antes de lançar, e mostre um resumo do que vai criar antes de começar uma migração grande.
+
 ## Consultar
 
 | Pergunta | Ferramenta |
