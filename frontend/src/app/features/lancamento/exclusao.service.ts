@@ -4,6 +4,7 @@ import { ApiClient } from '../../core/api/api-client';
 import { problemMessage } from '../../core/errors/problem-details';
 import { DeletionResult } from './entry.models';
 import { Avisos } from '@/shared/ui/avisos';
+import { t } from '@/core/i18n';
 
 /** Tempo do "Desfazer" depois de excluir (RT-09). */
 export const DESFAZER_MS = 8000;
@@ -39,14 +40,14 @@ export class ExclusaoService {
 
   /** Mostra "Excluído — Desfazer" por 8 s; o desfazer avisa o resultado num segundo aviso. */
   oferecerDesfazer(batchId: string): void {
-    const ref = this.avisos.open('Excluído', 'Desfazer', {
+    const ref = this.avisos.open(t('Excluído'), t('Desfazer'), {
       duration: DESFAZER_MS,
       verticalPosition: 'top',
     });
     ref.onAction().subscribe(() =>
       this.restaurar(batchId).subscribe({
         next: () =>
-          this.avisos.open('Lançamento restaurado.', undefined, {
+          this.avisos.open(t('Lançamento restaurado.'), undefined, {
             duration: 4000,
             verticalPosition: 'top',
           }),

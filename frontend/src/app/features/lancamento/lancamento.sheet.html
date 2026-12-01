@@ -93,7 +93,7 @@
           autocomplete="off"
           [attr.maxlength]="descricaoMax + 20"
           [value]="description()"
-          [attr.placeholder]="ehTransferencia() ? descricaoPadrao : null"
+          [attr.placeholder]="ehTransferencia() ? (descricaoPadrao | t) : null"
           [attr.aria-invalid]="tentou() && erroDescricao() !== null"
           (input)="aoDigitarDescricao($any($event.target).value)"
         />
@@ -181,7 +181,7 @@
               (change)="escolherParcelas($any($event.target).value)"
             >
               @for (n of opcoesParcelas; track n) {
-                <option [value]="n" [selected]="n === parcelas()">{{ n }}x</option>
+                <option [value]="n" [selected]="n === parcelas()">{{ '{n}x' | t: { n } }}</option>
               }
             </select>
           </div>
@@ -238,7 +238,7 @@
                 (input)="escolherProximaParcela($any($event.target).value)"
               />
               <label for="lancamento-fatura-parcela"
-                >Fatura da parcela {{ proximaParcela() }}</label
+                >{{ 'Fatura da parcela {n}' | t: { n: proximaParcela() } }}</label
               >
               <input
                 appCampo
@@ -431,7 +431,7 @@
           }
           @for (parte of partes(); track $index; let i = $index) {
             <div class="campo" data-testid="parte">
-              <label [for]="'parte-pessoa-' + i">Parte {{ i + 1 }}</label>
+              <label [for]="'parte-pessoa-' + i">{{ 'Parte {n}' | t: { n: i + 1 } }}</label>
               <select
                 z-native-select
                 [id]="'parte-pessoa-' + i"
@@ -450,7 +450,7 @@
                   inputmode="decimal"
                   autocomplete="off"
                   data-testid="parte-valor"
-                  [attr.aria-label]="('Valor da parte ' | t) + (i + 1)"
+                  [attr.aria-label]="'Valor da parte {n}' | t: { n: i + 1 }"
                   [value]="parte.valor"
                   (input)="digitarValorParte(i, $any($event.target).value)"
                 />
@@ -463,7 +463,7 @@
                 <button
                   type="button"
                   class="mais"
-                  [attr.aria-label]="('Remover parte ' | t) + (i + 1)"
+                  [attr.aria-label]="'Remover parte {n}' | t: { n: i + 1 }"
                   (click)="removerParte(i)"
                 >
                   {{ 'Remover' | t }}
@@ -496,7 +496,7 @@
             [attr.aria-expanded]="outrasPartesAbertas()"
             (click)="alternarOutrasPartes()"
           >
-            Dividida em {{ seloDivisao }}
+            {{ 'Dividida em {n}' | t: { n: seloDivisao } }}
           </button>
           @if (outrasPartesAbertas()) {
             <ul class="outras-partes" data-testid="outras-partes" [attr.aria-label]="'Outras partes' | t">

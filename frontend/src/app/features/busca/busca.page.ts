@@ -36,7 +36,7 @@ import { Transfer } from '../mes/month.models';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
-import { TPipe } from '@/core/i18n';
+import { TPipe, formatarDataCompleta } from '@/core/i18n';
 
 /** Tamanho da página da busca; as demais vêm pelo cursor (research R10). */
 export const TAMANHO_PAGINA = 50;
@@ -50,8 +50,7 @@ export const TIPOS_BUSCA: readonly { value: LedgerKind; rotulo: string }[] = [
 
 /** `AAAA-MM-DD` → `DD/MM/AAAA` (RT-10). */
 function dataBr(iso: string): string {
-  const [a, m, d] = iso.split('-');
-  return `${d}/${m}/${a}`;
+  return formatarDataCompleta(iso);
 }
 
 /**

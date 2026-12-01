@@ -3,6 +3,7 @@ import type { CardPurchase } from '../../lancamento/card-purchase.models';
 import type { Entry } from '../../lancamento/entry.models';
 import { type FiltroSituacao, maisRecentesPrimeiro } from '../mes-logic';
 import type { MonthInvoiceLine, MonthTimelineItem, MonthView, Transfer } from '../month.models';
+import { diaDaSemana, formatarDiaMes } from '@/core/i18n';
 
 /** Tipos do filtro do extrato (query `tipo`): Entradas, Saídas, Transferências, Faturas e Compras. */
 export type TipoExtrato = 'income' | 'expense' | 'transfer' | 'invoice' | 'purchase';
@@ -142,13 +143,9 @@ export function tiposPresentes(linhas: readonly LinhaExtrato[]): Set<TipoExtrato
   return new Set(linhas.map((l) => l.tipo));
 }
 
-const DIAS_DA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-
 /** `2026-03-05` → `Qui, 05/03` (dia da semana pelo calendário, sem fuso). */
 export function rotuloDia(data: string): string {
-  const [ano, mes, dia] = data.split('-').map(Number);
-  const semana = DIAS_DA_SEMANA[new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay()];
-  return `${semana}, ${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
+  return `${diaDaSemana(data)}, ${formatarDiaMes(data)}`;
 }
 
 /** Valor mostrado na linha (com sinal): lançamentos e compras pelo valor, fatura pela leitura. */

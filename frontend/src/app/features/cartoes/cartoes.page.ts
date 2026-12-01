@@ -7,17 +7,16 @@ import { BrlPipe, monthLabel } from '../../core/money';
 import { problemMessage } from '../../core/errors/problem-details';
 import { CreditCardOverview, InvoiceSummary } from './card.models';
 import { CardsService } from './cards.service';
-import { TPipe } from '@/core/i18n';
+import { TPipe, formatarDiaMes, nomeDoMesNaFrase } from '@/core/i18n';
 
 /** `2026-03` → `março`. */
 export function nomeDoMes(mes: string): string {
-  return monthLabel(mes).split(' de ')[0].toLowerCase();
+  return nomeDoMesNaFrase(mes);
 }
 
 /** `2026-03-18` → `18/03`. */
 export function diaEMes(data: string): string {
-  const [, mes, dia] = data.split('-');
-  return `${dia}/${mes}`;
+  return formatarDiaMes(data);
 }
 
 /** Tela `/cartoes` (US1, US6; FR-025, FR-026): fatura atual, próxima, em aberto e limite por cartão. */

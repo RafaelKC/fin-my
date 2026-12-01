@@ -1,5 +1,6 @@
 import { normalizeText } from '../../core/money';
 import { Entry, EntryStatus } from '../lancamento/entry.models';
+import { formatarDataCompleta } from '@/core/i18n';
 
 /** Filtro de situação da visão do mês (query string `situacao`); `null` = todas (FR-018). */
 export type FiltroSituacao = EntryStatus | null;
@@ -118,8 +119,7 @@ export function direcaoDoDeslize(dx: number, dy: number): -1 | 0 | 1 {
   return dx > 0 ? -1 : 1;
 }
 
-/** `2026-03-25` → `25/03/2026` (RT-10). */
+/** `2026-03-25` → `25/03/2026` (RT-10), no formato de data escolhido no Perfil. */
 export function formatarData(data: string): string {
-  const [ano, mes, dia] = data.split('-');
-  return `${dia}/${mes}/${ano}`;
+  return formatarDataCompleta(data);
 }

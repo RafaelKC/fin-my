@@ -13,7 +13,7 @@ import {
   RecurrenceStatus,
 } from './recurrence.models';
 import { RecurrencesService } from './recurrences.service';
-import { TPipe } from '@/core/i18n';
+import { TPipe, formatarDataCompleta } from '@/core/i18n';
 
 /**
  * Tela `/recorrencias` (005 US1, FR-009): ativas e encerradas com valor, dia, carteira/cartão, próxima
@@ -64,8 +64,7 @@ export class RecorrenciasPage {
   }
 
   protected data(iso: string): string {
-    const [ano, mes, dia] = iso.split('-');
-    return `${dia}/${mes}/${ano}`;
+    return formatarDataCompleta(iso);
   }
 
   protected carregar(): void {

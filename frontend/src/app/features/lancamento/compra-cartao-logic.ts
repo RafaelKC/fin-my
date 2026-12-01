@@ -10,6 +10,7 @@ import {
   parseTypedValue,
   ValueExpressionErrors,
 } from '../../core/money';
+import { formatarDataCompleta, formatarDiaMes, nomeDoMesNaFrase, t } from '@/core/i18n';
 
 export const PARCELAS_MAX = 48;
 
@@ -41,14 +42,13 @@ export interface EntradaPrevia {
 
 /** `2026-03` → `março`; com o ano quando difere de `ano`. */
 function nomeMes(mes: YearMonth, ano: string): string {
-  const nome = monthLabel(mes).split(' ')[0].toLowerCase();
-  return mes.slice(0, 4) === ano ? nome : `${nome} de ${mes.slice(0, 4)}`;
+  const nome = nomeDoMesNaFrase(mes);
+  return mes.slice(0, 4) === ano ? nome : t('{mes} de {ano}', { mes: nome, ano: mes.slice(0, 4) });
 }
 
 /** `2026-03-25` → `25/03` (com o ano quando difere de `ano`). */
 function vencimento(data: string, ano: string): string {
-  const dia = `${data.slice(8, 10)}/${data.slice(5, 7)}`;
-  return data.slice(0, 4) === ano ? dia : `${dia}/${data.slice(0, 4)}`;
+  return data.slice(0, 4) === ano ? formatarDiaMes(data) : formatarDataCompleta(data);
 }
 
 /**
@@ -62,11 +62,14 @@ export function previaCompra(e: EntradaPrevia): string | null {
   const primeira = e.emAndamento ? e.faturaEmAndamento : invoiceFor(e.date, e.closingDay, e.dueDay);
 
   if (!e.emAndamento && e.parcelas <= 1) {
-    return `Fatura de ${nomeMes(primeira, ano)} — vence ${vencimento(dueDate(primeira, e.dueDay), ano)}`;
+    return t('Fatura de {mes} — vence {data}', {
+      mes: nomeMes(primeira, ano),
+      data: vencimento(dueDate(primeira, e.dueDay), ano),
+    });
   }
 
   if (e.cents === null || e.cents <= 0) return null;
-  const sufixo = `primeira fatura: ${nomeMes(primeira, ano)}`;
+  const sufixo = t('primeira fatura: {mes}', { mes: nomeMes(primeira, ano) });
 
   if (e.emAndamento) {
     if (e.proxima < 1 || e.proxima > e.parcelas) return null;
@@ -74,9 +77,15 @@ export function previaCompra(e: EntradaPrevia): string | null {
     const quais =
       restantes === 1
         ? `${e.parcelas}/${e.parcelas}`
-        : `${e.proxima}/${e.parcelas} a ${e.parcelas}/${e.parcelas}`;
-    const rotulo = restantes === 1 ? '1 parcela restante' : `${restantes} parcelas restantes`;
-    return `${rotulo} (${quais}) de ${formatBrl(e.cents)} — ${sufixo}`;
+        : t('{de} a {ate}', { de: `${e.proxima}/${e.parcelas}`, ate: `${e.parcelas}/${e.parcelas}` });
+    const rotulo =
+      restantes === 1 ? t('1 parcela restante') : t('{n} parcelas restantes', { n: restantes });
+    return t('{rotulo} ({quais}) de {valor} — {sufixo}', {
+      rotulo,
+      quais,
+      valor: formatBrl(e.cents),
+      sufixo,
+    });
   }
 
   // Total menor que N centavos daria parcelas zeradas: sem pré-visualização.
@@ -85,9 +94,19 @@ export function previaCompra(e: EntradaPrevia): string | null {
   const primeiraParcela = parcelas[0].amountCents;
   const demais = parcelas[1].amountCents;
   if (e.modo === 'installment_amount') {
-    return `${e.parcelas}x de ${formatBrl(primeiraParcela)} (total ${formatBrl(primeiraParcela * e.parcelas)}) — ${sufixo}`;
+    return t('{n}x de {valor} (total {total}) — {sufixo}', {
+      n: e.parcelas,
+      valor: formatBrl(primeiraParcela),
+      total: formatBrl(primeiraParcela * e.parcelas),
+      sufixo,
+    });
   }
   return primeiraParcela === demais
-    ? `${e.parcelas}x de ${formatBrl(primeiraParcela)} — ${sufixo}`
-    : `${e.parcelas}x de ${formatBrl(primeiraParcela)} (1ª) e ${formatBrl(demais)} — ${sufixo}`;
+    ? t('{n}x de {valor} — {sufixo}', { n: e.parcelas, valor: formatBrl(primeiraParcela), sufixo })
+    : t('{n}x de {valor} (1ª) e {demais} — {sufixo}', {
+        n: e.parcelas,
+        valor: formatBrl(primeiraParcela),
+        demais: formatBrl(demais),
+        sufixo,
+      });
 }

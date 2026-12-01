@@ -1,6 +1,7 @@
 import type { CriadoVia } from '../../shared/selo-via-claude/selo-via-claude';
 import type { Transfer } from '../mes/month.models';
 import type { CardPurchase } from './card-purchase.models';
+import { traduzivel } from '@/core/i18n';
 
 export type EntryKind = 'expense' | 'income';
 export type EntryStatus = 'planned' | 'settled';
@@ -82,7 +83,7 @@ export interface TransferCreate {
   notes?: string | null;
 }
 
-export const DESCRICAO_TRANSFERENCIA = 'Transferência';
+export const DESCRICAO_TRANSFERENCIA = traduzivel('Transferência');
 
 /** Uma parte de `Split` (contracts/openapi.yaml); `null` = "Eu (sem tag de acerto)". */
 export interface SplitPartInput {

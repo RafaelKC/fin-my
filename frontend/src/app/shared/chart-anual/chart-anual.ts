@@ -7,15 +7,16 @@ import {
 } from '@/shared/components/chart';
 import { formatBrl } from '../../core/money';
 import { PontoAnual } from './chart-anual-logic';
+import { formatarDecimal, t } from '@/core/i18n';
 
 /** "R$ 12 mil" para os eixos; os valores exatos ficam na dica e na lista acessível. */
 function compacto(reais: number): string {
   const abs = Math.abs(reais);
   if (abs >= 1000) {
     const mil = reais / 1000;
-    return `R$ ${mil.toLocaleString('pt-BR', { maximumFractionDigits: abs >= 10000 ? 0 : 1 })} mil`;
+    return t('R$ {valor} mil', { valor: formatarDecimal(mil, abs >= 10000 ? 0 : 1) });
   }
-  return `R$ ${reais.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
+  return `R$ ${formatarDecimal(reais, 0)}`;
 }
 
 /**

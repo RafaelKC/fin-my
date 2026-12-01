@@ -1,0 +1,13 @@
+{
+  "Cada lançamento e compra tem uma categoria. Sem escolher, vale a padrão: \"Entrada\" ou \"Saída\".": "Every entry and purchase has a category. If you don't pick one, the default applies: \"Income\" or \"Expense\".",
+  "Editar categoria": "Edit category",
+  "Ícone": "Icon",
+  "Nenhuma ainda.": "None yet.",
+  "Nenhuma arquivada.": "None archived.",
+  "Nome, ex.: Mercado": "Name, e.g.: Groceries",
+  "Nova": "New",
+  "Nova categoria de entrada": "New income category",
+  "Nova categoria de saída": "New expense category",
+  "Outra cor": "Other color",
+  "padrão": "default"
+}
