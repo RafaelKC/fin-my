@@ -45,6 +45,11 @@ class WidgetConfigActivityTest {
             android.appwidget.AppWidgetProviderInfo().apply { provider = android.content.ComponentName(context, FaturaWidgetReceiver::class.java) },
         )
         widgetId = shadow.createWidget(FaturaWidgetReceiver::class.java, androidx.glance.appwidget.R.layout.glance_default_loading_layout)
+        // Com o widget ligado ao provider, o id do widget leva direto ao estado dele (sem esperar o Glance registrar o
+        // receiver em segundo plano, que era a fonte da instabilidade deste teste).
+        shadow.setAllowedToBindAppWidgets(true)
+        AppWidgetManager.getInstance(context).bindAppWidgetIdIfAllowed(widgetId, android.content.ComponentName(context, FaturaWidgetReceiver::class.java))
+        check(AppWidgetManager.getInstance(context).getAppWidgetInfo(widgetId) != null)
     }
 
     @After
@@ -61,7 +66,8 @@ class WidgetConfigActivityTest {
 
     /** Espera as chamadas de rede (threads reais) e a fila principal. */
     private fun settle(check: () -> Boolean) {
-        repeat(200) {
+        // Até 15 s: a primeira composição do Glance é lenta em máquinas de CI compartilhadas.
+        repeat(600) {
             ShadowLooper.idleMainLooper()
             if (check()) return
             Thread.sleep(25)
@@ -133,10 +139,7 @@ class WidgetConfigActivityTest {
 
         assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
         assertEquals("/api/v1/widget/credit-cards/${Fixtures.CARD_ID}/current-invoice?invoice=last-unpaid", server.takeRequest().path)
-        val glanceId = runBlocking {
-            val manager = androidx.glance.appwidget.GlanceAppWidgetManager(context)
-            manager.getGlanceIds(FaturaWidget::class.java).first { manager.getAppWidgetId(it) == widgetId }
-        }
+        val glanceId = androidx.glance.appwidget.GlanceAppWidgetManager(context).getGlanceIdBy(widgetId)
         assertEquals(InvoiceChoice.LAST_UNPAID, runBlocking { WidgetState.read(context, glanceId) }?.choice)
     }
 

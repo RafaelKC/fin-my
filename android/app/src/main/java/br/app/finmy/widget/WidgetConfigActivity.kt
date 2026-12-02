@@ -113,8 +113,11 @@ class WidgetConfigActivity : ComponentActivity() {
     private fun choose(card: CardItem, choice: InvoiceChoice) {
         cardList.isEnabled = false
         lifecycleScope.launch {
+            // Pelo id do widget, sem depender da lista do Glance: logo depois de adicionar o widget, o Glance ainda pode não
+            // ter registrado o receiver (é assíncrono) e a busca na lista não acharia o widget.
             val manager = GlanceAppWidgetManager(this@WidgetConfigActivity)
-            val glanceId = manager.getGlanceIds(FaturaWidget::class.java).first { manager.getAppWidgetId(it) == appWidgetId }
+            val glanceId = runCatching { manager.getGlanceIdBy(appWidgetId) }.getOrNull()
+                ?: manager.getGlanceIds(FaturaWidget::class.java).first { manager.getAppWidgetId(it) == appWidgetId }
             WidgetState.write(this@WidgetConfigActivity, glanceId, WidgetSnapshot.chosen(card, choice))
             WidgetWork.schedule(this@WidgetConfigActivity)
             // Busca já os valores para o widget nascer preenchido.
