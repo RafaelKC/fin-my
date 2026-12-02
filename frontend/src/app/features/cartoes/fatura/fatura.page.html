@@ -124,8 +124,23 @@
 
     @if (porPessoa().length > 0) {
       <section class="por-pessoa" aria-labelledby="titulo-por-pessoa" data-testid="por-pessoa">
-        <h2 id="titulo-por-pessoa">{{ 'Por pessoa' | t }}</h2>
-        <ul>
+        <h2 id="titulo-por-pessoa">
+          <button
+            type="button"
+            class="alternar-por-pessoa"
+            data-testid="por-pessoa-alternar"
+            aria-controls="lista-por-pessoa"
+            [attr.aria-expanded]="porPessoaAberto()"
+            (click)="alternarPorPessoa()"
+          >
+            <span>{{ 'Por pessoa' | t }}</span>
+            <app-icone
+              [nome]="porPessoaAberto() ? 'expand_less' : 'expand_more'"
+              tamanho="1.125rem"
+            />
+          </button>
+        </h2>
+        <ul id="lista-por-pessoa" [hidden]="!porPessoaAberto()">
           @for (p of porPessoa(); track p.rotulo) {
             <li data-testid="subtotal-pessoa">
               <span class="pessoa">

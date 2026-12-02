@@ -157,6 +157,18 @@ describe('FaturaPage (US5.2–US5.5, US6.2, US7)', () => {
     );
     http.match('/api/v1/tags?archived=all').forEach((r) => r.flush([bruna, ifood]));
     await atualizar();
+    // Começa recolhido; o cabeçalho abre e a escolha fica lembrada no aparelho.
+    const alternar = el.querySelector<HTMLButtonElement>('[data-testid="por-pessoa-alternar"]')!;
+    const lista = el.querySelector<HTMLElement>('#lista-por-pessoa')!;
+    expect(alternar.getAttribute('aria-expanded')).toBe('false');
+    expect(alternar.getAttribute('aria-controls')).toBe('lista-por-pessoa');
+    expect(lista.hidden).toBe(true);
+    alternar.click();
+    await atualizar();
+    expect(alternar.getAttribute('aria-expanded')).toBe('true');
+    expect(lista.hidden).toBe(false);
+    expect(localStorage.getItem('finmy.fatura.porPessoa.v1')).toBe('1');
+    localStorage.removeItem('finmy.fatura.porPessoa.v1');
     const linhas = Array.from(el.querySelectorAll('[data-testid="subtotal-pessoa"]')).map((l) =>
       l.textContent!.replace(/\s+/g, ' ').trim(),
     );

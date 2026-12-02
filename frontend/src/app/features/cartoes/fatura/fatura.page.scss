@@ -168,6 +168,11 @@ h2 {
   font: var(--fonte-titulo-p);
 }
 
+// Respiro entre a faixa de filtros (botão e chips) e a lista de compras.
+app-filtros-fatura {
+  margin-bottom: 12px;
+}
+
 .total-filtro {
   margin: 8px 0;
 }
@@ -178,6 +183,34 @@ h2 {
   h2 {
     margin: 0 0 4px;
     font: var(--fonte-subtitulo);
+  }
+
+  // Cabeçalho que abre/fecha a lista (começa recolhida).
+  .alternar-por-pessoa {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin: -8px 0 -8px -4px;
+    padding: 0 8px 0 4px;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--muted);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+    }
+  }
+
+  ul[hidden] {
+    display: none;
   }
 
   ul {

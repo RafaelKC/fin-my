@@ -201,7 +201,7 @@ test.describe('acertos (US2, US3) — API simulada', () => {
     expect(envios[0]).toMatchObject({
       kind: 'income',
       description: 'Bruna — acerto 03/2026',
-      amount: '25,00',
+      amount: '25',
       date: '2026-03-10',
       status: 'planned',
       tagIds: ['t-bruna'],
@@ -286,6 +286,12 @@ test.describe('acertos (US2, US3, FR-011) — stack real', () => {
     // FR-011 / SC-004: "Por pessoa" soma o Total da fatura
     await page.goto(`/cartoes/${cartaoVerde.id}/faturas/2026-03`);
     const pessoas = page.getByTestId('subtotal-pessoa');
+    // O bloco começa recolhido.
+    const alternar = page.getByTestId('por-pessoa-alternar');
+    await expect(alternar).toHaveAttribute('aria-expanded', 'false');
+    await expect(pessoas.first()).toBeHidden();
+    await alternar.click();
+    await expect(alternar).toHaveAttribute('aria-expanded', 'true');
     await expect(pessoas).toHaveCount(2);
     await expect(pessoas.filter({ hasText: 'Bruna' })).toContainText('160,00');
     await expect(pessoas.filter({ hasText: 'Sem tag de acerto' })).toContainText('50,00');

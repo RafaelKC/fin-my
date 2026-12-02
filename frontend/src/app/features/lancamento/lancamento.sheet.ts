@@ -88,6 +88,7 @@ import { CampoDirective } from '@/shared/ui/campo.directive';
 import { CampoData } from '../../shared/campo-data/campo-data';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 import { TPipe, t, traduzivel } from '@/core/i18n';
+import { FiltroValor } from '@/shared/amount-input/filtro-valor.directive';
 
 export const MENSAGEM_SEM_CONEXAO_LANCAMENTO = traduzivel(
   'Sem conexão. O lançamento não foi salvo; tente de novo.',
@@ -168,6 +169,7 @@ type AcaoEmCurso = 'salvar' | 'salvar-outro' | 'excluir' | 'duplicar' | 'repetir
   selector: 'app-lancamento-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FiltroValor,
     TPipe,
     CategoriaPicker,
     ZardButtonComponent,

@@ -134,7 +134,10 @@ describe('CartaoFormPage', () => {
     fixture.detectChanges();
     expect(el.querySelector('#fechamento-erro')!.textContent).toContain('1 a 31');
     preencher('#fechamento', '18');
+    // Letras nem entram no campo (o filtro de valor as tira); expressão incompleta é inválida.
     preencher('#limite', 'abc');
+    expect(el.querySelector<HTMLInputElement>('#limite')!.value).toBe('');
+    preencher('#limite', '2+');
     salvar();
     preencher('#limite', '-5');
     expect(el.querySelector('[data-testid="limite-previa"]')!.textContent).toContain('negativo');

@@ -301,12 +301,23 @@
     min-width: 40px;
   }
 
+  // Recorrência, "Atrasada" e afins não empurram o valor para fora: os selos de texto encolhem antes
+  // da descrição (com reticências) e o que sobrar é cortado dentro da coluna.
   .descricao {
     flex-wrap: nowrap;
+    overflow: hidden;
     overflow-wrap: normal;
 
     > * {
       flex: none;
+    }
+
+    .selo {
+      flex: 0 10 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dispensarGuiaSeAberto } from './espaco-novo';
 import { simularCompras } from './compras-api';
+import { usarCalculadora } from './navegacao';
 
 // 003 T007 — aba "Cartão" do formulário rápido: compra à vista (US2) e confirmação de fatura paga
 // (US5.7). Parcelas ficam em `parcelas.spec.ts`.
@@ -93,6 +94,7 @@ test.describe('aba Cartão — compra à vista (US2) — API simulada', () => {
   test('US2.3: 239,8/2 mostra R$ 119,90 e envia a expressão', async ({ page }) => {
     const envios = await simularCompras(page);
     await abrir(page);
+    await usarCalculadora(page);
     await valor(page).fill('239,8/2');
     await expect(page.getByText('= R$ 119,90')).toBeVisible();
     await descricao(page).fill('Mercado');
@@ -245,6 +247,7 @@ test.describe('aba Cartão — compra à vista (US2) — stack real', () => {
 
   test('US2.3: 239,8/2 vira R$ 119,90 no servidor', async ({ page }) => {
     await prepararCartaoAzul(page);
+    await usarCalculadora(page);
     await valor(page).fill('239,8/2');
     await descricao(page).fill('Mercado');
     await data(page).fill('10/03/2026');
