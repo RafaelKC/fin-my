@@ -81,6 +81,8 @@ test('desconectar encerra o acesso do Claude na hora (stack real)', async ({ pag
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/mes\/\d{4}-\d{2}$/);
   await irPara(page, 'Perfil');
+  await page.getByTestId('perfil-secao-integracoes').click();
+  await expect(page).toHaveURL(/\/perfil\/integracoes$/);
 
   const item = page.getByTestId('aplicativo-conectado');
   await expect(item).toHaveCount(1);
