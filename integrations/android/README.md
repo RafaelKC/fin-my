@@ -134,6 +134,23 @@ Confirmar grava com os mesmos padrões do formulário (cartão/carteira do mesmo
   `GET /api/v1/widget/suggestions/{id}` (o que Adicionar vai gravar), `POST .../{id}/accept` (grava; 409 se já lançada ou
   descartada) e `POST .../{id}/dismiss`.
 
+Leitura confiável (Perfil › Notificações do banco):
+
+- **Apps lidos**: os apps de banco conhecidos e qualquer outro app que a pessoa adicionar (ex.: outro app do mesmo
+  banco), com o banco escolhido para achar o cartão/carteira certos. Um app não lido que avisa uma movimentação aparece
+  no diagnóstico como "App não ligado", com **Ligar este app** (nada é enviado ao servidor).
+- **Compras com "Limite disponível"/"fatura"** no texto são lidas (o limite/saldo sai antes de escolher o valor); só
+  avisos (fatura fechou, limite aumentou, boleto disponível, promoção, código) são ignorados.
+- **Sem rede ou sessão expirada**: a sugestão fica numa tarefa do WorkManager e é reenviada com espera crescente
+  (o `dedupeKey` evita duplicar); o cliente renova o token num 401.
+- **Leitor religado**: depois de atualizar o APK ou ligar o aparelho (e ao abrir o app), o app pede ao Android para
+  religar o leitor e, se preciso, desliga/liga o componente — o Android às vezes não religa sozinho e parece que a
+  configuração "sumiu". O Perfil mostra se o leitor está ligado de fato, com **Reconectar leitor**.
+- **Bateria**: o Perfil mostra se o app está na otimização de bateria e abre o pedido para tirá-lo (recomendado).
+- **Diagnóstico**: as últimas 30 notificações de apps de banco e o resultado (sugestão criada, ignorada e o motivo,
+  falhou o envio e vai tentar de novo, app desligado), só no aparelho — sem o texto da notificação. **Testar leitura**
+  passa um texto pelo leitor sem enviar nada.
+
 ### Instalar no Galaxy Watch (sem Play Store)
 
 1. Relógio: Configurações → Sobre o relógio → Software → toque 5× em "Versão do software" (modo desenvolvedor).

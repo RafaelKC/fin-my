@@ -34,6 +34,12 @@ describe('WidgetBridgeService (010)', () => {
       notificationStatus: async () => ({ listenerEnabled: false, apps: [] }),
       openNotificationAccess: async () => undefined,
       setBankApp: async () => undefined,
+      listApps: async () => ({ apps: [] }),
+      rebindListener: async () => ({ listenerEnabled: false, apps: [] }),
+      testNotification: async () => ({ transaction: false, reason: 'no_amount' }),
+      openBatterySettings: async () => undefined,
+      openAppSettings: async () => undefined,
+      clearNotificationLog: async () => undefined,
     };
   }
 
