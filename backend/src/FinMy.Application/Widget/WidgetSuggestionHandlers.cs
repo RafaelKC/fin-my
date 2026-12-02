@@ -65,16 +65,23 @@ public sealed class GetWidgetSuggestionHandler(WidgetSuggestionPlanner planner)
 /// <summary>
 /// "Adicionar" confirmado na notificação (010): grava o lançamento ou a compra no cartão pelo plano, sem abrir o app, e marca a
 /// sugestão como lançada. Só sugestões pendentes: um segundo toque não duplica. Gravado com o canal do app Android.
+/// "Adicionar com descrição" (resposta na própria notificação) manda a <paramref name="description"/> digitada; vazia mantém
+/// a da notificação. Ela passa pelas mesmas regras do lançamento (obrigatória, até 80 caracteres → 422).
 /// </summary>
 public sealed class AcceptWidgetSuggestionHandler(
     WidgetSuggestionPlanner planner, ISuggestionStore store, CreateEntryHandler createEntry, CreateCardPurchaseHandler createPurchase)
 {
-    public async Task<WidgetAcceptedSuggestion> HandleAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<WidgetAcceptedSuggestion> HandleAsync(Guid id, string? description, CancellationToken cancellationToken)
     {
         var (suggestion, plan) = await planner.PlanAsync(id, cancellationToken);
         if (suggestion.Status != SuggestionStatus.Pending)
         {
             throw new DomainException(WidgetSuggestionErrors.AlreadyResolved);
+        }
+
+        if (!string.IsNullOrWhiteSpace(description))
+        {
+            plan = plan with { Description = description.Trim() };
         }
 
         var amount = $"{plan.AmountCents / 100},{plan.AmountCents % 100:00}";

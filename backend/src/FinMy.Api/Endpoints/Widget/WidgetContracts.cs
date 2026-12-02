@@ -160,6 +160,12 @@ public sealed record WidgetSuggestionPlanResponse(
         new(p.Id, p.Kind, p.Description, WidgetMoney.Of(p.AmountCents), p.Date, p.Status, p.TargetKind, p.TargetId, p.TargetName);
 }
 
+/// <summary>
+/// Corpo (opcional) de <c>POST /api/v1/widget/suggestions/{id}/accept</c>: a descrição digitada na notificação; vazia ou
+/// ausente mantém a da sugestão.
+/// </summary>
+public sealed record WidgetAcceptSuggestionRequest(string? Description);
+
 /// <summary>Resposta de <c>POST /api/v1/widget/suggestions/{id}/accept</c>: o plano gravado e o id criado.</summary>
 public sealed record WidgetAcceptedSuggestionResponse(
     Guid Id, string Kind, string Description, WidgetMoney Amount, DateOnly Date, string Status, string TargetKind, Guid TargetId, string TargetName, Guid LinkedId)
