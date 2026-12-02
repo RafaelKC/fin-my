@@ -1,6 +1,7 @@
 package br.app.finmy.notifications
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.content.edit
 
@@ -25,9 +26,24 @@ object BankApps {
         BankApp("br.com.sicoobnet", "Sicoob", "756"),
     )
 
+    /** Apps de conversa e e-mail: citam "Pix de R$ 50" em mensagens, mas nunca são lidos nem sugeridos. */
+    val NEVER_SUGGEST = setOf(
+        "com.whatsapp",
+        "com.whatsapp.w4b",
+        "org.telegram.messenger",
+        "com.google.android.apps.messaging",
+        "com.samsung.android.messaging",
+        "com.android.mms",
+        "com.google.android.gm",
+        "com.microsoft.office.outlook",
+        "com.instagram.android",
+        "com.facebook.orca",
+    )
+
     private const val PREFS = "finmy_bank_apps"
     private const val DISABLED = "disabled"
     private const val EXTRA = "extra"
+    private const val BANK_PREFIX = "bank:"
 
     fun find(packageName: String): BankApp? = KNOWN.firstOrNull { it.packageName == packageName }
 
@@ -47,12 +63,47 @@ object BankApps {
             p.edit { putStringSet(DISABLED, set) }
         } else {
             val set = p.getStringSet(EXTRA, emptySet())!!.toMutableSet().apply { if (enabled) add(packageName) else remove(packageName) }
-            p.edit { putStringSet(EXTRA, set) }
+            p.edit {
+                putStringSet(EXTRA, set)
+                if (!enabled) remove(BANK_PREFIX + packageName)
+            }
         }
     }
 
-    /** Apps de banco conhecidos instalados no aparelho. */
+    /** Apps que a pessoa adicionou (fora da lista conhecida), como o "Sicredi X" ou outro app do mesmo banco. */
+    fun extras(context: Context): Set<String> = prefs(context).getStringSet(EXTRA, emptySet())!!.toSet()
+
+    /**
+     * Banco (código COMPE) do app: o conhecido ou o que a pessoa escolheu ao adicionar o app; com ele o servidor acha o
+     * cartão/carteira certos.
+     */
+    fun bankFor(context: Context, packageName: String): String? =
+        find(packageName)?.bank ?: prefs(context).getString(BANK_PREFIX + packageName, null)
+
+    fun setBank(context: Context, packageName: String, bank: String?) {
+        if (find(packageName) != null) return
+        prefs(context).edit { if (bank.isNullOrBlank()) remove(BANK_PREFIX + packageName) else putString(BANK_PREFIX + packageName, bank) }
+    }
+
+    /** Nome do app como aparece no aparelho (ou o pacote, se não der para ler). */
+    fun label(context: Context, packageName: String): String = find(packageName)?.label ?: runCatching {
+        val pm = context.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+    }.getOrDefault(packageName)
+
+    /** Apps de banco conhecidos instalados no aparelho (visíveis pelo `<queries>` de apps com ícone na tela inicial). */
     fun installed(context: Context): List<BankApp> = KNOWN.filter { isInstalled(context.packageManager, it.packageName) }
+
+    /** Apps com ícone na tela inicial (para a pessoa adicionar qualquer app de banco), em ordem alfabética. */
+    fun launchable(context: Context): List<Pair<String, String>> {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(intent, 0)
+            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .filter { (pkg, _) -> pkg != context.packageName }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+    }
 
     private fun isInstalled(pm: PackageManager, pkg: String) = try {
         pm.getPackageInfo(pkg, 0)

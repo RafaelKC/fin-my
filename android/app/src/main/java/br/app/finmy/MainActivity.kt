@@ -24,6 +24,8 @@ class MainActivity : BridgeActivity() {
         registerPlugin(AppPlugin::class.java)
         super.onCreate(savedInstanceState)
         pedirPermissaoDeNotificacao()
+        // Depois de uma atualização o Android pode não ter religado o leitor de notificações de banco.
+        br.app.finmy.notifications.ListenerRebinder.ensureBoundAsync(this)
         pendingLink = linkOf(intent)
         bridge?.addWebViewListener(
             object : WebViewListener() {
