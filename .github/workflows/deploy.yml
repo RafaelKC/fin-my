@@ -126,6 +126,24 @@ jobs:
           mkdir -p ../out
           cp app/build/outputs/apk/release/app-release.apk ../out/fin-my.apk
           cp wear/build/outputs/apk/release/wear-release.apk ../out/fin-my-wear.apk
+      # Manifesto lido pelo app (Perfil › App Android › Atualizar), via GET /api/v1/app/android/latest: o app baixa o
+      # apkUrl, confere o sha256 e a assinatura e pede para instalar.
+      - name: Manifesto da versão (version.json)
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          VERSION_CODE: ${{ github.run_number }}
+          REPO: ${{ github.repository }}
+        run: |
+          jq -n \
+            --argjson versionCode "$VERSION_CODE" \
+            --arg versionName "1.0.$VERSION_CODE" \
+            --arg sha "$SHA" \
+            --arg apkUrl "https://github.com/$REPO/releases/download/app-latest/fin-my.apk" \
+            --arg sha256 "$(sha256sum out/fin-my.apk | cut -d' ' -f1)" \
+            --arg publishedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{versionCode: $versionCode, versionName: $versionName, sha: $sha, apkUrl: $apkUrl, sha256: $sha256, publishedAt: $publishedAt}' \
+            > out/version.json
+          cat out/version.json
       - name: Skill do Claude (.zip)
         run: cd integrations/claude && zip -qr ../../out/fin-my-skill.zip skill
       - name: Publicar na Release app-latest
@@ -135,7 +153,9 @@ jobs:
         run: |
           notes="Versão 1.0.${{ github.run_number }} (${SHA:0:7}), apontando para $APP_URL. Instale fin-my.apk no celular; fin-my-wear.apk vai no relógio por adb."
           if gh release view app-latest >/dev/null 2>&1; then
-            gh release upload app-latest out/* --clobber
+            # version.json por último: o app só vê a versão nova depois que o APK dela já está na Release.
+            gh release upload app-latest out/*.apk out/*.zip --clobber
+            gh release upload app-latest out/version.json --clobber
             gh release edit app-latest --notes "$notes"
           else
             gh release create app-latest out/* --title "App Android (mais recente)" --notes "$notes" --latest
