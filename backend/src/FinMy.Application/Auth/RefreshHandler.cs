@@ -74,7 +74,7 @@ public sealed class RefreshHandler(
             access.Token,
             access.ExpiresAt,
             issued.Token,
-            new UserSummary(user.Id, user.Name, user.Email),
+            UserSummary.From(user),
             new TenantSummary(account.Tenant.Id, account.Tenant.Name, account.Member.Role));
     }
 }

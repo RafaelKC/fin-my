@@ -20,7 +20,7 @@
   <button
     type="button"
     class="campo-data__calendario"
-    [attr.aria-label]="rotuloCalendario()"
+    [attr.aria-label]="rotuloCalendario() | t"
     [disabled]="disabled()"
     (click)="abrirCalendario()"
   >
@@ -37,5 +37,7 @@
   />
 </div>
 @if (tocado() && invalido()) {
-  <p class="erro campo-data__erro" role="alert" [id]="erroId()">Data inválida. Use {{ dica() }}.</p>
+  <p class="erro campo-data__erro" role="alert" [id]="erroId()">
+    {{ 'Data inválida. Use {formato}.' | t: { formato: dica() } }}
+  </p>
 }

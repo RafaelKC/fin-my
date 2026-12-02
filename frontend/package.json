@@ -10,7 +10,8 @@
     "lint": "ng lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "i18n:check": "node scripts/i18n-check.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.1",

@@ -55,25 +55,26 @@ sealed interface WidgetUi {
                 SnapshotState.LOADING -> Loading(snapshot.cardName, snapshot.stale)
                 SnapshotState.OK -> {
                     val data = snapshot.data ?: return Loading(snapshot.cardName, snapshot.stale)
+                    WidgetLocale.use(data.preferences)
                     val invoice = data.invoice
                     val time = snapshot.updatedAtMillis?.let { PtBr.time(Instant.ofEpochMilli(it), zone) }
                     Content(
                         cardName = snapshot.cardName,
                         cardColor = PtBr.parseColor(snapshot.cardColor),
-                        dueLabel = "Vence ${PtBr.shortDate(invoice.dueDate)}",
+                        dueLabel = tr("Vence {data}", "data" to PtBr.shortDate(invoice.dueDate)),
                         statusLabel = PtBr.status(invoice.status),
                         paid = invoice.status == "paid",
                         totalText = invoice.totalText,
                         plannedText = invoice.plannedText,
                         remainingText = invoice.remainingText,
-                        updatedLabel = if (time == null) "" else "atualizado às $time",
+                        updatedLabel = if (time == null) "" else tr("atualizado às {hora}", "hora" to time),
                         offline = snapshot.stale,
                         appPath = data.appPath,
                         progress = progress(invoice.totalCents, invoice.plannedCents),
                         statusCode = invoice.status,
                         chart = data.history.map { ChartBar(PtBr.monthShort(it.dueMonth), it.totalCents, it.dueMonth == invoice.dueMonth) },
-                        heading = if (data.shown == "last_unpaid") HEADING_LAST_UNPAID else HEADING_CURRENT,
-                        note = if (data.lastUnpaidMissing) NOTE_NO_UNPAID else null,
+                        heading = tr(if (data.shown == "last_unpaid") HEADING_LAST_UNPAID else HEADING_CURRENT),
+                        note = if (data.lastUnpaidMissing) tr(NOTE_NO_UNPAID) else null,
                     )
                 }
             }
@@ -84,21 +85,27 @@ sealed interface WidgetUi {
 /** Uma barra do gráfico de faturas. */
 data class ChartBar(val label: String, val cents: Long, val current: Boolean)
 
-/** Formatação pt-BR feita à mão: o resultado não depende do locale nem do ICU do aparelho. */
+/** Formatação feita à mão (preferências da conta): o resultado não depende do locale nem do ICU do aparelho. */
 object PtBr {
     const val FALLBACK_COLOR = 0xFF5B4FF0.toInt()
 
-    /** 123456 → "R$ 1.234,56" (só para o texto acessível do gráfico). */
-    fun cents(value: Long): String {
+    /** 123456 → "R$ 1.234,56" (ou "R$ 1,234.56" com ponto decimal no Perfil). */
+    fun cents(value: Long, dot: Boolean = WidgetLocale.current.dot): String {
         val abs = kotlin.math.abs(value)
-        val reais = (abs / 100).toString().reversed().chunked(3).joinToString(".").reversed()
-        return "${if (value < 0) "-" else ""}R$ $reais,${"%02d".format(abs % 100)}"
+        val (thousands, decimal) = if (dot) "," to "." else "." to ","
+        val reais = (abs / 100).toString().reversed().chunked(3).joinToString(thousands).reversed()
+        return "${if (value < 0) "-" else ""}R$ $reais$decimal${"%02d".format(abs % 100)}"
     }
 
-    /** "2026-12-25" → "25/12". */
-    fun shortDate(iso: String): String {
+    /** "2026-12-25" → "25/12" (ou "12/25", "12-25" conforme o formato de data do Perfil). */
+    fun shortDate(iso: String, format: String = WidgetLocale.current.dateFormat): String {
         val parts = iso.split('-')
-        return if (parts.size == 3) "${parts[2]}/${parts[1]}" else iso
+        if (parts.size != 3) return iso
+        return when (format) {
+            "MM/dd/yyyy" -> "${parts[1]}/${parts[2]}"
+            "yyyy-MM-dd" -> "${parts[1]}-${parts[2]}"
+            else -> "${parts[2]}/${parts[1]}"
+        }
     }
 
     /** "14:05" (24 h). */
@@ -108,16 +115,18 @@ object PtBr {
     }
 
     private val MONTHS = listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+    private val MONTHS_EN = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
-    /** "2026-12" → "dez". */
+    /** "2026-12" → "dez" (em inglês, "Dec"). */
     fun monthShort(yearMonth: String): String =
-        yearMonth.substringAfter('-').toIntOrNull()?.let { MONTHS.getOrNull(it - 1) } ?: yearMonth
+        yearMonth.substringAfter('-').toIntOrNull()
+            ?.let { (if (WidgetLocale.current.english) MONTHS_EN else MONTHS).getOrNull(it - 1) } ?: yearMonth
 
     fun status(code: String): String = when (code) {
-        "open" -> "Aberta"
-        "closed" -> "Fechada"
-        "paid" -> "Paga"
-        "overdue" -> "Atrasada"
+        "open" -> tr("Aberta")
+        "closed" -> tr("Fechada")
+        "paid" -> tr("Paga")
+        "overdue" -> tr("Atrasada")
         else -> code
     }
 

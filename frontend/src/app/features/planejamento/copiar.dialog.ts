@@ -6,6 +6,7 @@ import { PlanningService } from './planning.service';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
+import { TPipe } from '@/core/i18n';
 
 export interface CopiarData {
   /** Ano de destino; a origem é o ano anterior. */
@@ -23,21 +24,26 @@ export type CopiarResultado = PlanningCopyResult | null;
 @Component({
   selector: 'app-copiar-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, ZardDialogFooterComponent, ZardDialogTitleComponent],
+  imports: [TPipe, ZardButtonComponent, ZardDialogFooterComponent, ZardDialogTitleComponent],
   styleUrl: './dialogos.scss',
   template: `
-    <h2 z-dialog-title>Copiar de {{ data.ano - 1 }} para {{ data.ano }}</h2>
+    <h2 z-dialog-title>
+      {{ 'Copiar de {de} para {para}' | t: { de: data.ano - 1, para: data.ano } }}
+    </h2>
     <div class="dialogo-corpo">
       <p class="ajuda" data-testid="copiar-ajuda">
-        Traz para {{ data.ano }} os itens avulsos que você planejou em {{ data.ano - 1 }} (como 13º,
-        IPVA e presentes), nos mesmos meses e valores, e as estimativas de cartão. Recorrências não
-        aparecem aqui porque já se repetem sozinhas. Depois é só ajustar.
+        {{
+          'Traz para {ano} os itens avulsos que você planejou em {anterior} (como 13º, IPVA e presentes), nos mesmos meses e valores, e as estimativas de cartão. Recorrências não aparecem aqui porque já se repetem sozinhas. Depois é só ajustar.'
+            | t: { ano: data.ano, anterior: data.ano - 1 }
+        }}
       </p>
       @if (carregando()) {
-        <p role="status">Carregando…</p>
+        <p role="status">{{ 'Carregando…' | t }}</p>
       } @else if (candidatos(); as c) {
         @if (c.rows.length === 0 && c.estimates.length === 0) {
-          <p data-testid="copiar-vazio">Não há nada para copiar de {{ data.ano - 1 }}.</p>
+          <p data-testid="copiar-vazio">
+            {{ 'Não há nada para copiar de {ano}.' | t: { ano: data.ano - 1 } }}
+          </p>
         }
         @if (c.rows.length > 0) {
           <ul class="copiar-lista" data-testid="copiar-linhas">
@@ -51,7 +57,8 @@ export type CopiarResultado = PlanningCopyResult | null;
                     (change)="alternar(l.key)"
                   />
                   <span class="copiar-nome">
-                    {{ l.kind === 'income' ? 'Entrada' : 'Saída' }} · {{ l.description }}
+                    {{ l.kind === 'income' ? ('Entrada' | t) : ('Saída' | t) }} ·
+                    {{ l.description }}
                     @if (l.settlementTagName) {
                       <span class="copiar-tag">({{ l.settlementTagName }})</span>
                     }
@@ -61,7 +68,9 @@ export type CopiarResultado = PlanningCopyResult | null;
               </li>
             }
           </ul>
-          <p class="nota">Meses que já têm valor em {{ data.ano }} são pulados.</p>
+          <p class="nota">
+            {{ 'Meses que já têm valor em {ano} são pulados.' | t: { ano: data.ano } }}
+          </p>
         }
         @if (c.estimates.length > 0) {
           <label class="copiar-estimativas">
@@ -71,12 +80,12 @@ export type CopiarResultado = PlanningCopyResult | null;
               [checked]="estimativas()"
               (change)="estimativas.set(!estimativas())"
             />
-            Copiar estimativas de cartão ({{ nomesDosCartoes() }})
+            {{ 'Copiar estimativas de cartão ({cartoes})' | t: { cartoes: nomesDosCartoes() } }}
           </label>
         }
       }
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert" data-testid="copiar-erro">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="copiar-erro">{{ mensagem | t }}</p>
       }
     </div>
     <footer z-dialog-footer>
@@ -88,7 +97,7 @@ export type CopiarResultado = PlanningCopyResult | null;
         data-testid="cancelar"
         (click)="ref.close(null)"
       >
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
       <button
         z-button
@@ -98,7 +107,7 @@ export type CopiarResultado = PlanningCopyResult | null;
         [disabled]="!podeConfirmar()"
         (click)="confirmar()"
       >
-        Copiar
+        {{ 'Copiar' | t }}
       </button>
     </footer>
   `,

@@ -49,6 +49,18 @@ public static class InvoiceErrors
         return $"{sign}R$ {whole},{abs % 100:00}";
     }
 
+    /// <summary>
+    /// Reais no separador decimal da pessoa (<c>comma</c>: R$ 1.234,56; <c>dot</c>: R$ 1,234.56), sem depender da cultura do
+    /// servidor.
+    /// </summary>
+    public static string FormatBrl(long cents, string decimalSeparator)
+    {
+        var comma = FormatBrl(cents);
+        return decimalSeparator == FinMy.Domain.Identity.UserPreferences.DecimalDot
+            ? new string(comma.Select(c => c switch { ',' => '.', '.' => ',', _ => c }).ToArray())
+            : comma;
+    }
+
     /// <summary>Erro de validação de um campo (422).</summary>
     public static DomainError Field(string code, string field, string message) => Invalid(code, field, message);
 

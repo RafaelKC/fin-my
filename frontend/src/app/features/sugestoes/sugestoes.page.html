@@ -1,19 +1,21 @@
 <main class="pagina">
-  <h1>Sugestões</h1>
+  <h1>{{ 'Sugestões' | t }}</h1>
   <p class="ajuda">
-    Lançamentos lidos das notificações do banco no celular. Confira e lance, ou descarte.
+    {{
+      'Lançamentos lidos das notificações do banco no celular. Confira e lance, ou descarte.' | t
+    }}
   </p>
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert">{{ mensagem }}</div>
+    <div class="aviso" role="alert">{{ mensagem | t }}</div>
   }
 
   @if (carregando()) {
-    <p class="vazio">Carregando…</p>
+    <p class="vazio">{{ 'Carregando…' | t }}</p>
   } @else if (itens().length === 0) {
     <div class="vazio" data-testid="sugestoes-vazio">
       <app-icone nome="inbox" tamanho="2rem" />
-      <p>Nenhuma sugestão pendente.</p>
+      <p>{{ 'Nenhuma sugestão pendente.' | t }}</p>
     </div>
   } @else {
     <ul class="lista">
@@ -30,7 +32,7 @@
               <span class="meta">
                 {{ rotuloData(s.occurredAt) }} · {{ s.source }}
                 @if (s.cardLast4) {
-                  · final {{ s.cardLast4 }}
+                  {{ '· final {n}' | t: { n: s.cardLast4 } }}
                 }
               </span>
             </div>
@@ -39,8 +41,10 @@
             >
           </div>
           <div class="acoes">
-            <button type="button" class="descartar" (click)="descartar(s)">Descartar</button>
-            <button type="button" class="lancar" (click)="lancar(s)">Lançar</button>
+            <button type="button" class="descartar" (click)="descartar(s)">
+              {{ 'Descartar' | t }}
+            </button>
+            <button type="button" class="lancar" (click)="lancar(s)">{{ 'Lançar' | t }}</button>
           </div>
         </li>
       }

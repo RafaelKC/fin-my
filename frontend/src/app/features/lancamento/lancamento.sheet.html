@@ -2,13 +2,19 @@
   <span class="alca" aria-hidden="true"></span>
   <header class="topo">
     <h2 class="titulo" id="lancamento-titulo">
-      {{ editandoCompra ? 'Editar compra' : editando ? 'Editar lançamento' : 'Novo lançamento' }}
+      {{
+        editandoCompra
+          ? ('Editar compra' | t)
+          : editando
+            ? ('Editar lançamento' | t)
+            : ('Novo lançamento' | t)
+      }}
       <app-selo-via-claude [via]="criadoVia" />
     </h2>
     <button
       type="button"
       class="fechar"
-      aria-label="Fechar"
+      [attr.aria-label]="'Fechar' | t"
       [disabled]="ocupado()"
       (click)="fechar()"
     >
@@ -20,7 +26,7 @@
   <fieldset class="bloqueio" data-testid="bloqueio" [disabled]="ocupado()">
     <div class="corpo" role="group" aria-labelledby="lancamento-titulo">
       @if (!editandoCompra) {
-        <div class="tipos" role="radiogroup" aria-label="Tipo de lançamento">
+        <div class="tipos" role="radiogroup" [attr.aria-label]="'Tipo de lançamento' | t">
           @if (!editando) {
             <button
               type="button"
@@ -30,7 +36,7 @@
               (click)="escolherTipo('card')"
             >
               <app-icone nome="credit_card" tamanho="1.125rem" />
-              <span>Cartão</span>
+              <span>{{ 'Cartão' | t }}</span>
             </button>
           }
           <button
@@ -41,7 +47,7 @@
             (click)="escolherTipo('expense')"
           >
             <app-icone nome="arrow_up_right" tamanho="1.125rem" />
-            <span>Saída</span>
+            <span>{{ 'Saída' | t }}</span>
           </button>
           <button
             type="button"
@@ -51,7 +57,7 @@
             (click)="escolherTipo('income')"
           >
             <app-icone nome="arrow_down_left" tamanho="1.125rem" />
-            <span>Entrada</span>
+            <span>{{ 'Entrada' | t }}</span>
           </button>
           @if (!editando) {
             <button
@@ -62,30 +68,30 @@
               (click)="escolherTipo('transfer')"
             >
               <app-icone nome="swap" tamanho="1.125rem" />
-              <span>Transferência</span>
+              <span>{{ 'Transferência' | t }}</span>
             </button>
           }
         </div>
       }
 
       <app-amount-input
-        label="Valor"
+        [label]="'Valor' | t"
         [allowNonPositive]="ehCartao()"
         [ngModel]="amount()"
         (ngModelChange)="amount.set($event)"
         [ngModelOptions]="{ standalone: true }"
       />
       @if (tentou() && erroValor(); as mensagem) {
-        <p class="erro" role="alert" data-testid="erro-valor">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="erro-valor">{{ mensagem | t }}</p>
       }
       @if (ehCredito()) {
         <p class="aviso" role="status" data-testid="aviso-credito">
-          Será lançado como estorno/crédito.
+          {{ 'Será lançado como estorno/crédito.' | t }}
         </p>
       }
 
       <div class="campo">
-        <label for="lancamento-descricao">Descrição</label>
+        <label for="lancamento-descricao">{{ 'Descrição' | t }}</label>
         <input
           appCampo
           id="lancamento-descricao"
@@ -93,12 +99,12 @@
           autocomplete="off"
           [attr.maxlength]="descricaoMax + 20"
           [value]="description()"
-          [attr.placeholder]="ehTransferencia() ? descricaoPadrao : null"
+          [attr.placeholder]="ehTransferencia() ? (descricaoPadrao | t) : null"
           [attr.aria-invalid]="tentou() && erroDescricao() !== null"
           (input)="aoDigitarDescricao($any($event.target).value)"
         />
         @if (!ehTransferencia() && sugestoes().length > 0) {
-          <ul class="sugestoes" aria-label="Sugestões">
+          <ul class="sugestoes" [attr.aria-label]="'Sugestões' | t">
             @for (s of sugestoes(); track s.description) {
               <li>
                 <button
@@ -114,13 +120,13 @@
           </ul>
         }
         @if (tentou() && erroDescricao(); as mensagem) {
-          <p class="erro" role="alert" data-testid="erro-descricao">{{ mensagem }}</p>
+          <p class="erro" role="alert" data-testid="erro-descricao">{{ mensagem | t }}</p>
         }
       </div>
 
       <div class="campo">
         <label for="lancamento-data">{{
-          ehCartao() && emAndamento() ? 'Data da compra' : 'Data'
+          ehCartao() && emAndamento() ? ('Data da compra' | t) : ('Data' | t)
         }}</label>
         <app-campo-data
           inputId="lancamento-data"
@@ -133,14 +139,14 @@
       @if (ehCartao()) {
         <div class="campo">
           @if (carregandoCartoes()) {
-            <span class="rotulo">Cartão</span>
-            <p role="status">Carregando…</p>
+            <span class="rotulo">{{ 'Cartão' | t }}</span>
+            <p role="status">{{ 'Carregando…' | t }}</p>
           } @else if (erroCartoes(); as mensagem) {
-            <span class="rotulo">Cartão</span>
-            <p class="erro" role="alert" data-testid="erro-cartoes">{{ mensagem }}</p>
+            <span class="rotulo">{{ 'Cartão' | t }}</span>
+            <p class="erro" role="alert" data-testid="erro-cartoes">{{ mensagem | t }}</p>
           } @else if (cartoes().length === 0) {
-            <span class="rotulo">Cartão</span>
-            <p class="ajuda" data-testid="sem-cartoes">Você ainda não tem cartões.</p>
+            <span class="rotulo">{{ 'Cartão' | t }}</span>
+            <p class="ajuda" data-testid="sem-cartoes">{{ 'Você ainda não tem cartões.' | t }}</p>
             <button
               z-button
               zType="secondary"
@@ -149,10 +155,10 @@
               data-testid="novo-cartao"
               (click)="irParaNovoCartao()"
             >
-              Cadastrar cartão
+              {{ 'Cadastrar cartão' | t }}
             </button>
           } @else {
-            <label for="lancamento-cartao">Cartão</label>
+            <label for="lancamento-cartao">{{ 'Cartão' | t }}</label>
             <select
               z-native-select
               id="lancamento-cartao"
@@ -165,14 +171,14 @@
             </select>
           }
           @if (tentou() && erroCartao(); as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-cartao">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-cartao">{{ mensagem | t }}</p>
           }
         </div>
 
         @if (cartaoEscolhido() !== null && !editandoCompra) {
           <div class="campo">
             <label for="lancamento-parcelas">{{
-              emAndamento() ? 'Total de parcelas' : 'Parcelas'
+              emAndamento() ? ('Total de parcelas' | t) : ('Parcelas' | t)
             }}</label>
             <select
               z-native-select
@@ -181,14 +187,14 @@
               (change)="escolherParcelas($any($event.target).value)"
             >
               @for (n of opcoesParcelas; track n) {
-                <option [value]="n" [selected]="n === parcelas()">{{ n }}x</option>
+                <option [value]="n" [selected]="n === parcelas()">{{ '{n}x' | t: { n } }}</option>
               }
             </select>
           </div>
 
           @if (parcelas() > 1 && !emAndamento()) {
             <div class="campo">
-              <span class="rotulo" id="lancamento-modo">O valor digitado é</span>
+              <span class="rotulo" id="lancamento-modo">{{ 'O valor digitado é' | t }}</span>
               <div class="tipos" role="radiogroup" aria-labelledby="lancamento-modo">
                 <button
                   type="button"
@@ -197,7 +203,7 @@
                   [attr.aria-checked]="modoParcela() === 'total_amount'"
                   (click)="modoParcela.set('total_amount')"
                 >
-                  Valor total
+                  {{ 'Valor total' | t }}
                 </button>
                 <button
                   type="button"
@@ -206,7 +212,7 @@
                   [attr.aria-checked]="modoParcela() === 'installment_amount'"
                   (click)="modoParcela.set('installment_amount')"
                 >
-                  Valor da parcela
+                  {{ 'Valor da parcela' | t }}
                 </button>
               </div>
             </div>
@@ -219,14 +225,14 @@
               [checked]="emAndamento()"
               (change)="escolherAndamento($any($event.target).checked)"
             />
-            Parcelamento em andamento
+            {{ 'Parcelamento em andamento' | t }}
           </label>
           @if (emAndamento()) {
-            <div class="mini" role="group" aria-label="Parcelamento em andamento">
+            <div class="mini" role="group" [attr.aria-label]="'Parcelamento em andamento' | t">
               <p class="ajuda">
-                O valor digitado é o da parcela; só as parcelas restantes são criadas.
+                {{ 'O valor digitado é o da parcela; só as parcelas restantes são criadas.' | t }}
               </p>
-              <label for="lancamento-proxima">Próxima parcela</label>
+              <label for="lancamento-proxima">{{ 'Próxima parcela' | t }}</label>
               <input
                 appCampo
                 id="lancamento-proxima"
@@ -237,9 +243,9 @@
                 [value]="proximaParcela()"
                 (input)="escolherProximaParcela($any($event.target).value)"
               />
-              <label for="lancamento-fatura-parcela"
-                >Fatura da parcela {{ proximaParcela() }}</label
-              >
+              <label for="lancamento-fatura-parcela">{{
+                'Fatura da parcela {n}' | t: { n: proximaParcela() }
+              }}</label>
               <input
                 appCampo
                 id="lancamento-fatura-parcela"
@@ -250,7 +256,7 @@
             </div>
           }
           @if (tentou() && erroParcelas(); as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-parcelas">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-parcelas">{{ mensagem | t }}</p>
           }
 
           @if (previaCompra(); as previa) {
@@ -260,12 +266,12 @@
       } @else {
         <div class="campo">
           @if (carregandoCarteiras()) {
-            <span class="rotulo">Carteira</span>
-            <p role="status">Carregando…</p>
+            <span class="rotulo">{{ 'Carteira' | t }}</span>
+            <p role="status">{{ 'Carregando…' | t }}</p>
           } @else if (carteiras().length === 0) {
-            <span class="rotulo">Carteira</span>
+            <span class="rotulo">{{ 'Carteira' | t }}</span>
             @if (!criandoCarteira()) {
-              <p class="ajuda">Você ainda não tem carteiras.</p>
+              <p class="ajuda">{{ 'Você ainda não tem carteiras.' | t }}</p>
               <button
                 z-button
                 zType="secondary"
@@ -273,11 +279,11 @@
                 class="botao secundario"
                 (click)="abrirCriarCarteira()"
               >
-                Criar carteira
+                {{ 'Criar carteira' | t }}
               </button>
             } @else {
-              <div class="mini" role="group" aria-label="Nova carteira">
-                <label for="nova-carteira-nome">Nome da carteira</label>
+              <div class="mini" role="group" [attr.aria-label]="'Nova carteira' | t">
+                <label for="nova-carteira-nome">{{ 'Nome da carteira' | t }}</label>
                 <input
                   appCampo
                   id="nova-carteira-nome"
@@ -287,7 +293,7 @@
                   [value]="novaNome()"
                   (input)="novaNome.set($any($event.target).value)"
                 />
-                <label for="nova-carteira-saldo">Saldo inicial</label>
+                <label for="nova-carteira-saldo">{{ 'Saldo inicial' | t }}</label>
                 <input
                   appCampo
                   id="nova-carteira-saldo"
@@ -301,7 +307,9 @@
                   <p class="ajuda" data-testid="nova-carteira-previa">{{ previa }}</p>
                 }
                 @if (novaErro(); as mensagem) {
-                  <p class="erro" role="alert" data-testid="erro-nova-carteira">{{ mensagem }}</p>
+                  <p class="erro" role="alert" data-testid="erro-nova-carteira">
+                    {{ mensagem | t }}
+                  </p>
                 }
                 <button
                   z-button
@@ -312,12 +320,14 @@
                   [zLoading]="acao() === 'carteira'"
                   (click)="criarCarteira()"
                 >
-                  {{ acao() === 'carteira' ? 'Criando…' : 'Criar' }}
+                  {{ acao() === 'carteira' ? ('Criando…' | t) : ('Criar' | t) }}
                 </button>
               </div>
             }
           } @else {
-            <label for="lancamento-carteira">{{ ehTransferencia() ? 'De' : 'Carteira' }}</label>
+            <label for="lancamento-carteira">{{
+              ehTransferencia() ? ('De' | t) : ('Carteira' | t)
+            }}</label>
             <select
               z-native-select
               id="lancamento-carteira"
@@ -330,13 +340,15 @@
             </select>
             @if (avisoDataAnterior()) {
               <p class="aviso" role="status" data-testid="aviso-data-anterior">
-                Esta data é anterior ao saldo inicial da carteira. O saldo inicial já deveria
-                incluir este valor.
+                {{
+                  'Esta data é anterior ao saldo inicial da carteira. O saldo inicial já deveria incluir este valor.'
+                    | t
+                }}
               </p>
             }
           }
           @if (ehTransferencia() && carteiras().length > 0) {
-            <label for="lancamento-destino">Para</label>
+            <label for="lancamento-destino">{{ 'Para' | t }}</label>
             <select
               z-native-select
               id="lancamento-destino"
@@ -344,7 +356,7 @@
               (change)="escolherDestino($any($event.target).value)"
             >
               @if (toWalletId() === '') {
-                <option value="" selected>Escolha a carteira</option>
+                <option value="" selected>{{ 'Escolha a carteira' | t }}</option>
               }
               @for (w of carteiras(); track w.id) {
                 <option [value]="w.id" [selected]="w.id === toWalletId()">{{ w.name }}</option>
@@ -352,19 +364,21 @@
             </select>
             @if (erroDestino(); as mensagem) {
               @if (tentou()) {
-                <p class="erro" role="alert" data-testid="erro-destino">{{ mensagem }}</p>
+                <p class="erro" role="alert" data-testid="erro-destino">{{ mensagem | t }}</p>
               }
             }
           }
           @if (tentou() && !carregandoCarteiras() && walletId() === '' && !criandoCarteira()) {
-            <p class="erro" role="alert" data-testid="erro-carteira">Escolha uma carteira.</p>
+            <p class="erro" role="alert" data-testid="erro-carteira">
+              {{ 'Escolha uma carteira.' | t }}
+            </p>
           }
         </div>
       }
 
       @if (!ehTransferencia()) {
         <div class="categoria" data-testid="categoria">
-          <span class="rotulo-categoria">Categoria</span>
+          <span class="rotulo-categoria">{{ 'Categoria' | t }}</span>
           <app-categoria-picker [tipo]="tipoCategoria()" [(id)]="categoryId" />
         </div>
       }
@@ -387,23 +401,28 @@
           data-testid="dividir"
           (click)="abrirDividir()"
         >
-          Dividir
+          {{ 'Dividir' | t }}
         </button>
       }
       @if (dividindo()) {
-        <div class="mini" role="group" aria-label="Dividir" data-testid="dividir-painel">
+        <div
+          class="mini"
+          role="group"
+          [attr.aria-label]="'Dividir' | t"
+          data-testid="dividir-painel"
+        >
           <div class="divisao-topo">
-            <strong>Dividir</strong>
+            <strong>{{ 'Dividir' | t }}</strong>
             <button
               type="button"
               class="mais"
               data-testid="dividir-cancelar"
               (click)="fecharDividir()"
             >
-              Não dividir
+              {{ 'Não dividir' | t }}
             </button>
           </div>
-          <div class="tipos" role="radiogroup" aria-label="Como dividir">
+          <div class="tipos" role="radiogroup" [attr.aria-label]="'Como dividir' | t">
             <button
               type="button"
               role="radio"
@@ -412,7 +431,7 @@
               [attr.aria-checked]="modoDivisao() === 'equal'"
               (click)="escolherModoDivisao('equal')"
             >
-              Partes iguais
+              {{ 'Partes iguais' | t }}
             </button>
             <button
               type="button"
@@ -422,17 +441,19 @@
               [attr.aria-checked]="modoDivisao() === 'amounts'"
               (click)="escolherModoDivisao('amounts')"
             >
-              Valores informados
+              {{ 'Valores informados' | t }}
             </button>
           </div>
           @if (tagsDeAcerto().length === 0) {
             <p class="ajuda" data-testid="sem-tags-acerto">
-              Você ainda não tem tags de acerto. Marque uma tag como "de acerto" em Tags.
+              {{
+                'Você ainda não tem tags de acerto. Marque uma tag como "de acerto" em Tags.' | t
+              }}
             </p>
           }
           @for (parte of partes(); track $index; let i = $index) {
             <div class="campo" data-testid="parte">
-              <label [for]="'parte-pessoa-' + i">Parte {{ i + 1 }}</label>
+              <label [for]="'parte-pessoa-' + i">{{ 'Parte {n}' | t: { n: i + 1 } }}</label>
               <select
                 z-native-select
                 [id]="'parte-pessoa-' + i"
@@ -451,7 +472,7 @@
                   inputmode="decimal"
                   autocomplete="off"
                   data-testid="parte-valor"
-                  [attr.aria-label]="'Valor da parte ' + (i + 1)"
+                  [attr.aria-label]="'Valor da parte {n}' | t: { n: i + 1 }"
                   [value]="parte.valor"
                   (input)="digitarValorParte(i, $any($event.target).value)"
                 />
@@ -464,10 +485,10 @@
                 <button
                   type="button"
                   class="mais"
-                  [attr.aria-label]="'Remover parte ' + (i + 1)"
+                  [attr.aria-label]="'Remover parte {n}' | t: { n: i + 1 }"
                   (click)="removerParte(i)"
                 >
-                  Remover
+                  {{ 'Remover' | t }}
                 </button>
               }
             </div>
@@ -479,11 +500,11 @@
               data-testid="parte-adicionar"
               (click)="adicionarParte()"
             >
-              Adicionar parte
+              {{ 'Adicionar parte' | t }}
             </button>
           }
           @if (calculoDivisao().erro; as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-divisao">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-divisao">{{ mensagem | t }}</p>
           }
         </div>
       }
@@ -497,15 +518,19 @@
             [attr.aria-expanded]="outrasPartesAbertas()"
             (click)="alternarOutrasPartes()"
           >
-            Dividida em {{ seloDivisao }}
+            {{ 'Dividida em {n}' | t: { n: seloDivisao } }}
           </button>
           @if (outrasPartesAbertas()) {
-            <ul class="outras-partes" data-testid="outras-partes" aria-label="Outras partes">
+            <ul
+              class="outras-partes"
+              data-testid="outras-partes"
+              [attr.aria-label]="'Outras partes' | t"
+            >
               @if (carregandoPartes()) {
-                <li role="status">Carregando…</li>
+                <li role="status">{{ 'Carregando…' | t }}</li>
               }
               @if (erroPartes(); as mensagem) {
-                <li class="erro" role="alert">{{ mensagem }}</li>
+                <li class="erro" role="alert">{{ mensagem | t }}</li>
               }
               @for (o of outrasPartes(); track o.id) {
                 <li data-testid="outra-parte">{{ o.rotulo }} — {{ o.valor | brl }}</li>
@@ -517,7 +542,7 @@
 
       @if (!ehTransferencia() && !ehCartao()) {
         <div class="campo">
-          <span class="rotulo" id="lancamento-situacao">Situação</span>
+          <span class="rotulo" id="lancamento-situacao">{{ 'Situação' | t }}</span>
           <div class="tipos" role="radiogroup" aria-labelledby="lancamento-situacao">
             <button
               type="button"
@@ -526,7 +551,7 @@
               [attr.aria-checked]="status() === 'planned'"
               (click)="escolherSituacao('planned')"
             >
-              Prevista
+              {{ 'Prevista' | t }}
             </button>
             <button
               type="button"
@@ -548,13 +573,13 @@
         aria-controls="lancamento-mais"
         (click)="maisOpcoes.set(!maisOpcoes())"
       >
-        Mais opções
+        {{ 'Mais opções' | t }}
       </button>
       @if (maisOpcoes()) {
         <div id="lancamento-mais" class="mais-corpo">
           @if (!ehTransferencia() && !ehCartao()) {
             <div class="campo">
-              <label for="lancamento-mes">Mês de referência</label>
+              <label for="lancamento-mes">{{ 'Mês de referência' | t }}</label>
               <input
                 appCampo
                 id="lancamento-mes"
@@ -565,7 +590,7 @@
             </div>
           }
           <div class="campo">
-            <label for="lancamento-obs">Observação</label>
+            <label for="lancamento-obs">{{ 'Observação' | t }}</label>
             <textarea
               appCampo
               id="lancamento-obs"
@@ -579,17 +604,17 @@
       }
 
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert" data-testid="erro-lancamento">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="erro-lancamento">{{ mensagem | t }}</p>
       }
 
       @if (duplicando()) {
         <div
           class="mini"
           role="group"
-          aria-label="Duplicar lançamento"
+          [attr.aria-label]="'Duplicar lançamento' | t"
           data-testid="duplicar-painel"
         >
-          <label for="lancamento-data-duplicada">Nova data</label>
+          <label for="lancamento-data-duplicada">{{ 'Nova data' | t }}</label>
           <app-campo-data
             inputId="lancamento-data-duplicada"
             [ngModel]="dataDuplicada()"
@@ -597,7 +622,7 @@
             [ngModelOptions]="{ standalone: true }"
           />
           @if (erroDuplicar(); as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-duplicar">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-duplicar">{{ mensagem | t }}</p>
           }
           <button
             z-button
@@ -608,7 +633,7 @@
             [zLoading]="acao() === 'duplicar'"
             (click)="confirmarDuplicar()"
           >
-            {{ acao() === 'duplicar' ? 'Duplicando…' : 'Duplicar' }}
+            {{ acao() === 'duplicar' ? ('Duplicando…' | t) : ('Duplicar' | t) }}
           </button>
           <button
             z-button
@@ -617,33 +642,41 @@
             class="botao secundario"
             (click)="cancelarDuplicar()"
           >
-            Cancelar
+            {{ 'Cancelar' | t }}
           </button>
         </div>
       }
 
       @if (repetindo()) {
-        <div class="mini" role="group" aria-label="Repetir todo mês" data-testid="repetir-painel">
+        <div
+          class="mini"
+          role="group"
+          [attr.aria-label]="'Repetir todo mês' | t"
+          data-testid="repetir-painel"
+        >
           <p class="ajuda">
-            Este lançamento passa a ser a ocorrência do mês dele e os próximos meses são criados.
+            {{
+              'Este lançamento passa a ser a ocorrência do mês dele e os próximos meses são criados.'
+                | t
+            }}
           </p>
-          <label for="repetir-fim">Término</label>
+          <label for="repetir-fim">{{ 'Término' | t }}</label>
           <select
             z-native-select
             id="repetir-fim"
             data-testid="repetir-fim"
             (change)="repetirFim.set($any($event.target).value)"
           >
-            <option value="none" [selected]="repetirFim() === 'none'">Sem fim</option>
+            <option value="none" [selected]="repetirFim() === 'none'">{{ 'Sem fim' | t }}</option>
             <option value="until_month" [selected]="repetirFim() === 'until_month'">
-              Até um mês
+              {{ 'Até um mês' | t }}
             </option>
             <option value="after_count" [selected]="repetirFim() === 'after_count'">
-              Após N ocorrências
+              {{ 'Após N ocorrências' | t }}
             </option>
           </select>
           @if (repetirFim() === 'until_month') {
-            <label for="repetir-mes">Último mês</label>
+            <label for="repetir-mes">{{ 'Último mês' | t }}</label>
             <input
               appCampo
               id="repetir-mes"
@@ -654,7 +687,7 @@
             />
           }
           @if (repetirFim() === 'after_count') {
-            <label for="repetir-qtd">Quantas ocorrências</label>
+            <label for="repetir-qtd">{{ 'Quantas ocorrências' | t }}</label>
             <input
               appCampo
               id="repetir-qtd"
@@ -668,7 +701,7 @@
             />
           }
           @if (erroRepetir(); as mensagem) {
-            <p class="erro" role="alert" data-testid="erro-repetir">{{ mensagem }}</p>
+            <p class="erro" role="alert" data-testid="erro-repetir">{{ mensagem | t }}</p>
           }
           <button
             z-button
@@ -679,7 +712,7 @@
             [zLoading]="acao() === 'repetir'"
             (click)="confirmarRepetir()"
           >
-            {{ acao() === 'repetir' ? 'Salvando…' : 'Repetir todo mês' }}
+            {{ acao() === 'repetir' ? ('Salvando…' | t) : ('Repetir todo mês' | t) }}
           </button>
           <button
             z-button
@@ -688,7 +721,7 @@
             class="botao secundario"
             (click)="cancelarRepetir()"
           >
-            Cancelar
+            {{ 'Cancelar' | t }}
           </button>
         </div>
       }
@@ -704,7 +737,7 @@
         [zLoading]="acao() === 'salvar'"
         (click)="salvar(false)"
       >
-        {{ acao() === 'salvar' ? 'Salvando…' : 'Salvar' }}
+        {{ acao() === 'salvar' ? ('Salvando…' | t) : ('Salvar' | t) }}
       </button>
       @if (!editando) {
         <button
@@ -717,7 +750,7 @@
           [zLoading]="acao() === 'salvar-outro'"
           (click)="salvar(true)"
         >
-          {{ acao() === 'salvar-outro' ? 'Salvando…' : 'Salvar e lançar outro' }}
+          {{ acao() === 'salvar-outro' ? ('Salvando…' | t) : ('Salvar e lançar outro' | t) }}
         </button>
       } @else {
         @if (!editandoCompra) {
@@ -730,7 +763,7 @@
             [disabled]="ocupado()"
             (click)="abrirDuplicar()"
           >
-            Duplicar
+            {{ 'Duplicar' | t }}
           </button>
         }
         @if (podeRepetir && !repetindo()) {
@@ -743,7 +776,7 @@
             [disabled]="ocupado()"
             (click)="abrirRepetir()"
           >
-            Repetir todo mês
+            {{ 'Repetir todo mês' | t }}
           </button>
         }
         <button
@@ -756,12 +789,12 @@
           [zLoading]="acao() === 'excluir'"
           (click)="editandoCompra ? excluirCompra() : excluir()"
         >
-          {{ acao() === 'excluir' ? 'Excluindo…' : 'Excluir' }}
+          {{ acao() === 'excluir' ? ('Excluindo…' | t) : ('Excluir' | t) }}
         </button>
       }
     </footer>
   </fieldset>
   <p class="sr-only" role="status" data-testid="salvando">
-    {{ ocupado() ? (acao() === 'excluir' ? 'Excluindo…' : 'Salvando…') : '' }}
+    {{ ocupado() ? (acao() === 'excluir' ? ('Excluindo…' | t) : ('Salvando…' | t)) : '' }}
   </p>
 </div>

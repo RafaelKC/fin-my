@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos em inglês (aparelho em inglês). Os textos dentro dos widgets seguem o idioma escolhido no Perfil (WidgetLocale). -->
+<resources>
+    <string name="shortcut_mes">This month</string>
+    <string name="shortcut_painel">Dashboard</string>
+    <string name="widget_name">Card bill</string>
+    <string name="widget_description">Current and planned amount of a card bill.</string>
+    <string name="widget_config_title">Card bill</string>
+    <string name="widget_config_login">Open the Fin-My app and sign in to your account: the widget connects on its own. Then come back here to choose the card.</string>
+    <string name="widget_config_open_app">Open the app</string>
+    <string name="widget_config_loading">Fetching your cards…</string>
+    <string name="widget_config_pick">Choose the widget\'s card:</string>
+    <string name="widget_config_empty">No active cards. Add a card in Fin-My and try again.</string>
+    <string name="widget_config_offline">No connection. Check your internet and try again.</string>
+    <string name="widget_config_error">Couldn\'t reach Fin-My right now.</string>
+    <string name="widget_config_retry">Try again</string>
+    <string name="widget_config_pick_invoice">Which bill does the widget show?</string>
+    <string name="widget_invoice_current">Current bill (open)</string>
+    <string name="widget_invoice_last_unpaid">Last unpaid bill (closed; if none, the current one)</string>
+    <string name="widget_mes_name">This month</string>
+    <string name="widget_mes_description">The month\'s planned balance, income and expenses.</string>
+    <string name="widget_vencimentos_name">Upcoming due dates</string>
+    <string name="widget_vencimentos_description">Bills and cards to pay and receive, overdue first.</string>
+    <string name="widget_acertos_name">Settlements</string>
+    <string name="widget_acertos_description">How much each person owes you.</string>
+    <string name="widget_lancar_name">Add</string>
+    <string name="widget_lancar_description">Opens the entry form.</string>
+    <string name="channel_sugestoes">Entry suggestions</string>
+    <string name="sugestao_adicionar">Add</string>
+    <string name="sugestao_descartar">Dismiss</string>
+    <string name="sugestao_confirmar">Confirm</string>
+    <string name="sugestao_cancelar">Cancel</string>
+    <string name="sugestao_abrir_no_app">Open in the app</string>
+    <string name="listener_label">Read bank notifications</string>
+</resources>

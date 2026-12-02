@@ -8,7 +8,7 @@
     <button
       type="button"
       class="seta"
-      aria-label="Mês anterior"
+      [attr.aria-label]="'Mês anterior' | t"
       data-testid="mes-anterior"
       [disabled]="noMinimo()"
       (click)="ir(-1)"
@@ -19,7 +19,7 @@
     <button
       type="button"
       class="seta"
-      aria-label="Próximo mês"
+      [attr.aria-label]="'Próximo mês' | t"
       data-testid="mes-seguinte"
       [disabled]="noMaximo()"
       (click)="ir(1)"
@@ -38,19 +38,19 @@
 
   @if (erro(); as mensagem) {
     <div class="erro" role="alert" data-testid="erro-mes">
-      <span>{{ mensagem }}</span>
+      <span>{{ mensagem | t }}</span>
       <button z-button zType="outline" type="button" class="botao" (click)="tentarDeNovo()">
-        Tentar de novo
+        {{ 'Tentar de novo' | t }}
       </button>
     </div>
   }
   @if (erroAcao(); as mensagem) {
-    <p class="erro" role="alert" data-testid="erro-acao">{{ mensagem }}</p>
+    <p class="erro" role="alert" data-testid="erro-acao">{{ mensagem | t }}</p>
   }
 
   @if (carregando() && visao() === null && erro() === null) {
     <div class="carregando" role="status" data-testid="carregando">
-      <span class="so-leitor">Carregando…</span>
+      <span class="so-leitor">{{ 'Carregando…' | t }}</span>
       <z-skeleton class="h-36 w-full rounded-2xl" />
       <z-skeleton class="h-11 w-2/3 rounded-full" />
       <z-skeleton class="h-16 w-full rounded-xl" />
@@ -61,7 +61,7 @@
 
   @if (visao() !== null) {
     @if (destaque(); as d) {
-      <section class="destaque" aria-label="Destaques do mês" data-testid="destaque">
+      <section class="destaque" [attr.aria-label]="'Destaques do mês' | t" data-testid="destaque">
         <div class="saldo">
           <span class="saldo-rotulo" data-testid="destaque-rotulo">{{ d.principal.rotulo }}</span>
           <strong
@@ -72,18 +72,20 @@
           >
           @if (d.principal.apoio; as apoio) {
             <span class="saldo-real" data-testid="destaque-apoio">
-              {{ apoio.rotulo }}
+              {{ apoio.rotulo | t }}
               <strong [class.negativo]="apoio.valor < 0">{{ apoio.valor | brl }}</strong>
             </span>
           }
         </div>
         <dl class="numeros">
           <div class="numero entrada">
-            <dt><app-icone nome="arrow_down_left" tamanho="1rem" /> Entradas previstas</dt>
+            <dt>
+              <app-icone nome="arrow_down_left" tamanho="1rem" /> {{ 'Entradas previstas' | t }}
+            </dt>
             <dd data-testid="destaque-entradas">{{ d.entradas | brl }}</dd>
           </div>
           <div class="numero saida">
-            <dt><app-icone nome="arrow_up_right" tamanho="1rem" /> Saídas previstas</dt>
+            <dt><app-icone nome="arrow_up_right" tamanho="1rem" /> {{ 'Saídas previstas' | t }}</dt>
             <dd data-testid="destaque-saidas">{{ d.saidas | brl }}</dd>
           </div>
           <div class="numero">
@@ -106,29 +108,28 @@
           [attr.aria-expanded]="detalhesAbertos()"
           (click)="escolherDetalhes(!detalhesAbertos())"
         >
-          Detalhes do mês
+          {{ 'Detalhes do mês' | t }}
           <app-icone [nome]="detalhesAbertos() ? 'expand_less' : 'expand_more'" />
         </button>
       </h2>
       <table id="detalhes-mes" class="resumo" data-testid="resumo" [hidden]="!detalhesAbertos()">
         <caption class="so-leitor">
-          Previsto e realizado de
           {{
-            rotuloMes()
+            'Previsto e realizado de {mes}' | t: { mes: rotuloMes() }
           }}
         </caption>
         <thead>
           <tr>
             <td></td>
-            <th scope="col">Previsto</th>
-            <th scope="col">Realizado</th>
+            <th scope="col">{{ 'Previsto' | t }}</th>
+            <th scope="col">{{ 'Realizado' | t }}</th>
           </tr>
         </thead>
         <tbody>
           @for (linha of linhasResumo(); track linha.id) {
             <tr [attr.data-testid]="'resumo-' + linha.id">
               <th scope="row">
-                {{ linha.rotulo }}
+                {{ linha.rotulo | t }}
                 @if (linha.nota) {
                   <small class="nota">{{ linha.nota }}</small>
                 }
@@ -158,17 +159,21 @@
     }
 
     @if (comFiltroLista() && totaisFiltro(); as totais) {
-      <dl class="totais-filtro" data-testid="totais-filtro" aria-label="Totais do filtro">
+      <dl
+        class="totais-filtro"
+        data-testid="totais-filtro"
+        [attr.aria-label]="'Totais do filtro' | t"
+      >
         <div>
-          <dt>Entradas</dt>
+          <dt>{{ 'Entradas' | t }}</dt>
           <dd data-testid="filtro-entradas">{{ totais.incomeCents | brl }}</dd>
         </div>
         <div>
-          <dt>Saídas</dt>
+          <dt>{{ 'Saídas' | t }}</dt>
           <dd data-testid="filtro-saidas">{{ totais.expenseCents | brl }}</dd>
         </div>
         <div>
-          <dt>Compras no cartão</dt>
+          <dt>{{ 'Compras no cartão' | t }}</dt>
           <dd data-testid="filtro-compras">{{ totais.purchasesNetCents | brl }}</dd>
         </div>
       </dl>
@@ -176,19 +181,21 @@
 
     @if (mesVazio() && comFiltroLista()) {
       <p class="vazio" data-testid="filtro-sem-resultado">
-        Nenhum lançamento com estes filtros neste mês.
+        {{ 'Nenhum lançamento com estes filtros neste mês.' | t }}
       </p>
     } @else if (mesVazio()) {
       <div class="vazio" data-testid="mes-vazio">
         <app-icone nome="inbox" tamanho="2rem" class="vazio-icone" />
-        <p>Nada lançado neste mês. Toque em + para lançar.</p>
+        <p>{{ 'Nada lançado neste mês. Toque em + para lançar.' | t }}</p>
       </div>
     } @else if (layout() === 'tipo' && semResultadoNoFiltro()) {
-      <p class="vazio" data-testid="filtro-vazio">Nenhum lançamento com estes filtros.</p>
+      <p class="vazio" data-testid="filtro-vazio">
+        {{ 'Nenhum lançamento com estes filtros.' | t }}
+      </p>
     }
 
     @if (!mesVazio()) {
-      <div class="layout" role="radiogroup" aria-label="Como mostrar o mês">
+      <div class="layout" role="radiogroup" [attr.aria-label]="'Como mostrar o mês' | t">
         <button
           type="button"
           role="radio"
@@ -196,7 +203,7 @@
           [attr.aria-checked]="layout() === 'extrato'"
           (click)="escolherLayout('extrato')"
         >
-          Extrato
+          {{ 'Extrato' | t }}
         </button>
         <button
           type="button"
@@ -205,7 +212,7 @@
           [attr.aria-checked]="layout() === 'tipo'"
           (click)="escolherLayout('tipo')"
         >
-          Por tipo
+          {{ 'Por tipo' | t }}
         </button>
       </div>
     }
@@ -251,27 +258,27 @@
                   <tr>
                     <th scope="col" [attr.aria-sort]="ariaSort('description')">
                       <button type="button" class="ordena" (click)="ordenarPor('description')">
-                        Descrição
+                        {{ 'Descrição' | t }}
                       </button>
                     </th>
                     <th scope="col" [attr.aria-sort]="ariaSort('date')">
                       <button type="button" class="ordena" (click)="ordenarPor('date')">
-                        Data
+                        {{ 'Data' | t }}
                       </button>
                     </th>
                     <th scope="col" class="num" [attr.aria-sort]="ariaSort('amount')">
                       <button type="button" class="ordena" (click)="ordenarPor('amount')">
-                        Valor
+                        {{ 'Valor' | t }}
                       </button>
                     </th>
                     <th scope="col" [attr.aria-sort]="ariaSort('wallet')">
                       <button type="button" class="ordena" (click)="ordenarPor('wallet')">
-                        Carteira
+                        {{ 'Carteira' | t }}
                       </button>
                     </th>
                     <th scope="col" [attr.aria-sort]="ariaSort('status')">
                       <button type="button" class="ordena" (click)="ordenarPor('status')">
-                        Situação
+                        {{ 'Situação' | t }}
                       </button>
                     </th>
                   </tr>
@@ -293,12 +300,12 @@
                           [alterada]="e.recurrenceModified"
                         />
                         @if ((e.splitCount ?? 0) > 1) {
-                          <span class="selo" data-testid="selo-divisao"
-                            >Dividida em {{ e.splitCount }}</span
-                          >
+                          <span class="selo" data-testid="selo-divisao">{{
+                            'Dividida em {n}' | t: { n: e.splitCount }
+                          }}</span>
                         }
                         @if (atrasada(e)) {
-                          <span class="selo" data-testid="atrasada">Atrasada</span>
+                          <span class="selo" data-testid="atrasada">{{ 'Atrasada' | t }}</span>
                         }
                       </td>
                       <td>{{ data(e.date) }}</td>
@@ -333,10 +340,11 @@
                             data-testid="fatura-abrir"
                             (click)="abrirFatura(f)"
                           >
-                            Fatura {{ f.creditCardName }}
+                            {{ 'Fatura {cartao}' | t: { cartao: f.creditCardName } }}
                           </button>
                           <span class="meta" data-testid="fatura-valores">
-                            Total {{ f.totalCents | brl }} · Pago {{ f.paidCents | brl }} · Restante
+                            {{ 'Total' | t }} {{ f.totalCents | brl }} · {{ 'Pago' | t }}
+                            {{ f.paidCents | brl }} · {{ 'Restante' | t }}
                             {{ f.remainingCents | brl }}
                           </span>
                           @if (f.estimateCents) {
@@ -355,7 +363,9 @@
                               data-testid="fatura-caixinha"
                               [checked]="faturaPaga(f)"
                               [disabled]="alterandoId() === idFatura(f) || faturaSemAcao(f)"
-                              [attr.aria-label]="'Fatura ' + f.creditCardName + ': paga'"
+                              [attr.aria-label]="
+                                'Fatura {cartao}: paga' | t: { cartao: f.creditCardName }
+                              "
                               (change)="alternarFatura(f)"
                             />
                             <span data-testid="fatura-situacao">{{ rotuloFatura(f) }}</span>
@@ -385,12 +395,12 @@
                           />
                           <app-selo-via-claude [via]="e.createdVia" />
                           @if ((e.splitCount ?? 0) > 1) {
-                            <span class="selo" data-testid="selo-divisao"
-                              >Dividida em {{ e.splitCount }}</span
-                            >
+                            <span class="selo" data-testid="selo-divisao">{{
+                              'Dividida em {n}' | t: { n: e.splitCount }
+                            }}</span>
                           }
                           @if (atrasada(e)) {
-                            <span class="selo" data-testid="atrasada">Atrasada</span>
+                            <span class="selo" data-testid="atrasada">{{ 'Atrasada' | t }}</span>
                           }
                         </span>
                         <span class="meta">
@@ -435,7 +445,9 @@
                         </span>
                         <span class="texto">
                           <span class="descricao">
-                            <span class="descricao-texto">Fatura {{ f.creditCardName }}</span>
+                            <span class="descricao-texto">{{
+                              'Fatura {cartao}' | t: { cartao: f.creditCardName }
+                            }}</span>
                           </span>
                           <span class="meta">
                             <span
@@ -445,14 +457,14 @@
                               >{{ rotuloFatura(f) }}</span
                             >
                             <span class="meta-texto">
-                              vence {{ data(f.dueDate) }} ·
+                              {{ 'vence {data}' | t: { data: data(f.dueDate) } }} ·
                               <span class="so-largo"
-                                >Total
-                                <span data-testid="fatura-total">{{ f.totalCents | brl }}</span> ·
-                                Pago
+                                >{{ 'Total' | t }}
+                                <span data-testid="fatura-total">{{ f.totalCents | brl }}</span>
+                                {{ '· Pago' | t }}
                                 <span data-testid="fatura-pago">{{ f.paidCents | brl }}</span> ·
                               </span>
-                              Restante
+                              {{ 'Restante' | t }}
                               <span data-testid="fatura-restante">{{
                                 f.remainingCents | brl
                               }}</span>
@@ -473,7 +485,9 @@
                           data-testid="fatura-caixinha"
                           [checked]="faturaPaga(f)"
                           [disabled]="alterandoId() === idFatura(f) || faturaSemAcao(f)"
-                          [attr.aria-label]="'Fatura ' + f.creditCardName + ': paga'"
+                          [attr.aria-label]="
+                            'Fatura {cartao}: paga' | t: { cartao: f.creditCardName }
+                          "
                           (change)="alternarFatura(f)"
                         />
                       </label>
@@ -488,7 +502,7 @@
 
       @if (comprasFiltradas().length > 0) {
         <section class="lista" aria-labelledby="titulo-compras-filtro">
-          <h2 id="titulo-compras-filtro">Compras no cartão</h2>
+          <h2 id="titulo-compras-filtro">{{ 'Compras no cartão' | t }}</h2>
           <ul class="itens" data-testid="lista-compras-filtro">
             @for (c of comprasFiltradas(); track c.id) {
               <li class="item" data-testid="compra-filtro">
@@ -503,9 +517,9 @@
                       />
                       <app-selo-via-claude [via]="c.createdVia" />
                       @if ((c.splitCount ?? 0) > 1) {
-                        <span class="selo" data-testid="selo-divisao"
-                          >Dividida em {{ c.splitCount }}</span
-                        >
+                        <span class="selo" data-testid="selo-divisao">{{
+                          'Dividida em {n}' | t: { n: c.splitCount }
+                        }}</span>
                       }
                     </span>
                     <span class="meta">
@@ -513,7 +527,7 @@
                       <span class="meta-texto"
                         >{{ data(c.date) }} · {{ nomeCartao(c.creditCardId) }}
                         @if (c.nature === 'credit') {
-                          · crédito
+                          {{ '· crédito' | t }}
                         }
                       </span>
                     </span>
@@ -539,7 +553,7 @@
               [attr.aria-expanded]="transferenciasAbertas()"
               (click)="transferenciasAbertas.set(!transferenciasAbertas())"
             >
-              Transferências ({{ transferencias().length }})
+              {{ 'Transferências ({n})' | t: { n: transferencias().length } }}
               <app-icone [nome]="transferenciasAbertas() ? 'expand_less' : 'expand_more'" />
             </button>
           </h2>
@@ -574,11 +588,11 @@
                     type="button"
                     class="botao excluir"
                     data-testid="excluir-transferencia"
-                    [attr.aria-label]="'Excluir ' + t.description"
+                    [attr.aria-label]="('Excluir ' | t) + t.description"
                     [disabled]="alterandoId() === t.id"
                     (click)="excluirTransferencia(t)"
                   >
-                    Excluir
+                    {{ 'Excluir' | t }}
                   </button>
                 </li>
               }

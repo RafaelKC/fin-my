@@ -46,13 +46,14 @@ import { Avisos } from '@/shared/ui/avisos';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDropdownImports } from '@/shared/components/dropdown';
 import { NgTemplateOutlet } from '@angular/common';
+import { TPipe, t, traduzivel } from '@/core/i18n';
 
 const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
-  no_amount_due: 'Sem valor a pagar',
-  paid: 'Paga',
-  open: 'Aberta',
-  closed: 'Fechada',
-  overdue: 'Vencida',
+  no_amount_due: traduzivel('Sem valor a pagar'),
+  paid: traduzivel('Paga'),
+  open: traduzivel('Aberta'),
+  closed: traduzivel('Fechada'),
+  overdue: traduzivel('Vencida'),
 };
 
 /**
@@ -64,6 +65,7 @@ const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
   selector: 'app-fatura-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TPipe,
     CategoriaBadge,
     ZardButtonComponent,
     RouterLink,
@@ -127,7 +129,9 @@ export class FaturaPage {
   protected readonly porPessoa = computed(() =>
     (this.fatura()?.settlementSubtotals ?? []).map((s) => ({
       rotulo:
-        s.tagId === null ? 'Sem tag de acerto' : (this.nomesDeTags().get(s.tagId)?.name ?? 'Tag'),
+        s.tagId === null
+          ? t('Sem tag de acerto')
+          : (this.nomesDeTags().get(s.tagId)?.name ?? t('Tag')),
       cor: s.tagId === null ? null : (this.nomesDeTags().get(s.tagId)?.color ?? null),
       cents: s.cents,
     })),
@@ -137,8 +141,8 @@ export class FaturaPage {
     const f = this.fatura();
     if (f === null) return '';
     return f.status === 'no_amount_due' && f.totalCents < 0
-      ? `Sem valor a pagar — crédito de ${formatBrl(-f.totalCents)}`
-      : ROTULO_SITUACAO[f.status];
+      ? t('Sem valor a pagar — crédito de {valor}', { valor: formatBrl(-f.totalCents) })
+      : t(ROTULO_SITUACAO[f.status]);
   });
 
   /** Previsto da fatura (007 FR-010); o servidor diz se a estimativa ainda vale (`estimateActive`). */
@@ -171,7 +175,7 @@ export class FaturaPage {
 
   /** Nome da carteira do pagamento (a lista inclui arquivadas). */
   protected nomeCarteira(pagamento: InvoicePayment): string {
-    return this.carteiras().find((w) => w.id === pagamento.walletId)?.name ?? 'Carteira';
+    return this.carteiras().find((w) => w.id === pagamento.walletId)?.name ?? t('Carteira');
   }
 
   protected ehParcela(c: CardPurchase): boolean {
@@ -223,11 +227,12 @@ export class FaturaPage {
       return;
     }
     this.perguntarEscopo<'this' | 'this_and_following'>({
-      titulo: direcao === 'next' ? 'Mover para a próxima fatura' : 'Mover para a fatura anterior',
-      mensagem: 'Mover só esta parcela ou esta e as seguintes?',
+      titulo:
+        direcao === 'next' ? t('Mover para a próxima fatura') : t('Mover para a fatura anterior'),
+      mensagem: t('Mover só esta parcela ou esta e as seguintes?'),
       opcoes: [
-        { valor: 'this', rotulo: 'Só esta' },
-        { valor: 'this_and_following', rotulo: 'Esta e as seguintes' },
+        { valor: 'this', rotulo: t('Só esta') },
+        { valor: 'this_and_following', rotulo: t('Esta e as seguintes') },
       ],
     }).subscribe((escopo) => {
       if (escopo) this.executar(this.compras.move(c.id, direcao, escopo));
@@ -240,11 +245,11 @@ export class FaturaPage {
       return;
     }
     this.perguntarEscopo<'this' | 'this_and_following' | 'all'>({
-      titulo: 'Excluir parcela',
+      titulo: t('Excluir parcela'),
       opcoes: [
-        { valor: 'this', rotulo: 'Só esta' },
-        { valor: 'this_and_following', rotulo: 'Esta e as seguintes' },
-        { valor: 'all', rotulo: 'Todas' },
+        { valor: 'this', rotulo: t('Só esta') },
+        { valor: 'this_and_following', rotulo: t('Esta e as seguintes') },
+        { valor: 'all', rotulo: t('Todas') },
       ],
     }).subscribe((escopo) => {
       if (escopo) this.excluirComEscopo(c, escopo);
@@ -296,7 +301,7 @@ export class FaturaPage {
     const f = this.fatura();
     if (f === null) return;
     const data: CelulaData = {
-      titulo: `Estimativa — ${nomeDoMes(f.dueMonth)}`,
+      titulo: t('Estimativa — {mes}', { mes: nomeDoMes(f.dueMonth) }),
       valorInicial: f.estimateCents ? centavosParaCampo(f.estimateCents) : '',
     };
     this.dialog
@@ -345,7 +350,7 @@ export class FaturaPage {
       .afterClosed()
       .subscribe((salvou) => {
         if (salvou) {
-          this.avisos.open('Pagamento salvo.', undefined, {
+          this.avisos.open(t('Pagamento salvo.'), undefined, {
             duration: 4000,
             verticalPosition: 'top',
           });
@@ -403,7 +408,7 @@ export class FaturaPage {
       this.carregando.set(true);
       if (!this.mesValido()) {
         this.carregando.set(false);
-        this.erro.set('Fatura não encontrada.');
+        this.erro.set(t('Fatura não encontrada.'));
         return;
       }
       this.cards.get(this.cardId()).subscribe({

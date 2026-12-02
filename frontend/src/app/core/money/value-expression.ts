@@ -1,3 +1,7 @@
+import { formatBrl } from './brl';
+import { paraExpressaoCanonica } from '../i18n/formatos';
+import { t, traduzivel } from '../i18n/traducao';
+
 /** Códigos estáveis de erro do campo de valor (iguais aos da API e dos vetores compartilhados). */
 export const ValueExpressionErrors = {
   invalidExpression: 'amount.invalid_expression',
@@ -16,13 +20,35 @@ export type ValueParseResult =
 /** Mensagens pt-BR do contrato para cada código de erro. */
 export const valueExpressionMessages: Readonly<Record<ValueExpressionError, string>> = {
   'amount.invalid_expression': 'Valor inválido. Use números e + − × ÷ ( )',
-  'amount.division_by_zero': 'Divisão por zero',
-  'amount.must_be_positive': 'Informe um valor maior que zero',
+  'amount.division_by_zero': traduzivel('Divisão por zero'),
+  'amount.must_be_positive': traduzivel('Informe um valor maior que zero'),
   'amount.too_large': 'O valor máximo é R$ 9.999.999,99',
 };
 
 /** Maior valor aceito: R$ 9.999.999,99 (em módulo). */
 export const MAX_CENTS = 999_999_999;
+
+/** Mensagem do código de erro no idioma e no separador decimal escolhidos. */
+export function valueExpressionMessage(error: ValueExpressionError): string {
+  if (error === ValueExpressionErrors.tooLarge) {
+    return t('O valor máximo é {valor}', { valor: formatBrl(MAX_CENTS) });
+  }
+  if (error === ValueExpressionErrors.invalidExpression) {
+    return t('Valor inválido. Use números e + − × ÷ ( )');
+  }
+  return t(valueExpressionMessages[error]);
+}
+
+/**
+ * Texto digitado num campo de valor, no separador escolhido no Perfil → centavos. Converte para a
+ * forma canônica (vírgula decimal) e usa `parseValueExpression`.
+ */
+export function parseTypedValue(
+  text: string | null | undefined,
+  allowNonPositive = false,
+): ValueParseResult {
+  return parseValueExpression(paraExpressaoCanonica(text ?? ''), allowNonPositive);
+}
 
 const MAX_LENGTH = 200;
 const MAX_DEPTH = 32;

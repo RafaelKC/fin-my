@@ -254,7 +254,23 @@ do horizonte também é executada sob demanda ao abrir um mês/ano além do hori
 - PWA: service worker só para o *app shell* e ativos; dados nunca ficam em cache offline (constituição).
   Rascunhos de formulário em `localStorage` por formulário, apagados ao salvar.
 - Preferências do aparelho (tela inicial, último tipo/carteira/cartão usados) em `localStorage`.
-- Localização fixa pt-BR (`LOCALE_ID = 'pt-BR'`), moeda BRL.
+- **Idioma e formatos** (Perfil › Idioma e formatos): pt-BR (padrão) ou inglês, data `dd/MM/yyyy`,
+  `MM/dd/yyyy` ou `yyyy-MM-dd` e separador decimal vírgula (`1.234,56`) ou ponto (`1,234.56`). Gravados
+  no usuário (`users.language`, `date_format`, `decimal_separator`; `PATCH /me` e `UserDto.preferences`
+  em `/me`, login e refresh), valem em todos os aparelhos; cache em `localStorage` só para a primeira
+  pintura. A moeda é sempre BRL.
+  - Tradução em tempo de execução (`core/i18n`): `t('texto em pt-BR')` e o pipe `t`; a chave é o
+    próprio texto em português (idioma de origem) e `core/i18n/en/*.json` traz o inglês. O idioma é um
+    signal: trocar não recarrega. `npm run i18n:check` (no CI) recusa texto marcado sem tradução.
+    Erros da API (pt-BR) são traduzidos pelo `code` conhecido ou pelo próprio `detail`; sem tradução,
+    fica o texto do servidor.
+  - Formatação central (`core/i18n/formatos.ts`): datas, meses, dias da semana, números e reais;
+    `formatBrl`/`BrlPipe`/`monthLabel` e o `CampoData` seguem as preferências.
+  - Valores digitados ficam no formato da pessoa; o `valorInterceptor` converte `amount`,
+    `initialBalance` e `limit` para a forma canônica da API (`1.234,56`, `29+73,2`) num lugar só,
+    sem mudar o parser do servidor.
+  - Widgets Android: a API dos widgets formata os valores no separador da pessoa e devolve
+    `preferences`; os widgets traduzem os próprios textos (`WidgetLocale`).
 - Acessibilidade: alvos de toque ≥ 44 px, contraste AA, foco visível.
 
 ## 10. Qualidade e processo

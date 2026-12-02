@@ -16,16 +16,27 @@ public sealed class ProfileStore(FinMyDbContext db) : IProfileStore
         return user is null ? null : await WithTenantAsync(user, cancellationToken);
     }
 
-    public async Task<MeResult?> RenameUserAsync(
-        Guid userId, string name, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<MeResult?> UpdateUserAsync(
+        Guid userId, string? name, Func<UserPreferences, UserPreferences> preferences, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(preferences);
         var user = await db.Set<User>().SingleOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user is null)
         {
             return null;
         }
 
-        user.Rename(name, now);
+        if (name is not null)
+        {
+            user.Rename(name, now);
+        }
+
+        var next = preferences(user.Preferences);
+        if (next != user.Preferences)
+        {
+            user.ChangePreferences(next, now);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
 
         return await WithTenantAsync(user, cancellationToken);
@@ -39,7 +50,7 @@ public sealed class ProfileStore(FinMyDbContext db) : IProfileStore
             .Join(db.Set<Tenant>().AsNoTracking(), m => m.TenantId, t => t.Id, (m, t) => new TenantSummary(t.Id, t.Name, m.Role))
             .SingleOrDefaultAsync(cancellationToken);
 
-        return tenant is null ? null : new MeResult(new UserSummary(user.Id, user.Name, user.Email), tenant);
+        return tenant is null ? null : new MeResult(UserSummary.From(user), tenant);
     }
 
     public Task<string?> GetPasswordHashAsync(Guid userId, CancellationToken cancellationToken)

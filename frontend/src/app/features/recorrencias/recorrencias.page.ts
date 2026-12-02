@@ -13,6 +13,7 @@ import {
   RecurrenceStatus,
 } from './recurrence.models';
 import { RecurrencesService } from './recurrences.service';
+import { TPipe, formatarDataCompleta, t } from '@/core/i18n';
 
 /**
  * Tela `/recorrencias` (005 US1, FR-009): ativas e encerradas com valor, dia, carteira/cartão, próxima
@@ -21,7 +22,7 @@ import { RecurrencesService } from './recurrences.service';
 @Component({
   selector: 'app-recorrencias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BrlPipe],
+  imports: [TPipe, RouterLink, BrlPipe],
   templateUrl: './recorrencias.page.html',
   styleUrl: './recorrencias.page.scss',
 })
@@ -59,12 +60,11 @@ export class RecorrenciasPage {
   }
 
   protected aviso(r: Recurrence): string | null {
-    return r.needsReview && r.reviewReason ? REVIEW_MESSAGES[r.reviewReason] : null;
+    return r.needsReview && r.reviewReason ? t(REVIEW_MESSAGES[r.reviewReason]) : null;
   }
 
   protected data(iso: string): string {
-    const [ano, mes, dia] = iso.split('-');
-    return `${dia}/${mes}/${ano}`;
+    return formatarDataCompleta(iso);
   }
 
   protected carregar(): void {

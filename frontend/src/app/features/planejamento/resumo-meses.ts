@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { BrlPipe } from '../../core/money';
 import { ResumoMes } from './planejamento-logic';
+import { TPipe } from '@/core/i18n';
 
 /**
  * Visão do ano por mês (011 RD-003): um cartão por mês com Entradas e Saídas planejadas x
@@ -9,7 +10,7 @@ import { ResumoMes } from './planejamento-logic';
 @Component({
   selector: 'app-planejamento-meses',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BrlPipe],
+  imports: [TPipe, BrlPipe],
   styleUrl: './resumo-meses.scss',
   template: `
     <ol class="meses" data-testid="resumo-meses">
@@ -28,30 +29,36 @@ import { ResumoMes } from './planejamento-logic';
             <span class="topo">
               <span class="nome">{{ m.nome }}</span>
               @if (m.fase === 'atual') {
-                <span class="selo">Este mês</span>
+                <span class="selo">{{ 'Este mês' | t }}</span>
               }
             </span>
             <dl class="numeros">
               <div>
-                <dt>Entradas</dt>
+                <dt>{{ 'Entradas' | t }}</dt>
                 <dd data-testid="resumo-entradas">
                   <span class="planejado">{{ m.entradasPrevistas | brl }}</span>
                   @if (m.entradasRealizadas !== null) {
-                    <span class="realizado">realizado {{ m.entradasRealizadas | brl }}</span>
+                    <span class="realizado">{{
+                      'realizado {valor}' | t: { valor: (m.entradasRealizadas | brl) }
+                    }}</span>
                   }
                 </dd>
               </div>
               <div>
-                <dt>Saídas</dt>
+                <dt>{{ 'Saídas' | t }}</dt>
                 <dd data-testid="resumo-saidas">
                   <span class="planejado">{{ m.saidasPrevistas | brl }}</span>
                   @if (m.saidasRealizadas !== null) {
-                    <span class="realizado">realizado {{ m.saidasRealizadas | brl }}</span>
+                    <span class="realizado">{{
+                      'realizado {valor}' | t: { valor: (m.saidasRealizadas | brl) }
+                    }}</span>
                   }
                 </dd>
               </div>
               <div class="sobra">
-                <dt>{{ m.resultadoPrevisto < 0 ? 'Falta prevista' : 'Sobra prevista' }}</dt>
+                <dt>
+                  {{ m.resultadoPrevisto < 0 ? ('Falta prevista' | t) : ('Sobra prevista' | t) }}
+                </dt>
                 <dd
                   data-testid="resumo-resultado"
                   [class.negativo]="m.resultadoPrevisto < 0"
@@ -62,7 +69,7 @@ import { ResumoMes } from './planejamento-logic';
               </div>
             </dl>
             <span class="rodape">
-              <span>Saldo no fim do mês</span>
+              <span>{{ 'Saldo no fim do mês' | t }}</span>
               <strong data-testid="resumo-saldo" [class.negativo]="m.saldoFinalPrevisto < 0">{{
                 m.saldoFinalPrevisto | brl
               }}</strong>

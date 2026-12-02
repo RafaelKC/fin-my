@@ -3,27 +3,27 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { Icone } from '@/shared/ui/icone';
-import { BrlPipe, monthLabel } from '../../core/money';
+import { BrlPipe } from '../../core/money';
 import { problemMessage } from '../../core/errors/problem-details';
 import { CreditCardOverview, InvoiceSummary } from './card.models';
 import { CardsService } from './cards.service';
+import { TPipe, formatarDiaMes, nomeDoMesNaFrase } from '@/core/i18n';
 
 /** `2026-03` → `março`. */
 export function nomeDoMes(mes: string): string {
-  return monthLabel(mes).split(' de ')[0].toLowerCase();
+  return nomeDoMesNaFrase(mes);
 }
 
 /** `2026-03-18` → `18/03`. */
 export function diaEMes(data: string): string {
-  const [, mes, dia] = data.split('-');
-  return `${dia}/${mes}`;
+  return formatarDiaMes(data);
 }
 
 /** Tela `/cartoes` (US1, US6; FR-025, FR-026): fatura atual, próxima, em aberto e limite por cartão. */
 @Component({
   selector: 'app-cartoes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BancoLogo, ZardButtonComponent, Icone, RouterLink, BrlPipe],
+  imports: [TPipe, BancoLogo, ZardButtonComponent, Icone, RouterLink, BrlPipe],
   templateUrl: './cartoes.page.html',
   styleUrl: './cartoes.page.scss',
 })

@@ -7,11 +7,13 @@ import { ordenarPorUso } from '../tag-picker/tag-picker-logic';
 import { Tag } from '../tag-picker/tag.models';
 import { ESTILO_SECAO_FILTRO } from './estilo-secao';
 import { OpcaoFiltro } from './filtros-logic';
+import { TPipe, traduzivel } from '@/core/i18n';
 
 /** Grupo de escolha única do painel de filtros ("Todas", "Previstas", "Realizadas"…). */
 @Component({
   selector: 'app-filtro-opcoes',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TPipe],
   styles: [':host { display: block; min-width: 0; }', ESTILO_SECAO_FILTRO],
   template: `
     <fieldset class="secao">
@@ -31,7 +33,7 @@ import { OpcaoFiltro } from './filtros-logic';
             [attr.aria-checked]="valor() === o.valor"
             (click)="escolher.emit(o.valor)"
           >
-            {{ o.rotulo }}
+            {{ o.rotulo | t }}
           </button>
         }
       </div>
@@ -51,15 +53,15 @@ export class FiltroOpcoes {
 @Component({
   selector: 'app-filtro-categorias',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconeCategoria],
+  imports: [TPipe, IconeCategoria],
   styles: [':host { display: block; min-width: 0; }', ESTILO_SECAO_FILTRO],
   template: `
     @if (grupos().length > 0) {
       <fieldset class="secao" data-testid="filtro-categorias">
-        <legend>Categorias</legend>
+        <legend>{{ 'Categorias' | t }}</legend>
         @for (grupo of grupos(); track grupo.id) {
           @if (grupos().length > 1) {
-            <p class="subtitulo">{{ grupo.titulo }}</p>
+            <p class="subtitulo">{{ grupo.titulo | t }}</p>
           }
           <div class="chips">
             @for (c of grupo.itens; track c.id) {
@@ -94,8 +96,8 @@ export class FiltroCategorias {
   protected readonly grupos = computed(() => {
     const ativas = this.api.ativas() ?? [];
     return [
-      { id: 'expense' as const, titulo: 'Saídas' },
-      { id: 'income' as const, titulo: 'Entradas' },
+      { id: 'expense' as const, titulo: traduzivel('Saídas') },
+      { id: 'income' as const, titulo: traduzivel('Entradas') },
     ]
       .filter((g) => this.tipos().includes(g.id))
       .map((g) => ({ ...g, itens: ativas.filter((c) => c.kind === g.id) }))
@@ -111,17 +113,17 @@ export class FiltroCategorias {
 @Component({
   selector: 'app-filtro-tags',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone],
+  imports: [TPipe, Icone],
   styles: [':host { display: block; min-width: 0; }', ESTILO_SECAO_FILTRO],
   template: `
     <fieldset class="secao" data-testid="filtro-tags">
-      <legend>Tags</legend>
+      <legend>{{ 'Tags' | t }}</legend>
       @if (carregando()) {
-        <p class="ajuda" role="status">Carregando tags…</p>
+        <p class="ajuda" role="status">{{ 'Carregando tags…' | t }}</p>
       } @else if (erro(); as mensagem) {
-        <p class="erro" role="alert" data-testid="erro-filtro-tags">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="erro-filtro-tags">{{ mensagem | t }}</p>
       } @else if (doPainel().length === 0) {
-        <p class="ajuda" data-testid="filtro-tags-vazio">Você ainda não tem tags.</p>
+        <p class="ajuda" data-testid="filtro-tags-vazio">{{ 'Você ainda não tem tags.' | t }}</p>
       } @else {
         <div class="chips">
           @for (t of doPainel(); track t.id) {
@@ -139,7 +141,7 @@ export class FiltroCategorias {
               }
               {{ t.name }}
               @if (t.archived) {
-                <small>(arquivada)</small>
+                <small>{{ '(arquivada)' | t }}</small>
               }
             </button>
           }

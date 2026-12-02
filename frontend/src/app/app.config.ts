@@ -11,6 +11,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { valorInterceptor } from './core/i18n/valor.interceptor';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideZard } from '@/shared/core/provider/providezard';
 import { provideZardCharts } from '@/shared/components/chart/chart-echarts.provider';
@@ -22,7 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([valorInterceptor, authInterceptor])),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

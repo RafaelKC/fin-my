@@ -1,5 +1,5 @@
 <header class="topo">
-  <a class="marca" routerLink="/mes" aria-label="Fin-My, ir para o mês">
+  <a class="marca" routerLink="/mes" [attr.aria-label]="'Fin-My, ir para o mês' | t">
     <svg class="logo" viewBox="0 0 512 512" aria-hidden="true">
       <rect width="512" height="512" rx="112" fill="url(#logo-fundo)" />
       <defs>
@@ -33,7 +33,7 @@
   </button>
 </header>
 
-<nav class="menu" aria-label="Principal">
+<nav class="menu" [attr.aria-label]="'Principal' | t">
   @for (item of navegacao.esquerda(); track item.id) {
     <a
       class="item"
@@ -44,12 +44,12 @@
       [attr.data-menu]="item.id"
     >
       <app-icone [nome]="item.icone" />
-      <span>{{ item.rotulo }}</span>
+      <span>{{ item.rotulo | t }}</span>
     </a>
   }
   <button type="button" class="item lancar" data-testid="lancar" (click)="lancar()">
     <span class="lancar-circulo" aria-hidden="true"><app-icone nome="add" tamanho="1.5rem" /></span>
-    <span class="lancar-rotulo">Lançar</span>
+    <span class="lancar-rotulo">{{ 'Lançar' | t }}</span>
   </button>
   @for (item of navegacao.direita(); track item.id) {
     <a
@@ -61,7 +61,7 @@
       [attr.data-menu]="item.id"
     >
       <app-icone [nome]="item.icone" />
-      <span>{{ item.rotulo }}</span>
+      <span>{{ item.rotulo | t }}</span>
     </a>
   }
 
@@ -75,13 +75,13 @@
       (click)="alternarMais()"
     >
       <app-icone nome="more_horiz" />
-      <span>Mais</span>
+      <span>{{ 'Mais' | t }}</span>
     </button>
     @if (maisAberto()) {
       <div class="mais-fundo" aria-hidden="true" (click)="maisAberto.set(false)"></div>
     }
     <div class="mais-painel" id="mais-painel">
-      <span class="mais-titulo" aria-hidden="true">Mais opções</span>
+      <span class="mais-titulo" aria-hidden="true">{{ 'Mais opções' | t }}</span>
       @for (item of navegacao.mais(); track item.id) {
         <a
           class="item"
@@ -91,7 +91,7 @@
           [routerLinkActiveOptions]="{ exact: false }"
         >
           <app-icone [nome]="item.icone" />
-          <span>{{ item.rotulo }}</span>
+          <span>{{ item.rotulo | t }}</span>
         </a>
       }
     </div>

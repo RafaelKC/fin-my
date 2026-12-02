@@ -10,6 +10,7 @@ import {
 import { Icone } from '@/shared/ui/icone';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ChipFiltro } from './filtros-logic';
+import { TPipe, t } from '@/core/i18n';
 
 /**
  * Casca dos filtros de uma lista (mês, fatura): um botão "Filtros" (com quantos estão ligados), os
@@ -21,7 +22,7 @@ import { ChipFiltro } from './filtros-logic';
 @Component({
   selector: 'app-painel-filtros',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone, ZardButtonComponent],
+  imports: [TPipe, Icone, ZardButtonComponent],
   templateUrl: './painel-filtros.html',
   styleUrl: './painel-filtros.scss',
   // Tocar no fundo escurecido (o próprio <dialog>, fora do conteúdo) fecha; o teclado usa Esc.
@@ -87,6 +88,6 @@ export class PainelFiltros {
   }
 
   protected rotuloRemover(chip: ChipFiltro): string {
-    return `Remover filtro ${chip.rotulo}`;
+    return t('Remover filtro {filtro}', { filtro: t(chip.rotulo) });
   }
 }

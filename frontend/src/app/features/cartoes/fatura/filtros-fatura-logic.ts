@@ -1,5 +1,6 @@
 import { ChipFiltro, lerIds } from '../../../shared/filtros/filtros-logic';
 import type { InvoiceFilter } from './invoice.models';
+import { traduzivel } from '@/core/i18n';
 
 export type FiltroConferida = 'sim' | 'nao' | null;
 export type FiltroCompra = 'parcelada' | 'avista' | null;
@@ -22,13 +23,13 @@ export const SEM_FILTROS_FATURA: FiltrosFatura = {
 export type GrupoFiltroFatura = 'tag' | 'categoria' | 'conferida' | 'compra';
 
 export const ROTULO_CONFERIDA: Record<'sim' | 'nao', string> = {
-  sim: 'Conferidas',
-  nao: 'Não conferidas',
+  sim: traduzivel('Conferidas'),
+  nao: traduzivel('Não conferidas'),
 };
 
 export const ROTULO_COMPRA: Record<'parcelada' | 'avista', string> = {
-  parcelada: 'Parceladas',
-  avista: 'À vista',
+  parcelada: traduzivel('Parceladas'),
+  avista: traduzivel('À vista'),
 };
 
 /** Nomes e cores que a tela já conhece; o que faltar vira um rótulo genérico. */
@@ -94,11 +95,11 @@ export function chipsFatura(
   }
   for (const id of f.categorias) {
     const c = nomes.categoria(id);
-    chips.push({ grupo: 'categoria', id, rotulo: c?.nome ?? 'Categoria', cor: c?.cor });
+    chips.push({ grupo: 'categoria', id, rotulo: c?.nome ?? traduzivel('Categoria'), cor: c?.cor });
   }
   for (const id of f.tags) {
     const t = nomes.tag(id);
-    chips.push({ grupo: 'tag', id, rotulo: t?.nome ?? 'Tag', cor: t?.cor });
+    chips.push({ grupo: 'tag', id, rotulo: t?.nome ?? traduzivel('Tag'), cor: t?.cor });
   }
   return chips;
 }

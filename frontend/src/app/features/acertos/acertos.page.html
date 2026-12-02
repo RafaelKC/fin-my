@@ -3,7 +3,7 @@
     <button
       type="button"
       class="seta"
-      aria-label="Mês anterior"
+      [attr.aria-label]="'Mês anterior' | t"
       data-testid="acertos-anterior"
       [disabled]="noMinimo()"
       (click)="ir(-1)"
@@ -14,7 +14,7 @@
     <button
       type="button"
       class="seta"
-      aria-label="Próximo mês"
+      [attr.aria-label]="'Próximo mês' | t"
       data-testid="acertos-seguinte"
       [disabled]="noMaximo()"
       (click)="ir(1)"
@@ -24,19 +24,19 @@
   </header>
 
   @if (erro(); as mensagem) {
-    <p class="erro" role="alert" data-testid="erro-acertos">{{ mensagem }}</p>
+    <p class="erro" role="alert" data-testid="erro-acertos">{{ mensagem | t }}</p>
   } @else if (linhas(); as lista) {
     @if (lista.length === 0) {
       <div class="vazio" data-testid="sem-acertos">
         <app-icone nome="group" tamanho="2rem" class="vazio-icone" />
         <p>
-          Nenhuma tag de acerto neste mês. Marque uma tag como "de acerto" em
-          <a routerLink="/tags">Tags</a>.
+          {{ 'Nenhuma tag de acerto neste mês. Marque uma tag como "de acerto" em' | t }}
+          <a routerLink="/tags">{{ 'Tags' | t }}</a>.
         </p>
       </div>
     } @else if (comGrafico && lista.length > 1) {
       <figure class="grafico" aria-hidden="true">
-        <figcaption>Saldo acumulado por pessoa</figcaption>
+        <figcaption>{{ 'Saldo acumulado por pessoa' | t }}</figcaption>
         <z-chart
           class="h-40 aspect-auto"
           zType="bar"
@@ -62,7 +62,7 @@
           }}</span>
           {{ row.tagName }}
           @if (row.archived) {
-            <span class="selo">arquivada</span>
+            <span class="selo">{{ 'arquivada' | t }}</span>
           }
         </h2>
 
@@ -76,7 +76,7 @@
                   class="numero"
                   [attr.data-testid]="'numero-' + n"
                   [attr.aria-expanded]="estaAberto(row, $any(n))"
-                  [attr.aria-label]="'Ver lançamentos de ' + rotulo($any(n))"
+                  [attr.aria-label]="('Ver lançamentos de ' | t) + rotulo($any(n))"
                   (click)="alternar(row, $any(n))"
                 >
                   {{
@@ -92,18 +92,21 @@
             </div>
           }
           <div>
-            <dt>A cobrar</dt>
+            <dt>{{ 'A cobrar' | t }}</dt>
             <dd data-testid="a-cobrar">{{ row.toChargeCents | brl }}</dd>
           </div>
           <div>
-            <dt>A receber</dt>
+            <dt>{{ 'A receber' | t }}</dt>
             <dd data-testid="a-receber">{{ row.toReceiveCents | brl }}</dd>
           </div>
           <div class="saldo-bloco" [class.positivo]="row.accumulatedCents > 0">
-            <dt>Saldo acumulado</dt>
+            <dt>{{ 'Saldo acumulado' | t }}</dt>
             @if (ehCredito(row)) {
               <dd class="credito" data-testid="saldo">
-                Crédito da {{ row.tagName }}: {{ abs(row.accumulatedCents) | brl }}
+                {{
+                  'Crédito da {nome}: {valor}'
+                    | t: { nome: row.tagName, valor: (abs(row.accumulatedCents) | brl) }
+                }}
               </dd>
             } @else {
               <dd data-testid="saldo">{{ row.accumulatedCents | brl }}</dd>
@@ -120,18 +123,18 @@
             data-testid="gerar-cobranca"
             (click)="gerarCobranca(row)"
           >
-            Gerar cobrança
+            {{ 'Gerar cobrança' | t }}
           </button>
         }
 
         @if (linhaAberta(row)) {
           <div class="detalhe" data-testid="detalhe">
             @if (erroItens(); as mensagem) {
-              <p class="erro" role="alert">{{ mensagem }}</p>
+              <p class="erro" role="alert">{{ mensagem | t }}</p>
             } @else if (itens() === null) {
-              <p role="status">Carregando…</p>
+              <p role="status">{{ 'Carregando…' | t }}</p>
             } @else if (itensAbertos().length === 0) {
-              <p class="vazio" data-testid="detalhe-vazio">Nenhum lançamento.</p>
+              <p class="vazio" data-testid="detalhe-vazio">{{ 'Nenhum lançamento.' | t }}</p>
             } @else {
               <ul class="itens">
                 @for (i of itensAbertos(); track i.type + i.id) {
@@ -148,6 +151,6 @@
       </section>
     }
   } @else {
-    <p role="status">Carregando…</p>
+    <p role="status">{{ 'Carregando…' | t }}</p>
   }
 </div>

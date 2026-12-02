@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 import { WIDGET_BRIDGE } from '../native/widget-bridge.service';
+import { traduzivel } from '@/core/i18n';
 
 /** Cor de destaque: matiz OKLCH dos tokens do tema e as duas cores (hex) do ícone do app. */
 export interface Acento {
@@ -12,14 +13,14 @@ export interface Acento {
 }
 
 export const ACENTOS: readonly Acento[] = [
-  { id: 'indigo', nome: 'Índigo', matiz: 277, icone: ['#5b4ff0', '#2a8f8a'] },
-  { id: 'azul', nome: 'Azul', matiz: 250, icone: ['#1d6fe0', '#0fa3b1'] },
-  { id: 'turquesa', nome: 'Turquesa', matiz: 195, icone: ['#0f9aa8', '#2a8f5a'] },
-  { id: 'verde', nome: 'Verde', matiz: 150, icone: ['#1f9d55', '#7fb800'] },
-  { id: 'ambar', nome: 'Âmbar', matiz: 75, icone: ['#d98e04', '#e05d1f'] },
-  { id: 'laranja', nome: 'Laranja', matiz: 45, icone: ['#ef6c1a', '#d63b52'] },
-  { id: 'rosa', nome: 'Rosa', matiz: 355, icone: ['#e0407b', '#8b4fe0'] },
-  { id: 'roxo', nome: 'Roxo', matiz: 305, icone: ['#9b3fd6', '#4f5bf0'] },
+  { id: 'indigo', nome: traduzivel('Índigo'), matiz: 277, icone: ['#5b4ff0', '#2a8f8a'] },
+  { id: 'azul', nome: traduzivel('Azul'), matiz: 250, icone: ['#1d6fe0', '#0fa3b1'] },
+  { id: 'turquesa', nome: traduzivel('Turquesa'), matiz: 195, icone: ['#0f9aa8', '#2a8f5a'] },
+  { id: 'verde', nome: traduzivel('Verde'), matiz: 150, icone: ['#1f9d55', '#7fb800'] },
+  { id: 'ambar', nome: traduzivel('Âmbar'), matiz: 75, icone: ['#d98e04', '#e05d1f'] },
+  { id: 'laranja', nome: traduzivel('Laranja'), matiz: 45, icone: ['#ef6c1a', '#d63b52'] },
+  { id: 'rosa', nome: traduzivel('Rosa'), matiz: 355, icone: ['#e0407b', '#8b4fe0'] },
+  { id: 'roxo', nome: traduzivel('Roxo'), matiz: 305, icone: ['#9b3fd6', '#4f5bf0'] },
 ];
 
 /** Mesma chave que `public/tema.js` lê antes da primeira pintura. */

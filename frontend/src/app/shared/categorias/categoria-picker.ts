@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, model } fr
 import { IconeCategoria } from './icones-categoria';
 import { TipoCategoria } from './categoria.models';
 import { CategoriasService } from './categorias.service';
+import { TPipe } from '@/core/i18n';
 
 /**
  * Escolha da categoria do lançamento: chips com ícone e cor, só do tipo do lançamento.
@@ -10,9 +11,9 @@ import { CategoriasService } from './categorias.service';
 @Component({
   selector: 'app-categoria-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconeCategoria],
+  imports: [TPipe, IconeCategoria],
   template: `
-    <div class="chips" role="radiogroup" aria-label="Categoria">
+    <div class="chips" role="radiogroup" [attr.aria-label]="'Categoria' | t">
       @for (c of opcoes(); track c.id) {
         <button
           type="button"

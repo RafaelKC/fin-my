@@ -4,6 +4,7 @@ import { ApiClient } from '../../core/api/api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemMessage } from '../../core/errors/problem-details';
 import { PageNavigator } from '../../core/navigation/page-navigator';
+import { TPipe, traduzivel } from '@/core/i18n';
 
 /** Parâmetros que só o Fin-My acrescenta; nunca são repassados do pedido original. */
 const PARAMETROS_PROPRIOS = ['consent_ticket', 'consent_denied'];
@@ -23,15 +24,15 @@ export interface TextoDeConsentimento {
 export function textoDoCliente(clientId: string | null): TextoDeConsentimento {
   return clientId === CLIENTE_ANDROID
     ? {
-        titulo: 'Autorizar o App Fin-My (Android)',
-        nome: 'O App Fin-My (Android)',
-        permissao: 'poderá ver o resumo das suas finanças e fazer lançamentos rápidos',
-        complemento: ' pelos widgets e pelo relógio',
+        titulo: traduzivel('Autorizar o App Fin-My (Android)'),
+        nome: traduzivel('O App Fin-My (Android)'),
+        permissao: traduzivel('poderá ver o resumo das suas finanças e fazer lançamentos rápidos'),
+        complemento: traduzivel(' pelos widgets e pelo relógio'),
       }
     : {
-        titulo: 'Autorizar o Claude',
-        nome: 'O Claude',
-        permissao: 'poderá ver e registrar seus lançamentos',
+        titulo: traduzivel('Autorizar o Claude'),
+        nome: traduzivel('O Claude'),
+        permissao: traduzivel('poderá ver e registrar seus lançamentos'),
         complemento: '',
       };
 }
@@ -42,6 +43,7 @@ export function textoDoCliente(clientId: string | null): TextoDeConsentimento {
  * navegação de página inteira para `/oauth/authorize`, que devolve a pessoa ao Claude.
  */
 @Component({
+  imports: [TPipe],
   selector: 'app-autorizar-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './autorizar.page.html',

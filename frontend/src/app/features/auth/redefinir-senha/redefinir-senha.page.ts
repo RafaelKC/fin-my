@@ -6,6 +6,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { asProblem, problemMessage } from '../../../core/errors/problem-details';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe, t } from '@/core/i18n';
 
 export const SENHA_MIN = 8;
 export const SENHA_MAX = 128;
@@ -14,7 +15,7 @@ export const SENHA_MAX = 128;
 @Component({
   selector: 'app-redefinir-senha-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, CampoDirective, ReactiveFormsModule, RouterLink, Icone],
+  imports: [TPipe, ZardButtonComponent, CampoDirective, ReactiveFormsModule, RouterLink, Icone],
   templateUrl: './redefinir-senha.page.html',
   styleUrl: './redefinir-senha.page.scss',
 })
@@ -46,8 +47,8 @@ export class RedefinirSenhaPage {
     const control = this.form.controls.password;
     if ((this.tentou() || control.touched) && control.errors) {
       return control.errors['required']
-        ? 'Informe uma senha.'
-        : `A senha precisa ter pelo menos ${SENHA_MIN} caracteres.`;
+        ? t('Informe uma senha.')
+        : t('A senha precisa ter pelo menos {n} caracteres.', { n: SENHA_MIN });
     }
     return this.erroDoServidor();
   }

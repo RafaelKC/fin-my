@@ -26,7 +26,7 @@ import {
   invoiceFor,
   isYearMonth,
   monthOfDate,
-  parseValueExpression,
+  parseTypedValue,
   today,
 } from '../../core/money';
 import { DevicePrefsService, LancamentoKind } from '../../core/prefs/device-prefs.service';
@@ -87,16 +87,20 @@ import { CategoriasService } from '../../shared/categorias/categorias.service';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { CampoData } from '../../shared/campo-data/campo-data';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe, t, traduzivel } from '@/core/i18n';
 
-export const MENSAGEM_SEM_CONEXAO_LANCAMENTO =
-  'Sem conexão. O lançamento não foi salvo; tente de novo.';
-export const ERRO_MESMA_CARTEIRA = 'Escolha carteiras diferentes.';
-export const MENSAGEM_CONFLITO =
-  'Este lançamento foi alterado em outro aparelho. Os dados foram recarregados; confira e salve de novo.';
-export const ERRO_CREDITO_A_VISTA = 'Estorno ou crédito é sempre à vista.';
-export const AVISO_ESTORNO = 'Lançado como estorno/crédito';
-export const AVISO_DATA_ANTERIOR =
-  'Esta data é anterior ao saldo inicial da carteira. O saldo inicial já deveria incluir este valor.';
+export const MENSAGEM_SEM_CONEXAO_LANCAMENTO = traduzivel(
+  'Sem conexão. O lançamento não foi salvo; tente de novo.',
+);
+export const ERRO_MESMA_CARTEIRA = traduzivel('Escolha carteiras diferentes.');
+export const MENSAGEM_CONFLITO = traduzivel(
+  'Este lançamento foi alterado em outro aparelho. Os dados foram recarregados; confira e salve de novo.',
+);
+export const ERRO_CREDITO_A_VISTA = traduzivel('Estorno ou crédito é sempre à vista.');
+export const AVISO_ESTORNO = traduzivel('Lançado como estorno/crédito');
+export const AVISO_DATA_ANTERIOR = traduzivel(
+  'Esta data é anterior ao saldo inicial da carteira. O saldo inicial já deveria incluir este valor.',
+);
 
 const DATA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -164,6 +168,7 @@ type AcaoEmCurso = 'salvar' | 'salvar-outro' | 'excluir' | 'duplicar' | 'repetir
   selector: 'app-lancamento-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TPipe,
     CategoriaPicker,
     ZardButtonComponent,
     CampoDirective,
@@ -300,11 +305,11 @@ export class LancamentoSheet {
   protected readonly ehCartao = computed(() => this.kind() === 'card');
   protected readonly descricaoPadrao = DESCRICAO_TRANSFERENCIA;
   protected readonly rotuloRealizada = computed(() =>
-    this.kind() === 'income' ? 'Recebida' : 'Paga',
+    this.kind() === 'income' ? t('Recebida') : t('Paga'),
   );
 
   protected readonly valor = computed(() =>
-    this.ehCartao() ? parseValorCartao(this.amount()) : parseValueExpression(this.amount()),
+    this.ehCartao() ? parseValorCartao(this.amount()) : parseTypedValue(this.amount()),
   );
   protected readonly cartaoEscolhido = computed(
     () => this.cartoes().find((c) => c.id === this.cardId()) ?? null,
@@ -325,17 +330,17 @@ export class LancamentoSheet {
   protected readonly erroParcelas = computed(() => {
     if (!this.ehCartao()) return null;
     const total = this.parcelas();
-    if (this.ehCredito() && (total > 1 || this.emAndamento())) return ERRO_CREDITO_A_VISTA;
+    if (this.ehCredito() && (total > 1 || this.emAndamento())) return t(ERRO_CREDITO_A_VISTA);
     if (!this.emAndamento()) return null;
     const p = this.proximaParcela();
     if (!Number.isInteger(p) || p < 1 || p > total) {
-      return `A próxima parcela deve estar entre 1 e ${total}.`;
+      return t('A próxima parcela deve estar entre 1 e {n}.', { n: total });
     }
-    return isYearMonth(this.faturaEmAndamento()) ? null : 'Informe a fatura da parcela.';
+    return isYearMonth(this.faturaEmAndamento()) ? null : t('Informe a fatura da parcela.');
   });
   protected readonly erroCartao = computed(() => {
     if (!this.ehCartao() || this.carregandoCartoes() || this.cartoes().length === 0) return null;
-    return this.cartaoEscolhido() === null ? 'Escolha um cartão.' : null;
+    return this.cartaoEscolhido() === null ? t('Escolha um cartão.') : null;
   });
   /** Linha "Fatura de março — vence 25/03" / "3x de …" (FR-010, US3.3); porta TS, sem API. */
   protected readonly previaCompra = computed(() => {
@@ -372,7 +377,7 @@ export class LancamentoSheet {
     return envolvidas.some((w) => w !== null && this.date() < w.initialBalanceDate);
   });
   protected readonly previaSaldoNovo = computed(() => {
-    const r = parseValueExpression(this.novaSaldo(), true);
+    const r = parseTypedValue(this.novaSaldo(), true);
     return r.ok ? `= ${formatBrl(r.cents)}` : null;
   });
 
@@ -380,23 +385,23 @@ export class LancamentoSheet {
     const r = this.valor();
     if (r.ok) return null;
     return this.amount().trim() === ''
-      ? 'Informe o valor.'
+      ? t('Informe o valor.')
       : null; /* a mensagem do parser já aparece na pré-visualização */
   });
   protected readonly erroDescricao = computed(() => {
-    const t = this.description().trim();
+    const texto = this.description().trim();
     // Transferência sem descrição usa o padrão "Transferência" (FR-021).
-    if (t.length === 0) return this.ehTransferencia() ? null : 'Informe a descrição.';
-    return t.length > DESCRICAO_MAX
-      ? `A descrição pode ter até ${DESCRICAO_MAX} caracteres.`
+    if (texto.length === 0) return this.ehTransferencia() ? null : t('Informe a descrição.');
+    return texto.length > DESCRICAO_MAX
+      ? t('A descrição pode ter até {n} caracteres.', { n: DESCRICAO_MAX })
       : null;
   });
 
   /** US5.3: origem e destino iguais são barrados antes de enviar. */
   protected readonly erroDestino = computed(() => {
     if (!this.ehTransferencia() || this.carregandoCarteiras()) return null;
-    if (this.toWalletId() === '') return 'Escolha a carteira de destino.';
-    return this.toWalletId() === this.walletId() ? ERRO_MESMA_CARTEIRA : null;
+    if (this.toWalletId() === '') return t('Escolha a carteira de destino.');
+    return this.toWalletId() === this.walletId() ? t(ERRO_MESMA_CARTEIRA) : null;
   });
 
   // Dividir (004 US4, FR-012): só em lançamento novo de Saída ou Cartão.
@@ -541,7 +546,7 @@ export class LancamentoSheet {
         .map((p) => p.tagId),
     );
     const lista = this.tagsDeAcerto().map((t) => ({ id: t.id, nome: t.name }));
-    const eu = usadas.has(null) ? [] : [{ id: '', nome: ROTULO_EU }];
+    const eu = usadas.has(null) ? [] : [{ id: '', nome: t(ROTULO_EU) }];
     return [...eu, ...lista.filter((t) => !usadas.has(t.id))];
   }
 
@@ -586,7 +591,7 @@ export class LancamentoSheet {
       next: ([resultado, tags]) => {
         const nomes = new Map(tags.map((t) => [t.id, t.name]));
         const rotulo = (tagId?: string | null) =>
-          tagId ? (nomes.get(tagId) ?? 'Tag removida') : ROTULO_EU;
+          tagId ? (nomes.get(tagId) ?? t('Tag removida')) : t(ROTULO_EU);
         const outras = resultado.items.flatMap((item) => {
           const parte = item.entry ?? item.purchase;
           if (!parte || !grupo || parte.splitGroupId !== grupo || parte.id === origem.id) return [];
@@ -691,13 +696,13 @@ export class LancamentoSheet {
 
   protected criarCarteira(): void {
     const nome = this.novaNome().trim();
-    const saldo = parseValueExpression(this.novaSaldo(), true);
+    const saldo = parseTypedValue(this.novaSaldo(), true);
     if (nome.length === 0) {
-      this.novaErro.set('Informe o nome da carteira.');
+      this.novaErro.set(t('Informe o nome da carteira.'));
       return;
     }
     if (!saldo.ok) {
-      this.novaErro.set('Informe um saldo inicial válido.');
+      this.novaErro.set(t('Informe um saldo inicial válido.'));
       return;
     }
     this.acao.set('carteira');
@@ -721,7 +726,7 @@ export class LancamentoSheet {
         error: (error: unknown) => {
           this.acao.set(null);
           this.novaErro.set(
-            this.semConexao(error) ? MENSAGEM_SEM_CONEXAO_LANCAMENTO : problemMessage(error),
+            this.semConexao(error) ? t(MENSAGEM_SEM_CONEXAO_LANCAMENTO) : problemMessage(error),
           );
         },
       });
@@ -746,10 +751,10 @@ export class LancamentoSheet {
       }
       // US3.4: descrição e observação valem para esta parcela ou para todas.
       this.perguntarEscopo<'this' | 'all'>({
-        titulo: 'Alterar só esta parcela ou todas?',
+        titulo: t('Alterar só esta parcela ou todas?'),
         opcoes: [
-          { valor: 'this', rotulo: 'Só esta' },
-          { valor: 'all', rotulo: 'Todas' },
+          { valor: 'this', rotulo: t('Só esta') },
+          { valor: 'all', rotulo: t('Todas') },
         ],
       }).subscribe((escopo) => {
         if (escopo) this.salvarEdicaoCompra(compra, false, escopo);
@@ -797,7 +802,7 @@ export class LancamentoSheet {
           criadas[0].walletId,
           lancarOutro,
           criadas[0],
-          split ? `Lançamento dividido em ${criadas.length}.` : 'Lançamento salvo.',
+          split ? t('Lançamento dividido em {n}.', { n: criadas.length }) : t('Lançamento salvo.'),
         );
       },
       error: (error: unknown) => {
@@ -809,7 +814,7 @@ export class LancamentoSheet {
         const problem = asProblem(error);
         this.erro.set(
           problem?.code === 'not_found'
-            ? 'Carteira não encontrada. Escolha outra carteira.'
+            ? t('Carteira não encontrada. Escolha outra carteira.')
             : problemMessage(error),
         );
       },
@@ -856,10 +861,10 @@ export class LancamentoSheet {
           lancarOutro,
           undefined,
           split
-            ? `Compra dividida em ${split.parts.length}.`
+            ? t('Compra dividida em {n}.', { n: split.parts.length })
             : credito
-              ? `${AVISO_ESTORNO}.`
-              : 'Lançamento salvo.',
+              ? `${t(AVISO_ESTORNO)}.`
+              : t('Lançamento salvo.'),
         );
       },
       error: (error: unknown) => {
@@ -877,7 +882,7 @@ export class LancamentoSheet {
         }
         this.erro.set(
           problem?.code === 'not_found'
-            ? 'Cartão não encontrado. Escolha outro cartão.'
+            ? t('Cartão não encontrado. Escolha outro cartão.')
             : problemMessage(error),
         );
       },
@@ -886,9 +891,9 @@ export class LancamentoSheet {
 
   private pedirConfirmacaoFaturaPaga(detail: string | undefined, confirmar: () => void): void {
     const data: ConfirmarData = {
-      titulo: 'Fatura já paga',
-      mensagem: detail ?? 'Esta fatura já foi paga e voltará a ter valor em aberto',
-      confirmar: 'Lançar mesmo assim',
+      titulo: t('Fatura já paga'),
+      mensagem: detail ? t(detail) : t('Esta fatura já foi paga e voltará a ter valor em aberto'),
+      confirmar: t('Lançar mesmo assim'),
     };
     this.dialog
       .open<ConfirmarDialog, ConfirmarData, ConfirmarResultado>(ConfirmarDialog, { data })
@@ -930,9 +935,9 @@ export class LancamentoSheet {
         const problem = asProblem(error);
         this.erro.set(
           problem?.code === 'not_found'
-            ? 'Carteira não encontrada. Escolha outra carteira.'
+            ? t('Carteira não encontrada. Escolha outra carteira.')
             : problem?.code === 'transfer.same_wallet'
-              ? ERRO_MESMA_CARTEIRA
+              ? t(ERRO_MESMA_CARTEIRA)
               : problemMessage(error),
         );
       },
@@ -961,7 +966,7 @@ export class LancamentoSheet {
     this.entries.update(original.id, corpo).subscribe({
       next: (entry) => {
         this.acao.set(null);
-        this.avisos.open('Lançamento atualizado.', undefined, {
+        this.avisos.open(t('Lançamento atualizado.'), undefined, {
           duration: 4000,
           verticalPosition: 'top',
         });
@@ -1014,11 +1019,11 @@ export class LancamentoSheet {
       return;
     }
     this.perguntarEscopo<EscopoCompra>({
-      titulo: 'Excluir parcela',
+      titulo: t('Excluir parcela'),
       opcoes: [
-        { valor: 'this', rotulo: 'Só esta' },
-        { valor: 'this_and_following', rotulo: 'Esta e as seguintes' },
-        { valor: 'all', rotulo: 'Todas' },
+        { valor: 'this', rotulo: t('Só esta') },
+        { valor: 'this_and_following', rotulo: t('Esta e as seguintes') },
+        { valor: 'all', rotulo: t('Todas') },
       ],
     }).subscribe((escopo) => {
       if (escopo) this.excluirCompraComEscopo(compra, escopo);
@@ -1085,7 +1090,7 @@ export class LancamentoSheet {
     this.compras.update(original.id, corpo).subscribe({
       next: () => {
         this.acao.set(null);
-        this.avisos.open('Compra atualizada.', undefined, {
+        this.avisos.open(t('Compra atualizada.'), undefined, {
           duration: 4000,
           verticalPosition: 'top',
         });
@@ -1123,7 +1128,7 @@ export class LancamentoSheet {
       },
       error: (error: unknown) => {
         if (asProblem(error)?.code === 'not_found') {
-          this.avisos.open('Esta compra não existe mais.', undefined, {
+          this.avisos.open(t('Esta compra não existe mais.'), undefined, {
             duration: 4000,
             verticalPosition: 'top',
           });
@@ -1147,7 +1152,7 @@ export class LancamentoSheet {
       error: (error: unknown) => {
         // Excluído em outro aparelho: não há mais o que editar.
         if (asProblem(error)?.code === 'not_found') {
-          this.avisos.open('Este lançamento não existe mais.', undefined, {
+          this.avisos.open(t('Este lançamento não existe mais.'), undefined, {
             duration: 4000,
             verticalPosition: 'top',
           });
@@ -1209,14 +1214,14 @@ export class LancamentoSheet {
       const mes = this.repetirMes();
       const inicio = (compra?.date ?? origem!.date).slice(0, 7);
       if (!isYearMonth(mes) || mes < inicio) {
-        this.erroRepetir.set('Informe um mês de término a partir do mês do lançamento.');
+        this.erroRepetir.set(t('Informe um mês de término a partir do mês do lançamento.'));
         return;
       }
       corpo.endMonth = mes;
     } else if (fim === 'after_count') {
       const n = Number(this.repetirQtd());
       if (!Number.isInteger(n) || n < 1 || n > OCORRENCIAS_MAX) {
-        this.erroRepetir.set(`Informe de 1 a ${OCORRENCIAS_MAX} ocorrências.`);
+        this.erroRepetir.set(t('Informe de 1 a {n} ocorrências.', { n: OCORRENCIAS_MAX }));
         return;
       }
       corpo.occurrenceLimit = n;
@@ -1230,7 +1235,7 @@ export class LancamentoSheet {
     this.recorrencias.fromItem(corpo, this.chaveRepetir).subscribe({
       next: () => {
         this.acao.set(null);
-        this.avisos.open('Agora este lançamento se repete todo mês.', undefined, {
+        this.avisos.open(t('Agora este lançamento se repete todo mês.'), undefined, {
           duration: 4000,
           verticalPosition: 'top',
         });
@@ -1259,7 +1264,7 @@ export class LancamentoSheet {
     if (origem === null || this.ocupado()) return;
     const data = this.dataDuplicada();
     if (!DATA.test(data)) {
-      this.erroDuplicar.set('Informe a nova data.');
+      this.erroDuplicar.set(t('Informe a nova data.'));
       return;
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -1271,7 +1276,7 @@ export class LancamentoSheet {
     this.entries.duplicate(origem.id, data, this.chaveDuplicar).subscribe({
       next: (entry) => {
         this.acao.set(null);
-        this.avisos.open('Lançamento duplicado.', undefined, {
+        this.avisos.open(t('Lançamento duplicado.'), undefined, {
           duration: 4000,
           verticalPosition: 'top',
         });
@@ -1495,7 +1500,7 @@ export class LancamentoSheet {
     walletId: string,
     lancarOutro: boolean,
     entry: Entry | undefined,
-    mensagem = 'Lançamento salvo.',
+    mensagem = t('Lançamento salvo.'),
   ): void {
     this.prefs.rememberSaved(kind, walletId);
     this.prefs.clearDraft();
@@ -1538,7 +1543,7 @@ export class LancamentoSheet {
 
   private avisarSemConexao(): void {
     // No topo: embaixo o aviso cobriria os botões Salvar e impediria tentar de novo.
-    this.avisos.open(MENSAGEM_SEM_CONEXAO_LANCAMENTO, 'Fechar', {
+    this.avisos.open(t(MENSAGEM_SEM_CONEXAO_LANCAMENTO), 'Fechar', {
       duration: 8000,
       verticalPosition: 'top',
     });

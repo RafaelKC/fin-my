@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
+import { TPipe } from '@/core/i18n';
 
 export interface EscopoOpcao<T extends string> {
   valor: T;
@@ -18,12 +19,12 @@ export interface EscopoData<T extends string> {
 @Component({
   selector: 'app-escopo-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, ZardDialogFooterComponent, ZardDialogTitleComponent],
+  imports: [TPipe, ZardButtonComponent, ZardDialogFooterComponent, ZardDialogTitleComponent],
   template: `
-    <h2 z-dialog-title>{{ data.titulo }}</h2>
+    <h2 z-dialog-title>{{ data.titulo | t }}</h2>
     @if (data.mensagem) {
       <div class="dialogo-corpo">
-        <p>{{ data.mensagem }}</p>
+        <p>{{ data.mensagem | t }}</p>
       </div>
     }
     <footer z-dialog-footer>
@@ -36,11 +37,11 @@ export interface EscopoData<T extends string> {
           [attr.data-testid]="'escopo-' + o.valor"
           (click)="ref.close(o.valor)"
         >
-          {{ o.rotulo }}
+          {{ o.rotulo | t }}
         </button>
       }
       <button z-button zType="outline" type="button" class="botao" (click)="ref.close(null)">
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
     </footer>
   `,

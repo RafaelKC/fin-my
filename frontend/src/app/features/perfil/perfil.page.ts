@@ -11,11 +11,15 @@ import { ApiClient } from '../../core/api/api-client';
 import { DevicePrefsService, HomeScreen } from '../../core/prefs/device-prefs.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TenantDto, UserDto } from '../../core/auth/session';
-import { asProblem, problemMessage } from '../../core/errors/problem-details';
+import { asProblem, mensagemDoCampo, problemMessage } from '../../core/errors/problem-details';
 import { AplicativosConectados } from './aplicativos-conectados';
 import { ExportarLancamentos } from './exportar-lancamentos';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { FORMATOS_DATA, FormatoData, Preferencias, TPipe, t, traduzivel } from '@/core/i18n';
+import { PreferenciasService } from '../../core/i18n/preferencias.service';
+import { dicaFormato } from '@/shared/campo-data/formato-data';
+import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 
 export const NOME_MAX = 60;
 export const SENHA_MIN = 8;
@@ -28,6 +32,8 @@ type CampoSenha = 'currentPassword' | 'newPassword';
   selector: 'app-perfil-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ZardNativeSelectDirective,
+    TPipe,
     ConectarClaude,
     AppAndroid,
     ZardButtonComponent,
@@ -50,9 +56,9 @@ export class PerfilPage {
   /** Tema claro/escuro/sistema (Zard), guardado no aparelho. */
   protected readonly tema = inject(ZardDarkMode);
   protected readonly temas = [
-    { valor: EDarkModes.SYSTEM, rotulo: 'Do sistema' },
-    { valor: EDarkModes.LIGHT, rotulo: 'Claro' },
-    { valor: EDarkModes.DARK, rotulo: 'Escuro' },
+    { valor: EDarkModes.SYSTEM, rotulo: traduzivel('Do sistema') },
+    { valor: EDarkModes.LIGHT, rotulo: traduzivel('Claro') },
+    { valor: EDarkModes.DARK, rotulo: traduzivel('Escuro') },
   ] as const;
 
   private readonly api = inject(ApiClient);
@@ -95,6 +101,39 @@ export class PerfilPage {
 
   protected readonly saindo = signal(false);
 
+  /** Idioma, formato de data e separador decimal: da conta (servidor), valem em todos os aparelhos. */
+  private readonly prefsConta = inject(PreferenciasService);
+  protected readonly preferencias = this.prefsConta.atuais;
+  protected readonly formatosData = FORMATOS_DATA;
+  protected readonly salvandoPreferencias = signal(false);
+  protected readonly erroPreferencias = signal<string | null>(null);
+
+  /** `dd/mm/aaaa (31/12/2026)`: o formato e um exemplo. */
+  protected rotuloFormatoData(formato: FormatoData): string {
+    const exemplo = {
+      'dd/MM/yyyy': '31/12/2026',
+      'MM/dd/yyyy': '12/31/2026',
+      'yyyy-MM-dd': '2026-12-31',
+    }[formato];
+    return `${dicaFormato(formato)} (${exemplo})`;
+  }
+
+  protected escolherPreferencia(campo: keyof Preferencias, evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement).value;
+    if (valor === this.preferencias()[campo]) return;
+    this.salvandoPreferencias.set(true);
+    this.erroPreferencias.set(null);
+    this.prefsConta.salvar({ [campo]: valor } as Partial<Preferencias>).subscribe({
+      next: () => this.salvandoPreferencias.set(false),
+      error: (error: unknown) => {
+        this.salvandoPreferencias.set(false);
+        this.erroPreferencias.set(problemMessage(error));
+        // Volta o select para o valor que continua valendo.
+        (evento.target as HTMLSelectElement).value = this.preferencias()[campo];
+      },
+    });
+  }
+
   /** Tela inicial do aparelho (006 FR-006): fica só neste aparelho. */
   protected readonly telaInicial = signal<HomeScreen>(this.prefs.homeScreen());
 
@@ -108,25 +147,29 @@ export class PerfilPage {
   }
 
   protected erroNomeCampo(form: 'nome' | 'espaco'): string | null {
-    const [grupo, tentou, rotulo] =
-      form === 'nome'
-        ? [this.formNome, this.tentouNome(), 'O nome']
-        : [this.formEspaco, this.tentouEspaco(), 'O nome do Espaço'];
+    const [grupo, tentou] =
+      form === 'nome' ? [this.formNome, this.tentouNome()] : [this.formEspaco, this.tentouEspaco()];
     const control = grupo.controls.name;
     if (!(tentou || control.touched) || !control.errors) return null;
-    return control.errors['required']
-      ? `Informe ${form === 'nome' ? 'seu nome' : 'o nome do Espaço'}.`
-      : `${rotulo} pode ter até ${NOME_MAX} caracteres.`;
+    if (control.errors['required']) {
+      return form === 'nome' ? t('Informe seu nome.') : t('Informe o nome do Espaço.');
+    }
+    return form === 'nome'
+      ? t('O nome pode ter até {n} caracteres.', { n: NOME_MAX })
+      : t('O nome do Espaço pode ter até {n} caracteres.', { n: NOME_MAX });
   }
 
   protected erroSenha(campo: CampoSenha): string | null {
     const control = this.formSenha.controls[campo];
     if ((this.tentouSenha() || control.touched) && control.errors) {
       if (control.errors['required'])
-        return campo === 'currentPassword' ? 'Informe sua senha atual.' : 'Informe a nova senha.';
-      return `A senha precisa ter pelo menos ${SENHA_MIN} caracteres.`;
+        return campo === 'currentPassword'
+          ? t('Informe sua senha atual.')
+          : t('Informe a nova senha.');
+      return t('A senha precisa ter pelo menos {n} caracteres.', { n: SENHA_MIN });
     }
-    return this.errosSenhaServidor()[campo] ?? null;
+    const doServidor = this.errosSenhaServidor()[campo];
+    return doServidor ? mensagemDoCampo(doServidor) : null;
   }
 
   protected salvarNome(): void {
@@ -199,7 +242,7 @@ export class PerfilPage {
         const problem = asProblem(error);
         if (problem?.code === 'current_password_incorrect') {
           this.errosSenhaServidor.set({
-            currentPassword: problem.detail || 'A senha atual está incorreta.',
+            currentPassword: problemMessage(error) || t('A senha atual está incorreta.'),
           });
           return;
         }
@@ -224,5 +267,5 @@ export class PerfilPage {
 
 function mensagemDeCampo(error: unknown, campo: string): string {
   const mensagens = asProblem(error)?.errors?.[campo];
-  return mensagens?.[0] ?? problemMessage(error);
+  return mensagens?.[0] ? mensagemDoCampo(mensagens[0]) : problemMessage(error);
 }

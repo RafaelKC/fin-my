@@ -4,12 +4,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { asProblem, problemMessage } from '../../core/errors/problem-details';
-import {
-  isYearMonth,
-  parseValueExpression,
-  today,
-  valueExpressionMessages,
-} from '../../core/money';
+import { isYearMonth, parseTypedValue, today, valueExpressionMessage } from '../../core/money';
 import { AmountInput } from '../../shared/amount-input/amount-input';
 import { TagPicker } from '../../shared/tag-picker/tag-picker';
 import { CardsService } from '../cartoes/cards.service';
@@ -34,6 +29,7 @@ import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe, t, traduzivel } from '@/core/i18n';
 
 interface Opcao {
   id: string;
@@ -51,6 +47,7 @@ type Campo = 'description' | 'amount' | 'dayOfMonth' | 'origin' | 'startMonth' |
   selector: 'app-recorrencia-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TPipe,
     ZardButtonComponent,
     CampoDirective,
     ZardNativeSelectDirective,
@@ -128,7 +125,7 @@ export class RecorrenciaFormPage {
             this.carregando.set(false);
             this.erro.set(
               asProblem(error)?.code === 'not_found'
-                ? 'Recorrência não encontrada.'
+                ? t('Recorrência não encontrada.')
                 : problemMessage(error),
             );
           },
@@ -192,10 +189,11 @@ export class RecorrenciaFormPage {
     }
     this.perguntarMes(
       {
-        titulo: 'Salvar alterações',
-        mensagem:
+        titulo: t('Salvar alterações'),
+        mensagem: t(
           'As ocorrências previstas e não alteradas à mão, desse mês em diante, receberão as mudanças.',
-        confirmar: 'Salvar',
+        ),
+        confirmar: t('Salvar'),
         mesPadrao: today().slice(0, 7),
       },
       (fromMonth) =>
@@ -203,7 +201,10 @@ export class RecorrenciaFormPage {
           this.recurrences.update(this.id!, { ...entrada, fromMonth, version: atual.version }),
           (r) => {
             this.info.set(
-              `Alterada a partir de ${fromMonth}: ${r.affectedCount} lançamento(s) atualizado(s).`,
+              t('Alterada a partir de {mes}: {n} lançamento(s) atualizado(s).', {
+                mes: fromMonth,
+                n: r.affectedCount,
+              }),
             );
             this.recarregar();
           },
@@ -218,15 +219,21 @@ export class RecorrenciaFormPage {
     this.info.set(null);
     this.perguntarMes(
       {
-        titulo: 'Encerrar recorrência',
-        mensagem: `Encerrar "${atual.description}"? As ocorrências previstas e não alteradas, desse mês em diante, serão excluídas e nenhuma nova será criada.`,
-        confirmar: 'Encerrar',
+        titulo: t('Encerrar recorrência'),
+        mensagem: t(
+          'Encerrar "{nome}"? As ocorrências previstas e não alteradas, desse mês em diante, serão excluídas e nenhuma nova será criada.',
+          { nome: atual.description },
+        ),
+        confirmar: t('Encerrar'),
         mesPadrao: today().slice(0, 7),
       },
       (fromMonth) =>
         this.executar(this.recurrences.end(atual.id, fromMonth), (r) => {
           this.info.set(
-            `Encerrada a partir de ${fromMonth}: ${r.deletedCount} lançamento(s) excluído(s).`,
+            t('Encerrada a partir de {mes}: {n} lançamento(s) excluído(s).', {
+              mes: fromMonth,
+              n: r.deletedCount,
+            }),
           );
           this.recarregar();
         }),
@@ -239,9 +246,12 @@ export class RecorrenciaFormPage {
     this.erro.set(null);
     this.info.set(null);
     const data: ConfirmarData = {
-      titulo: 'Excluir recorrência',
-      mensagem: `Excluir "${atual.description}"? As ocorrências previstas a partir deste mês serão excluídas; as demais ficam como lançamentos comuns. Isso não pode ser desfeito.`,
-      confirmar: 'Excluir',
+      titulo: t('Excluir recorrência'),
+      mensagem: t(
+        'Excluir "{nome}"? As ocorrências previstas a partir deste mês serão excluídas; as demais ficam como lançamentos comuns. Isso não pode ser desfeito.',
+        { nome: atual.description },
+      ),
+      confirmar: t('Excluir'),
     };
     this.dialog
       .open<ConfirmarDialog, ConfirmarData, ConfirmarResultado>(ConfirmarDialog, { data })
@@ -277,31 +287,31 @@ export class RecorrenciaFormPage {
     const erros: Partial<Record<Campo, string>> = {};
 
     const descricao = v.description.trim();
-    if (descricao === '') erros.description = 'Informe a descrição.';
+    if (descricao === '') erros.description = t('Informe a descrição.');
     else if (descricao.length > DESCRICAO_MAX)
-      erros.description = `A descrição pode ter até ${DESCRICAO_MAX} caracteres.`;
+      erros.description = t('A descrição pode ter até {n} caracteres.', { n: DESCRICAO_MAX });
 
-    const valor = parseValueExpression(v.amount, false);
-    if (!valor.ok) erros.amount = valueExpressionMessages[valor.error];
+    const valor = parseTypedValue(v.amount, false);
+    if (!valor.ok) erros.amount = valueExpressionMessage(valor.error);
 
     const dia = Number(v.dayOfMonth);
     if (!Number.isInteger(dia) || dia < 1 || dia > 31)
-      erros.dayOfMonth = 'Informe um dia de 1 a 31.';
+      erros.dayOfMonth = t('Informe um dia de 1 a 31.');
 
     const origem = kind === 'card_purchase' ? this.creditCardId() : this.walletId();
     if (!origem)
-      erros.origin = kind === 'card_purchase' ? 'Escolha o cartão.' : 'Escolha a carteira.';
+      erros.origin = kind === 'card_purchase' ? t('Escolha o cartão.') : t('Escolha a carteira.');
 
-    if (!isYearMonth(v.startMonth)) erros.startMonth = 'Informe o mês inicial.';
+    if (!isYearMonth(v.startMonth)) erros.startMonth = t('Informe o mês inicial.');
 
     const limite = Number(v.occurrenceLimit);
     if (endType === 'until_month') {
-      if (!isYearMonth(v.endMonth)) erros.end = 'Informe o mês final.';
+      if (!isYearMonth(v.endMonth)) erros.end = t('Informe o mês final.');
       else if (isYearMonth(v.startMonth) && v.endMonth < v.startMonth)
-        erros.end = 'O mês final não pode ser antes do mês inicial.';
+        erros.end = t('O mês final não pode ser antes do mês inicial.');
     } else if (endType === 'after_count') {
       if (!Number.isInteger(limite) || limite < 1 || limite > OCORRENCIAS_MAX)
-        erros.end = `Informe de 1 a ${OCORRENCIAS_MAX} ocorrências.`;
+        erros.end = t('Informe de 1 a {n} ocorrências.', { n: OCORRENCIAS_MAX });
     }
 
     this.erros.set(erros);
@@ -404,8 +414,8 @@ export class RecorrenciaFormPage {
     ) =>
       lista
         .filter((i) => !i.archived || i.id === escolhido)
-        .map((i) => ({ id: i.id, name: i.archived ? `${i.name} (${sufixo})` : i.name }));
-    this.carteiras.set(filtrar(this.todasCarteiras, atual?.walletId, 'arquivada'));
-    this.cartoes.set(filtrar(this.todosCartoes, atual?.creditCardId, 'arquivado'));
+        .map((i) => ({ id: i.id, name: i.archived ? `${i.name} (${t(sufixo)})` : i.name }));
+    this.carteiras.set(filtrar(this.todasCarteiras, atual?.walletId, traduzivel('arquivada')));
+    this.cartoes.set(filtrar(this.todosCartoes, atual?.creditCardId, traduzivel('arquivado')));
   }
 }

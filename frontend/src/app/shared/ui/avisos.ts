@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { ZardSonnerService } from '@/shared/components/sonner';
+import { t } from '@/core/i18n';
 
 /** Opções de um aviso passageiro (toast). */
 export interface OpcoesAviso {
@@ -26,13 +27,17 @@ export interface AvisoRef {
 export class Avisos {
   private readonly sonner = inject(ZardSonnerService);
 
-  open(mensagem: string, acao?: string, opcoes: OpcoesAviso = {}): AvisoRef {
+  open(textoMensagem: string, textoAcao?: string, opcoes: OpcoesAviso = {}): AvisoRef {
+    // Textos fixos chegam em pt-BR ou já traduzidos; `t` traduz os que ainda não foram (e mantém o resto).
+    const mensagem = t(textoMensagem);
+    const comFechar = textoAcao === 'Fechar';
+    const acao = textoAcao === undefined ? undefined : t(textoAcao);
     const acao$ = new Subject<void>();
-    const comAcao = acao !== undefined && acao !== 'Fechar';
+    const comAcao = acao !== undefined && !comFechar;
     const duracao = opcoes.duration ?? (comAcao ? 8000 : 4000);
     const config = {
       duration: duracao,
-      closeButton: acao === 'Fechar',
+      closeButton: comFechar,
       action: comAcao
         ? {
             label: acao,

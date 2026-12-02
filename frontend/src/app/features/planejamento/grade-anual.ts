@@ -14,6 +14,7 @@ import { ZardDropdownImports } from '@/shared/components/dropdown';
 import { BrlPipe, monthShortLabel } from '../../core/money';
 import { CelulaRef, LinhaTabela, textoInicial, valorDaCelula, vizinha } from './planejamento-logic';
 import { InvoiceCell, PlanningCell, PlanningTotals } from './planning.models';
+import { TPipe } from '@/core/i18n';
 
 interface Edicao {
   linha: string;
@@ -36,7 +37,7 @@ export interface EdicaoCelula {
 @Component({
   selector: 'app-planejamento-grade',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BrlPipe, Icone, ...ZardDropdownImports],
+  imports: [TPipe, BrlPipe, Icone, ...ZardDropdownImports],
   templateUrl: './grade-anual.html',
   styleUrl: './grade-anual.scss',
 })

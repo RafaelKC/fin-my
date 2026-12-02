@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { problema, sessao } from '../../core/auth/testing';
+import { redefinirPreferenciasParaTeste } from '../../core/i18n/preferencias';
 import { PerfilPage } from './perfil.page';
 
 describe('PerfilPage', () => {
@@ -44,6 +45,53 @@ describe('PerfilPage', () => {
     http.verify();
     // A preferência de tela inicial grava em localStorage; não deixa vazar para outros testes.
     localStorage.clear();
+    redefinirPreferenciasParaTeste();
+  });
+
+  it('idioma e formatos: mostra o padrão e trocar o idioma grava em PATCH /me e traduz na hora', () => {
+    const idioma = el.querySelector<HTMLSelectElement>('[data-testid="pref-idioma"]')!;
+    expect(idioma.value).toBe('pt-BR');
+    expect(el.querySelector<HTMLSelectElement>('[data-testid="pref-data"]')!.value).toBe(
+      'dd/MM/yyyy',
+    );
+    expect(el.querySelector<HTMLSelectElement>('[data-testid="pref-decimal"]')!.value).toBe(
+      'comma',
+    );
+
+    idioma.value = 'en';
+    idioma.dispatchEvent(new Event('change'));
+    const req = http.expectOne('/api/v1/me');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ language: 'en' });
+    req.flush({
+      user: {
+        ...sessao().user,
+        preferences: { language: 'en', dateFormat: 'dd/MM/yyyy', decimalSeparator: 'comma' },
+      },
+      tenant: sessao().tenant,
+    });
+    fixture.detectChanges();
+
+    expect(el.querySelector('#titulo-idioma')!.textContent).toContain('Language and formats');
+    expect(auth.user()?.preferences?.language).toBe('en');
+  });
+
+  it('idioma e formatos: erro da API mostra a mensagem e mantém a escolha anterior', () => {
+    const decimal = el.querySelector<HTMLSelectElement>('[data-testid="pref-decimal"]')!;
+    decimal.value = 'dot';
+    decimal.dispatchEvent(new Event('change'));
+    const { body, opts } = problema(
+      422,
+      'validation_failed',
+      'Separador decimal inválido. Use comma ou dot.',
+    );
+    http.expectOne('/api/v1/me').flush(body, opts);
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="erro-preferencias"]')!.textContent).toContain(
+      'Separador decimal inválido',
+    );
+    expect(decimal.value).toBe('comma');
   });
 
   it('mostra e-mail e preenche nome e nome do Espaço atuais', () => {

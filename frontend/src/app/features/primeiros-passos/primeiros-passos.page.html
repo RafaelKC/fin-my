@@ -1,11 +1,13 @@
 <div class="guia">
   <header class="topo">
-    <h1>Primeiros passos</h1>
-    <p class="progresso" data-testid="progresso">Etapa {{ indice() + 1 }} de {{ etapas.length }}</p>
+    <h1>{{ 'Primeiros passos' | t }}</h1>
+    <p class="progresso" data-testid="progresso">
+      {{ 'Etapa {n} de {total}' | t: { n: indice() + 1, total: etapas.length } }}
+    </p>
     <div class="barra-progresso" aria-hidden="true">
       <span [style.width.%]="((indice() + 1) / etapas.length) * 100"></span>
     </div>
-    <ol class="trilha" aria-label="Etapas do guia">
+    <ol class="trilha" [attr.aria-label]="'Etapas do guia' | t">
       @for (e of etapas; track e.chave; let i = $index) {
         <li
           [class.atual]="i === indice()"
@@ -14,21 +16,24 @@
           [attr.aria-current]="i === indice() ? 'step' : null"
           data-testid="etapa-trilha"
         >
-          {{ e.titulo }}
+          {{ e.titulo | t }}
         </li>
       }
     </ol>
   </header>
 
   <section class="etapa" [attr.aria-labelledby]="'titulo-etapa'" data-testid="etapa">
-    <h2 id="titulo-etapa" data-testid="etapa-titulo">{{ etapa().titulo }}</h2>
-    <p class="explicacao" data-testid="etapa-explicacao">{{ etapa().explicacao }}</p>
+    <h2 id="titulo-etapa" data-testid="etapa-titulo">{{ etapa().titulo | t }}</h2>
+    <p class="explicacao" data-testid="etapa-explicacao">{{ etapa().explicacao | t }}</p>
 
     @if (contar(etapa().chave) > 0) {
       <p class="sucesso" role="status" data-testid="etapa-cadastrados">
-        {{ contar(etapa().chave) }}
-        {{ contar(etapa().chave) === 1 ? 'item cadastrado' : 'itens cadastrados' }} nesta etapa.
-        Cadastre mais ou toque em "Continuar".
+        {{
+          (contar(etapa().chave) === 1
+            ? '{n} item cadastrado nesta etapa. Cadastre mais ou toque em "Continuar".'
+            : '{n} itens cadastrados nesta etapa. Cadastre mais ou toque em "Continuar".'
+          ) | t: { n: contar(etapa().chave) }
+        }}
       </p>
     }
 
@@ -62,7 +67,7 @@
           data-testid="abrir-parcelamento"
           (click)="abrirParcelamento()"
         >
-          Cadastrar parcelamento em andamento
+          {{ 'Cadastrar parcelamento em andamento' | t }}
         </button>
       }
       @case ('recurrences') {
@@ -74,7 +79,7 @@
   </section>
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert" data-testid="erro-guia">{{ mensagem }}</div>
+    <div class="aviso" role="alert" data-testid="erro-guia">{{ mensagem | t }}</div>
   }
 
   <footer class="acoes">
@@ -86,7 +91,7 @@
       [disabled]="ocupado()"
       (click)="continuar()"
     >
-      {{ ultima() ? 'Concluir' : 'Continuar' }}
+      {{ ultima() ? ('Concluir' | t) : ('Continuar' | t) }}
     </button>
     <button
       type="button"
@@ -97,7 +102,7 @@
       [disabled]="ocupado()"
       (click)="pular()"
     >
-      Pular
+      {{ 'Pular' | t }}
     </button>
     <button
       type="button"
@@ -106,7 +111,7 @@
       [disabled]="ocupado()"
       (click)="dispensar()"
     >
-      Dispensar guia
+      {{ 'Dispensar guia' | t }}
     </button>
   </footer>
 </div>

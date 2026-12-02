@@ -1,26 +1,30 @@
 <main class="pagina">
-  <h1>Redefinir senha</h1>
+  <h1>{{ 'Redefinir senha' | t }}</h1>
 
   @if (concluido()) {
     <div class="confirmacao" role="status" data-testid="senha-redefinida">
-      <p>Senha alterada. Suas outras sessões foram encerradas.</p>
+      <p>{{ 'Senha alterada. Suas outras sessões foram encerradas.' | t }}</p>
     </div>
-    <p class="acao"><a z-button class="enviar" routerLink="/entrar">Entrar</a></p>
+    <p class="acao">
+      <a z-button class="enviar" routerLink="/entrar">{{ 'Entrar' | t }}</a>
+    </p>
   } @else if (tokenInvalido()) {
     <div class="aviso" role="alert" data-testid="link-invalido">
-      <p>Este link expirou ou já foi usado. Peça um novo link.</p>
+      <p>{{ 'Este link expirou ou já foi usado. Peça um novo link.' | t }}</p>
     </div>
-    <p class="acao"><a z-button class="enviar" routerLink="/esqueci-senha">Pedir novo link</a></p>
+    <p class="acao">
+      <a z-button class="enviar" routerLink="/esqueci-senha">{{ 'Pedir novo link' | t }}</a>
+    </p>
   } @else {
-    <p class="intro">Escolha a nova senha da sua conta.</p>
+    <p class="intro">{{ 'Escolha a nova senha da sua conta.' | t }}</p>
 
     <form class="form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
       @if (erroGeral(); as mensagem) {
-        <div class="aviso" role="alert" data-testid="erro-geral">{{ mensagem }}</div>
+        <div class="aviso" role="alert" data-testid="erro-geral">{{ mensagem | t }}</div>
       }
 
       <div class="campo">
-        <label for="senha">Nova senha</label>
+        <label for="senha">{{ 'Nova senha' | t }}</label>
         <div class="senha">
           <input
             appCampo
@@ -35,21 +39,23 @@
           <button
             type="button"
             class="mostrar"
-            [attr.aria-label]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'"
+            [attr.aria-label]="senhaVisivel() ? ('Ocultar senha' | t) : ('Mostrar senha' | t)"
             [attr.aria-pressed]="senhaVisivel()"
             (click)="alternarSenha()"
           >
             <app-icone [nome]="senhaVisivel() ? 'visibility_off' : 'visibility'" />
           </button>
         </div>
-        <span class="ajuda" id="senha-ajuda">Mínimo de {{ senhaMin }} caracteres.</span>
+        <span class="ajuda" id="senha-ajuda">{{
+          'Mínimo de {n} caracteres.' | t: { n: senhaMin }
+        }}</span>
         @if (erro(); as mensagem) {
-          <span class="erro" id="senha-erro">{{ mensagem }}</span>
+          <span class="erro" id="senha-erro">{{ mensagem | t }}</span>
         }
       </div>
 
       <button z-button type="submit" class="enviar" [disabled]="enviando()">
-        {{ enviando() ? 'Salvando…' : 'Salvar' }}
+        {{ enviando() ? ('Salvando…' | t) : ('Salvar' | t) }}
       </button>
     </form>
   }

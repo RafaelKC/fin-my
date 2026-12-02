@@ -4,6 +4,7 @@ import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
+import { TPipe } from '@/core/i18n';
 
 export interface APartirDeData {
   titulo: string;
@@ -22,6 +23,7 @@ export type APartirDeResultado = string | null;
   selector: 'app-a-partir-de-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TPipe,
     ZardButtonComponent,
     CampoDirective,
     ZardDialogFooterComponent,
@@ -33,7 +35,7 @@ export type APartirDeResultado = string | null;
       @if (data.mensagem) {
         <p>{{ data.mensagem }}</p>
       }
-      <label for="a-partir-de-mes">A partir de qual mês?</label>
+      <label for="a-partir-de-mes">{{ 'A partir de qual mês?' | t }}</label>
       <input
         appCampo
         id="a-partir-de-mes"
@@ -53,7 +55,7 @@ export type APartirDeResultado = string | null;
         data-testid="cancelar"
         (click)="ref.close(null)"
       >
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
       <button
         z-button

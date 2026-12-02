@@ -7,15 +7,16 @@ import {
 } from '@/shared/components/chart';
 import { formatBrl } from '../../core/money';
 import { PontoAnual } from './chart-anual-logic';
+import { TPipe, formatarDecimal, t, traduzivel } from '@/core/i18n';
 
 /** "R$ 12 mil" para os eixos; os valores exatos ficam na dica e na lista acessível. */
 function compacto(reais: number): string {
   const abs = Math.abs(reais);
   if (abs >= 1000) {
     const mil = reais / 1000;
-    return `R$ ${mil.toLocaleString('pt-BR', { maximumFractionDigits: abs >= 10000 ? 0 : 1 })} mil`;
+    return t('R$ {valor} mil', { valor: formatarDecimal(mil, abs >= 10000 ? 0 : 1) });
   }
-  return `R$ ${reais.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
+  return `R$ ${formatarDecimal(reais, 0)}`;
 }
 
 /**
@@ -26,22 +27,22 @@ function compacto(reais: number): string {
 @Component({
   selector: 'app-chart-anual',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [...ZardChartImports],
+  imports: [TPipe, ...ZardChartImports],
   templateUrl: './chart-anual.html',
   styleUrl: './chart-anual.scss',
 })
 export class ChartAnual {
   readonly pontos = input.required<readonly PontoAnual[]>();
   /** Texto acessível do gráfico inteiro (ex.: "Previsto de 2026"). */
-  readonly descricao = input('Entradas e saídas por mês e saldo final');
+  readonly descricao = input<string>(traduzivel('Entradas e saídas por mês e saldo final'));
 
   /** O ECharts é registrado no app (provideZardCharts); nos testes de unidade não está. */
   protected readonly comGrafico = inject(NGX_ECHARTS_CONFIG, { optional: true }) !== null;
 
   protected readonly config: ZardChartConfig = {
-    entradas: { label: 'Entradas', color: 'var(--chart-1)' },
-    saidas: { label: 'Saídas', color: 'var(--chart-2)' },
-    saldo: { label: 'Saldo final', color: 'var(--chart-3)' },
+    entradas: { label: t('Entradas'), color: 'var(--chart-1)' },
+    saidas: { label: t('Saídas'), color: 'var(--chart-2)' },
+    saldo: { label: t('Saldo final'), color: 'var(--chart-3)' },
   };
 
   protected readonly series: ZardChartSeries[] = [

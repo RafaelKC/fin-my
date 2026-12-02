@@ -30,11 +30,12 @@ import {
   contarFiltros,
   semChip,
 } from './filtros-mes-logic';
+import { TPipe, traduzivel } from '@/core/i18n';
 
 const OPCOES_SITUACAO: readonly OpcaoFiltro[] = [
-  { valor: null, rotulo: 'Todas', testid: 'filtro-situacao-todas' },
-  { valor: 'planned', rotulo: 'Previstas', testid: 'filtro-situacao-planned' },
-  { valor: 'settled', rotulo: 'Realizadas', testid: 'filtro-situacao-settled' },
+  { valor: null, rotulo: traduzivel('Todas'), testid: 'filtro-situacao-todas' },
+  { valor: 'planned', rotulo: traduzivel('Previstas'), testid: 'filtro-situacao-planned' },
+  { valor: 'settled', rotulo: traduzivel('Realizadas'), testid: 'filtro-situacao-settled' },
 ];
 
 /**
@@ -44,7 +45,7 @@ const OPCOES_SITUACAO: readonly OpcaoFiltro[] = [
 @Component({
   selector: 'app-filtros-mes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PainelFiltros, FiltroOpcoes, FiltroCategorias, FiltroTags],
+  imports: [TPipe, PainelFiltros, FiltroOpcoes, FiltroCategorias, FiltroTags],
   templateUrl: './filtros-mes.component.html',
   styleUrl: './filtros-mes.component.scss',
   styles: [ESTILO_SECAO_FILTRO],
@@ -65,7 +66,7 @@ export class FiltrosMesComponent {
   protected readonly rascunho = signal<FiltrosMes>(SEM_FILTROS);
   protected readonly opcoesSituacao = OPCOES_SITUACAO;
   protected readonly opcoesTipo = computed<OpcaoFiltro[]>(() => [
-    { valor: null, rotulo: 'Todos', testid: 'filtro-tipo-todos' },
+    { valor: null, rotulo: traduzivel('Todos'), testid: 'filtro-tipo-todos' },
     ...this.tipos().map((t) => ({ valor: t.id, rotulo: t.rotulo, testid: `filtro-tipo-${t.id}` })),
   ]);
 

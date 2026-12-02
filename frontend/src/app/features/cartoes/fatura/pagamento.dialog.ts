@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { FormsModule } from '@angular/forms';
-import { parseValueExpression, today } from '../../../core/money';
+import { parseTypedValue, today } from '../../../core/money';
 import { asProblem, problemMessage } from '../../../core/errors/problem-details';
 import { AmountInput } from '../../../shared/amount-input/amount-input';
 import { CampoData } from '../../../shared/campo-data/campo-data';
@@ -13,6 +13,7 @@ import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe, t } from '@/core/i18n';
 
 export interface PagamentoDialogData {
   cardId: string;
@@ -31,6 +32,7 @@ export interface PagamentoDialogData {
   selector: 'app-pagamento-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TPipe,
     ZardButtonComponent,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
@@ -40,15 +42,15 @@ export interface PagamentoDialogData {
     CampoData,
   ],
   template: `
-    <h2 z-dialog-title>{{ data.pagamento ? 'Editar pagamento' : 'Pagar fatura' }}</h2>
+    <h2 z-dialog-title>{{ data.pagamento ? ('Editar pagamento' | t) : ('Pagar fatura' | t) }}</h2>
     <div class="dialogo-corpo">
       <app-amount-input
-        label="Valor"
+        [label]="'Valor' | t"
         [ngModel]="valor()"
         (ngModelChange)="valor.set($event)"
         [ngModelOptions]="{ standalone: true }"
       />
-      <label for="pagamento-data">Data</label>
+      <label for="pagamento-data">{{ 'Data' | t }}</label>
       <app-campo-data
         class="campo-data"
         inputId="pagamento-data"
@@ -56,7 +58,7 @@ export interface PagamentoDialogData {
         (ngModelChange)="dataPagamento.set($event)"
         [ngModelOptions]="{ standalone: true }"
       />
-      <label for="pagamento-carteira">Carteira</label>
+      <label for="pagamento-carteira">{{ 'Carteira' | t }}</label>
       <select
         z-native-select
         id="pagamento-carteira"
@@ -69,12 +71,12 @@ export interface PagamentoDialogData {
         }
       </select>
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert" data-testid="erro-pagamento">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="erro-pagamento">{{ mensagem | t }}</p>
       }
     </div>
     <footer z-dialog-footer>
       <button z-button zType="outline" type="button" class="botao" (click)="ref.close(false)">
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
       <button
         z-button
@@ -84,7 +86,7 @@ export interface PagamentoDialogData {
         [disabled]="ocupado()"
         (click)="salvar()"
       >
-        {{ data.pagamento ? 'Salvar' : 'Pagar' }}
+        {{ data.pagamento ? ('Salvar' | t) : ('Pagar' | t) }}
       </button>
     </footer>
   `,
@@ -131,17 +133,17 @@ export class PagamentoDialog {
 
   protected salvar(): void {
     if (this.ocupado()) return;
-    const valor = parseValueExpression(this.valor());
+    const valor = parseTypedValue(this.valor());
     if (!valor.ok) {
-      this.erro.set('Informe um valor válido.');
+      this.erro.set(t('Informe um valor válido.'));
       return;
     }
     if (this.dataPagamento() === '') {
-      this.erro.set('Informe a data.');
+      this.erro.set(t('Informe a data.'));
       return;
     }
     if (this.carteira() === '') {
-      this.erro.set('Escolha uma carteira.');
+      this.erro.set(t('Escolha uma carteira.'));
       return;
     }
     const corpo = {
@@ -163,7 +165,7 @@ export class PagamentoDialog {
         this.ocupado.set(false);
         this.erro.set(
           asProblem(error)?.code === 'concurrency_conflict'
-            ? 'Este pagamento foi alterado em outro aparelho. Feche e abra de novo.'
+            ? t('Este pagamento foi alterado em outro aparelho. Feche e abra de novo.')
             : problemMessage(error),
         );
       },

@@ -28,6 +28,8 @@ data class CurrentInvoiceResponse(
     val shown: String = "current",
     /** Pediu a última não paga, mas não há fatura fechada em aberto: veio a atual. */
     val lastUnpaidMissing: Boolean = false,
+    /** Idioma e formatos da pessoa; servidor antigo não manda (vale o padrão). */
+    val preferences: WidgetPreferences? = null,
 )
 
 @Serializable

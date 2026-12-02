@@ -8,7 +8,7 @@ using FinMy.Infrastructure.Auth;
 
 namespace FinMy.Api.Endpoints.Profile;
 
-/// <summary>Contexto e perfil (US2/US5): <c>GET /me</c>, <c>PATCH /me</c>, <c>POST /me/password</c> e <c>PATCH /tenant</c> (contracts/openapi.yaml).</summary>
+/// <summary>Contexto e perfil (US2/US5): <c>GET /me</c>, <c>PATCH /me</c> (nome e preferências), <c>POST /me/password</c> e <c>PATCH /tenant</c> (contracts/openapi.yaml).</summary>
 public sealed class MeEndpoints : IEndpointModule
 {
     public void MapEndpoints(IEndpointRouteBuilder app)
@@ -24,9 +24,10 @@ public sealed class MeEndpoints : IEndpointModule
             return Results.Ok(new MeResponse(ToDto(result.User), ToDto(result.Tenant)));
         });
 
-        group.MapPatch("/me", async (RenameRequest body, UpdateMyNameHandler handler, CancellationToken cancellationToken) =>
+        group.MapPatch("/me", async (UpdateMeRequest body, UpdateMeHandler handler, CancellationToken cancellationToken) =>
         {
-            var result = await handler.HandleAsync(new UpdateMyNameCommand(body.Name), cancellationToken);
+            var command = new UpdateMeCommand(body.Name, body.Language, body.DateFormat, body.DecimalSeparator);
+            var result = await handler.HandleAsync(command, cancellationToken);
             return Results.Ok(new MeResponse(ToDto(result.User), ToDto(result.Tenant)));
         });
 
@@ -59,7 +60,7 @@ public sealed class MeEndpoints : IEndpointModule
         });
     }
 
-    private static UserDto ToDto(UserSummary user) => new(user.Id, user.Name, user.Email);
+    private static UserDto ToDto(UserSummary user) => UserDto.From(user);
 
     private static TenantDto ToDto(TenantSummary tenant) => new(tenant.Id, tenant.Name, tenant.Role.ToString().ToLowerInvariant());
 }

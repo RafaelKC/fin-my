@@ -1,38 +1,44 @@
 <main class="pagina">
-  <h1>{{ texto.titulo }}</h1>
+  <h1>{{ texto.titulo | t }}</h1>
 
   @if (pedidoValido) {
     @if (erro(); as mensagem) {
-      <div class="aviso" role="alert" data-testid="erro-autorizar">{{ mensagem }}</div>
+      <div class="aviso" role="alert" data-testid="erro-autorizar">{{ mensagem | t }}</div>
     }
     <p class="consentimento" data-testid="texto-consentimento">
-      {{ texto.nome }} {{ texto.permissao }} no Espaço
+      {{ texto.nome | t }} {{ texto.permissao | t }} {{ 'no Espaço' | t }}
       <strong data-testid="nome-do-espaco-consentimento">{{ espaco }}</strong>{{
-        texto.complemento
+        texto.complemento | t
       }}.
     </p>
     <p class="ajuda">
-      Você pode desconectar {{ android ? 'o app' : 'o Claude' }} a qualquer momento em Perfil →
-      Aplicativos conectados.
+      {{
+        (android
+          ? 'Você pode desconectar o app a qualquer momento em Perfil → Aplicativos conectados.'
+          : 'Você pode desconectar o Claude a qualquer momento em Perfil → Aplicativos conectados.'
+        ) | t
+      }}
     </p>
     @if (retornoParaApp(); as url) {
       <div class="acoes" data-testid="voltar-ao-app">
-        <p class="ajuda">Autorizado. Toque para voltar ao app.</p>
-        <a class="autorizar voltar" [href]="url">Voltar ao app</a>
+        <p class="ajuda">{{ 'Autorizado. Toque para voltar ao app.' | t }}</p>
+        <a class="autorizar voltar" [href]="url">{{ 'Voltar ao app' | t }}</a>
       </div>
     } @else {
       <div class="acoes">
         <button type="button" class="autorizar" [disabled]="enviando()" (click)="autorizar()">
-          {{ enviando() ? 'Autorizando…' : 'Autorizar' }}
+          {{ enviando() ? ('Autorizando…' | t) : ('Autorizar' | t) }}
         </button>
         <button type="button" class="cancelar" [disabled]="enviando()" (click)="cancelar()">
-          Cancelar
+          {{ 'Cancelar' | t }}
         </button>
       </div>
     }
   } @else {
     <div class="aviso" role="alert" data-testid="pedido-invalido">
-      <p>Pedido de autorização inválido. Volte ao Claude e adicione o conector de novo.</p>
+      <p>
+        {{ 'Pedido de autorização inválido. Volte ao Claude e adicione o conector de novo.' | t }}
+      </p>
     </div>
   }
 </main>

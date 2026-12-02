@@ -58,7 +58,7 @@ public sealed class SignUpHandler(
             access.Token,
             access.ExpiresAt,
             refresh.Token,
-            new UserSummary(user.Id, user.Name, user.Email),
+            UserSummary.From(user),
             new TenantSummary(tenant.Id, tenant.Name, member.Role));
     }
 }

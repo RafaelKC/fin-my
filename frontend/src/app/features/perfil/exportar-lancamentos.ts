@@ -6,6 +6,7 @@ import { today } from '../../core/money';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe, t } from '@/core/i18n';
 
 /** Limite do intervalo exportado (research R4, igual ao do servidor). */
 export const EXPORTAR_MAX_MESES = 120;
@@ -30,7 +31,7 @@ export function nomeDoArquivo(disposition: string | null): string | null {
 @Component({
   selector: 'app-exportar-lancamentos',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, CampoDirective, ReactiveFormsModule],
+  imports: [TPipe, ZardButtonComponent, CampoDirective, ReactiveFormsModule],
   templateUrl: './exportar-lancamentos.html',
   styleUrl: './exportar-lancamentos.scss',
 })
@@ -51,15 +52,15 @@ export class ExportarLancamentos {
     const { de, ate } = this.form.getRawValue();
     const meses = mesesNoIntervalo(de, ate);
     if (meses === null) {
-      this.erro.set('Informe o mês inicial e o final.');
+      this.erro.set(t('Informe o mês inicial e o final.'));
       return;
     }
     if (meses < 1) {
-      this.erro.set('O mês final não pode ser anterior ao inicial.');
+      this.erro.set(t('O mês final não pode ser anterior ao inicial.'));
       return;
     }
     if (meses > EXPORTAR_MAX_MESES) {
-      this.erro.set(`O período pode ter no máximo ${EXPORTAR_MAX_MESES} meses.`);
+      this.erro.set(t('O período pode ter no máximo {n} meses.', { n: EXPORTAR_MAX_MESES }));
       return;
     }
 
@@ -98,9 +99,9 @@ async function mensagemDoErro(error: unknown): Promise<string> {
       const problema = JSON.parse(await error.error.text()) as { detail?: string };
       if (problema.detail?.trim()) return problema.detail;
     } catch {
-      return MENSAGEM_ERRO_GENERICO;
+      return t(MENSAGEM_ERRO_GENERICO);
     }
-    return MENSAGEM_ERRO_GENERICO;
+    return t(MENSAGEM_ERRO_GENERICO);
   }
   return problemMessage(error);
 }

@@ -1,5 +1,5 @@
 <div class="amount">
-  <label class="amount__label" [attr.for]="'amount-field'">{{ label() }}</label>
+  <label class="amount__label" [attr.for]="'amount-field'">{{ label() | t }}</label>
   <input
     #field
     id="amount-field"
@@ -16,7 +16,7 @@
     [value]="text()"
     [attr.aria-invalid]="preview()?.ok === false"
     aria-describedby="amount-preview"
-    placeholder="0,00"
+    [placeholder]="placeholder()"
     (input)="onInput($event)"
     (blur)="touch()"
   />
@@ -31,14 +31,14 @@
   </p>
 
   @if (keypad()) {
-    <div class="keypad" role="group" aria-label="Teclado numérico">
-      @for (k of keys; track k.label) {
+    <div class="keypad" role="group" [attr.aria-label]="'Teclado numérico' | t">
+      @for (k of keys(); track k.label) {
         <button
           type="button"
           class="keypad__key"
           [class.keypad__key--wide]="k.wide"
           [class.keypad__key--op]="ehOperador(k)"
-          [attr.aria-label]="k.ariaLabel"
+          [attr.aria-label]="k.ariaLabel | t"
           [disabled]="disabled()"
           (click)="isBackspace(k) ? backspace() : press(k)"
         >

@@ -134,7 +134,7 @@ Telas (Angular; as públicas são `/entrar`, `/criar-conta`, `/esqueci-senha` e 
 | `/painel`, `/painel/:ano` | Painel do ano (aba Home da planilha): "Agora" (saldos, faturas próximas, pendências, acertos), tabela Previsto/Realizado dos 12 meses e gráfico; cartão "Continuar configuração" |
 | `/planejamento`, `/planejamento/:ano` | Grade do ano (linhas por descrição, colunas por mês) com edição inline, "Nova linha", "Preencher meses", "Transformar em recorrência" e "Copiar do ano anterior" (computador); no celular, rolagem horizontal e edição da célula por diálogo |
 | `/primeiros-passos/:etapa` | Guia de 5 etapas (carteiras, cartões, tags de acerto, parcelamentos em andamento, recorrências); abre sozinho na conta nova |
-| `/perfil` | Nome do usuário e do Espaço, troca de senha, tela inicial (Mês ou Painel), exportar lançamentos (CSV), sair |
+| `/perfil` | Nome do usuário e do Espaço, troca de senha, idioma (pt-BR/English), formato de data e separador decimal, tela inicial (Mês ou Painel), exportar lançamentos (CSV), sair |
 
 API (`/api/v1`, tudo com sessão; contrato em
 [`specs/002-carteiras-e-lancamentos/contracts/openapi.yaml`](specs/002-carteiras-e-lancamentos/contracts/openapi.yaml) e [`specs/003-cartoes-e-faturas/contracts/openapi.yaml`](specs/003-cartoes-e-faturas/contracts/openapi.yaml) e [`specs/004-tags-e-acertos/contracts/openapi.yaml`](specs/004-tags-e-acertos/contracts/openapi.yaml); a 007 em [`specs/007-planejamento-anual/contracts/api.md`](specs/007-planejamento-anual/contracts/api.md)).

@@ -4,7 +4,7 @@ import { Icone } from '@/shared/ui/icone';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, concatMap, of, switchMap, tap } from 'rxjs';
 import { asProblem, problemMessage } from '../../core/errors/problem-details';
-import { parseValueExpression, today, valueExpressionMessages } from '../../core/money';
+import { parseTypedValue, today, valueExpressionMessage } from '../../core/money';
 import { centavosParaCampo } from '../carteiras/carteira-form.page';
 import { Wallet } from '../carteiras/wallet.models';
 import { WalletsService } from '../carteiras/wallets.service';
@@ -30,7 +30,6 @@ import {
   linhaVazia,
   mesclar,
   mesesDoAno,
-  nomeDoMes,
   primeiroMesComValor,
   resumoDosMeses,
   textoInicial,
@@ -52,6 +51,7 @@ import { PlanningService } from './planning.service';
 import { PreencherData, PreencherDialog, PreencherResultado } from './preencher.dialog';
 import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { TPipe, nomeDoMesNaFrase, t } from '@/core/i18n';
 
 /** Largura a partir da qual a visão "Planilha" fica disponível (011 RD-010). */
 const DESKTOP = '(min-width: 1024px)';
@@ -67,7 +67,15 @@ export type Visao = 'meses' | 'planilha';
 @Component({
   selector: 'app-planejamento-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, Icone, RouterLink, GradeAnual, MesPlanejamento, ResumoMeses],
+  imports: [
+    TPipe,
+    ZardButtonComponent,
+    Icone,
+    RouterLink,
+    GradeAnual,
+    MesPlanejamento,
+    ResumoMeses,
+  ],
   templateUrl: './planejamento.page.html',
   styleUrl: './planejamento.page.scss',
 })
@@ -147,7 +155,7 @@ export class PlanejamentoPage {
     (this.grade()?.invoiceRows ?? []).map((f) => ({
       id: `invoice:${f.creditCardId}`,
       tipo: 'invoice',
-      rotulo: `Fatura ${f.creditCardName}`,
+      rotulo: t('Fatura {cartao}', { cartao: f.creditCardName }),
       arquivada: f.archived,
       nova: false,
       cells: f.cells,
@@ -257,7 +265,7 @@ export class PlanejamentoPage {
       return;
     }
     const data: CelulaData = {
-      titulo: `${linha.rotulo} — ${nomeDoMes(cell.month).toLowerCase()}`,
+      titulo: `${linha.rotulo} — ${nomeDoMesNaFrase(cell.month)}`,
       valorInicial: textoInicial(cell),
       ajuda: ajudaDaCelula(linha, cell.month, celulaPlanejada(cell)),
     };
@@ -275,7 +283,7 @@ export class PlanejamentoPage {
   }
 
   private rotuloDaCelula(linha: LinhaTabela, mes: string): string {
-    return `${linha.rotulo}, ${nomeDoMes(mes).toLowerCase()}`;
+    return `${linha.rotulo}, ${nomeDoMesNaFrase(mes)}`;
   }
 
   private enfileirar(linha: LinhaTabela, mes: string, texto: string): void {
@@ -285,10 +293,10 @@ export class PlanejamentoPage {
     const vazio = texto.trim() === '';
     if (vazio && cell !== undefined && textoInicial(cell) === '') return;
     if (!vazio) {
-      const analise = parseValueExpression(texto, false);
+      const analise = parseTypedValue(texto, false);
       if (!analise.ok) {
         this.erro.set(
-          `${this.rotuloDaCelula(linha, mes)}: ${valueExpressionMessages[analise.error]}`,
+          `${this.rotuloDaCelula(linha, mes)}: ${valueExpressionMessage(analise.error)}`,
         );
         return;
       }
@@ -411,7 +419,7 @@ export class PlanejamentoPage {
       .find((l) => l.key === key);
     const temValor = r.amount !== '' && r.months.length > 0;
     if (existente && !temValor) {
-      this.erro.set(`Já existe um item "${existente.description}" deste tipo.`);
+      this.erro.set(t('Já existe um item "{nome}" deste tipo.', { nome: existente.description }));
       return;
     }
     this.erro.set(null);
@@ -442,7 +450,7 @@ export class PlanejamentoPage {
     const mes = this.mesAberto();
     const meses = this.meses();
     const data: PreencherData = {
-      titulo: `Repetir em vários meses — ${linha.rotulo}`,
+      titulo: t('Repetir em vários meses — {item}', { item: linha.rotulo }),
       ehCartao: !!linha.fatura,
       meses,
       mesesComValor: linha.cells.filter((c) => celulaPlanejada(c)).map((c) => c.month),
@@ -584,31 +592,38 @@ export class PlanejamentoPage {
 
 /** Texto do diálogo de valor: o que acontece ao salvar (011 RD-005). */
 function ajudaDaCelula(linha: LinhaTabela, mes: string, temValor: boolean): string {
-  const nome = nomeDoMes(mes).toLowerCase();
+  const nome = nomeDoMesNaFrase(mes);
   if (linha.fatura) {
-    return (
-      `Quanto você espera gastar no cartão ${linha.fatura.creditCardName} na fatura de ${nome}. ` +
-      'Não cria compra: até a fatura fechar, o previsto usa o maior valor entre a estimativa e o ' +
-      'que já foi lançado. Deixe vazio para remover a estimativa.'
+    return t(
+      'Quanto você espera gastar no cartão {cartao} na fatura de {mes}. Não cria compra: até a fatura fechar, o previsto usa o maior valor entre a estimativa e o que já foi lançado. Deixe vazio para remover a estimativa.',
+      { cartao: linha.fatura.creditCardName, mes: nome },
     );
   }
   if (temValor) {
-    return `Altera o lançamento previsto de ${nome}. Use "Limpar" para excluí-lo.`;
+    return t('Altera o lançamento previsto de {mes}. Use "Limpar" para excluí-lo.', { mes: nome });
   }
-  return (
-    `Cria um lançamento previsto "${linha.rotulo}" em ${nome}. Ele aparece na tela do mês e no ` +
-    'Painel; quando acontecer, é só efetivá-lo.'
+  return t(
+    'Cria um lançamento previsto "{item}" em {mes}. Ele aparece na tela do mês e no Painel; quando acontecer, é só efetivá-lo.',
+    { item: linha.rotulo, mes: nome },
   );
 }
 
 function textoDoPreenchimento(criados: number, pulados: number): string {
-  const criou = criados === 1 ? '1 mês preenchido' : `${criados} meses preenchidos`;
+  const criou = criados === 1 ? t('1 mês preenchido') : t('{n} meses preenchidos', { n: criados });
   if (pulados === 0) return `${criou}.`;
-  return `${criou}; ${pulados === 1 ? '1 mês já tinha' : `${pulados} meses já tinham`} valor e foi pulado.`;
+  const pulou =
+    pulados === 1
+      ? t('1 mês já tinha valor e foi pulado.')
+      : t('{n} meses já tinham valor e foi pulado.', { n: pulados });
+  return `${criou}; ${pulou}`;
 }
 
 function textoDaCopia(criados: number, pulados: number): string {
-  const criou = criados === 1 ? '1 item copiado' : `${criados} itens copiados`;
+  const criou = criados === 1 ? t('1 item copiado') : t('{n} itens copiados', { n: criados });
   if (pulados === 0) return `${criou}.`;
-  return `${criou}; ${pulados === 1 ? '1 já tinha' : `${pulados} já tinham`} valor e foi pulado.`;
+  const pulou =
+    pulados === 1
+      ? t('1 já tinha valor e foi pulado.')
+      : t('{n} já tinham valor e foi pulado.', { n: pulados });
+  return `${criou}; ${pulou}`;
 }

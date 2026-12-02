@@ -7,7 +7,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
 import { startWith } from 'rxjs/operators';
 import { asProblem, problemMessage } from '../../core/errors/problem-details';
-import { formatBrl, parseValueExpression, valueExpressionMessages } from '../../core/money';
+import { formatBrl, parseTypedValue, valueExpressionMessage } from '../../core/money';
 import { centavosParaCampo } from '../carteiras/carteira-form.page';
 import { ConfirmarDialog, ConfirmarData, ConfirmarResultado } from '../carteiras/confirmar.dialog';
 import { Wallet } from '../carteiras/wallet.models';
@@ -18,14 +18,16 @@ import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe, t, traduzivel } from '@/core/i18n';
 
-const TEM_COMPRAS = 'Este cartão tem compras ou pagamentos. Você pode arquivá-lo.';
+const TEM_COMPRAS = traduzivel('Este cartão tem compras ou pagamentos. Você pode arquivá-lo.');
 
 /** Telas `/cartoes/novo` e `/cartoes/:id/editar` (US1; FR-001, RT-11). */
 @Component({
   selector: 'app-cartao-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TPipe,
     BancoPicker,
     ZardButtonComponent,
     CampoDirective,
@@ -79,10 +81,10 @@ export class CartaoFormPage {
   /** Pré-visualização "= R$ 3.000,00", "Sem limite" ou a mensagem de erro do parser (RT-05). */
   protected previaLimite(): { ok: boolean; texto: string } {
     const texto = this.limiteTexto().trim();
-    if (texto === '') return { ok: true, texto: 'Sem limite' };
-    const r = parseValueExpression(texto, true);
-    if (!r.ok) return { ok: false, texto: valueExpressionMessages[r.error] };
-    if (r.cents < 0) return { ok: false, texto: 'O limite não pode ser negativo.' };
+    if (texto === '') return { ok: true, texto: t('Sem limite') };
+    const r = parseTypedValue(texto, true);
+    if (!r.ok) return { ok: false, texto: valueExpressionMessage(r.error) };
+    if (r.cents < 0) return { ok: false, texto: t('O limite não pode ser negativo.') };
     return { ok: true, texto: `= ${formatBrl(r.cents)}` };
   }
 
@@ -121,7 +123,7 @@ export class CartaoFormPage {
           this.carregando.set(false);
           this.erro.set(
             asProblem(error)?.code === 'not_found'
-              ? 'Cartão não encontrado.'
+              ? t('Cartão não encontrado.')
               : problemMessage(error),
           );
         },
@@ -132,8 +134,8 @@ export class CartaoFormPage {
     const c = this.form.controls.name;
     if ((this.tentou() || c.touched) && c.errors) {
       return c.errors['required']
-        ? 'Informe o nome do cartão.'
-        : `O nome pode ter até ${NOME_CARTAO_MAX} caracteres.`;
+        ? t('Informe o nome do cartão.')
+        : t('O nome pode ter até {n} caracteres.', { n: NOME_CARTAO_MAX });
     }
     return this.erroNome();
   }
@@ -141,14 +143,14 @@ export class CartaoFormPage {
   protected erroDoDia(campo: 'closingDay' | 'dueDay'): string | null {
     const c = this.form.controls[campo];
     if ((this.tentou() || c.touched) && c.errors) {
-      return 'Informe um dia de 1 a 31.';
+      return t('Informe um dia de 1 a 31.');
     }
     return null;
   }
 
   protected erroDaCarteira(): string | null {
     const c = this.form.controls.paymentWalletId;
-    if ((this.tentou() || c.touched) && c.errors) return 'Escolha a carteira de pagamento.';
+    if ((this.tentou() || c.touched) && c.errors) return t('Escolha a carteira de pagamento.');
     return this.erroCarteira();
   }
 
@@ -213,13 +215,15 @@ export class CartaoFormPage {
     if (!atual || this.ocupado()) return;
     this.erro.set(null);
     if (atual.hasPurchases) {
-      this.erro.set(TEM_COMPRAS);
+      this.erro.set(t(TEM_COMPRAS));
       return;
     }
     const data: ConfirmarData = {
-      titulo: 'Excluir cartão',
-      mensagem: `Excluir "${atual.name}" definitivamente? Isso não pode ser desfeito.`,
-      confirmar: 'Excluir',
+      titulo: t('Excluir cartão'),
+      mensagem: t('Excluir "{nome}" definitivamente? Isso não pode ser desfeito.', {
+        nome: atual.name,
+      }),
+      confirmar: t('Excluir'),
     };
     this.dialog
       .open<ConfirmarDialog, ConfirmarData, ConfirmarResultado>(ConfirmarDialog, { data })
@@ -252,11 +256,15 @@ export class CartaoFormPage {
         this.ocupado.set(false);
         const problem = asProblem(error);
         if (problem?.code === 'credit_card.name_taken') {
-          this.erroNome.set(problem.detail || 'Já existe um cartão com esse nome.');
+          this.erroNome.set(
+            problem.detail ? t(problem.detail) : t('Já existe um cartão com esse nome.'),
+          );
           return;
         }
         if (problem?.code === 'wallet.archived' || problem?.code === 'wallet.required') {
-          this.erroCarteira.set(problem.detail || 'Escolha outra carteira de pagamento.');
+          this.erroCarteira.set(
+            problem.detail ? t(problem.detail) : t('Escolha outra carteira de pagamento.'),
+          );
           return;
         }
         this.erro.set(problemMessage(error));

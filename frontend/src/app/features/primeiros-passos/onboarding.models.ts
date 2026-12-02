@@ -1,3 +1,4 @@
+import { traduzivel } from '@/core/i18n';
 /** Chaves das etapas no contrato (`PUT /onboarding/steps/{step}`, 006 research R3). */
 export type EtapaChave = 'wallets' | 'cards' | 'settlement_tags' | 'installments' | 'recurrences';
 
@@ -23,35 +24,42 @@ export const ETAPAS: readonly Etapa[] = [
   {
     chave: 'wallets',
     slug: 'carteiras',
-    titulo: 'Carteiras',
-    explicacao:
+    titulo: traduzivel('Carteiras'),
+    explicacao: traduzivel(
       'Cadastre cada conta ou carteira onde você guarda dinheiro e informe o saldo que está na conta hoje.',
+    ),
   },
   {
     chave: 'cards',
     slug: 'cartoes',
-    titulo: 'Cartões',
-    explicacao: 'Cadastre seus cartões de crédito com o dia de fechamento e o de vencimento.',
+    titulo: traduzivel('Cartões'),
+    explicacao: traduzivel(
+      'Cadastre seus cartões de crédito com o dia de fechamento e o de vencimento.',
+    ),
   },
   {
     chave: 'settlement_tags',
     slug: 'pessoas',
-    titulo: 'Pessoas que te devolvem dinheiro',
-    explicacao:
+    titulo: traduzivel('Pessoas que te devolvem dinheiro'),
+    explicacao: traduzivel(
       'Quem costuma te devolver dinheiro de gastos divididos? Cadastre cada pessoa para acompanhar quanto ela te deve.',
+    ),
   },
   {
     chave: 'installments',
     slug: 'parcelamentos',
-    titulo: 'Parcelamentos em andamento',
-    explicacao:
+    titulo: traduzivel('Parcelamentos em andamento'),
+    explicacao: traduzivel(
       'Compras parceladas no cartão que ainda têm parcelas a pagar: marque "Parcelamento em andamento" e informe a próxima parcela.',
+    ),
   },
   {
     chave: 'recurrences',
     slug: 'contas-fixas',
-    titulo: 'Contas fixas e salário',
-    explicacao: 'Cadastre o que se repete todo mês, como salário, aluguel e assinaturas.',
+    titulo: traduzivel('Contas fixas e salário'),
+    explicacao: traduzivel(
+      'Cadastre o que se repete todo mês, como salário, aluguel e assinaturas.',
+    ),
   },
 ];
 

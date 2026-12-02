@@ -1,5 +1,6 @@
-import { formatBrl, parseValueExpression, splitMoney } from '../../core/money';
+import { formatBrl, parseTypedValue, splitMoney } from '../../core/money';
 import { SplitInput } from './entry.models';
+import { t, traduzivel } from '@/core/i18n';
 
 export const PARTES_MIN = 2;
 export const PARTES_MAX = 10;
@@ -12,7 +13,7 @@ export interface ParteDivisao {
   valor: string;
 }
 
-export const ROTULO_EU = 'Eu (sem tag de acerto)';
+export const ROTULO_EU = traduzivel('Eu (sem tag de acerto)');
 
 /** Partes iniciais: "Eu" e uma parte ainda sem tag escolhida (a pessoa escolhe a de acerto). */
 export function partesIniciais(tagDeAcerto: string | null): ParteDivisao[] {
@@ -53,7 +54,7 @@ export function calcularDivisao(
       valores: partes.map(() => null),
       diferenca: 0,
       aviso: null,
-      erro: `Divida em ${PARTES_MIN} a ${PARTES_MAX} partes.`,
+      erro: t('Divida em {min} a {max} partes.', { min: PARTES_MIN, max: PARTES_MAX }),
     };
   }
 
@@ -63,7 +64,7 @@ export function calcularDivisao(
       valores: partes.map(() => null),
       diferenca: 0,
       aviso: null,
-      erro: 'Não repita a mesma pessoa nas partes.',
+      erro: t('Não repita a mesma pessoa nas partes.'),
     };
   }
 
@@ -72,7 +73,7 @@ export function calcularDivisao(
       valores: partes.map(() => null),
       diferenca: 0,
       aviso: null,
-      erro: 'Só uma parte "Eu".',
+      erro: t('Só uma parte "Eu".'),
     };
   }
 
@@ -81,7 +82,7 @@ export function calcularDivisao(
       valores: partes.map(() => null),
       diferenca: 0,
       aviso: null,
-      erro: 'Informe o valor total.',
+      erro: t('Informe o valor total.'),
     };
   }
 
@@ -91,7 +92,7 @@ export function calcularDivisao(
         valores: partes.map(() => null),
         diferenca: 0,
         aviso: null,
-        erro: 'O valor é pequeno demais para essa divisão.',
+        erro: t('O valor é pequeno demais para essa divisão.'),
       };
     }
     return {
@@ -103,17 +104,19 @@ export function calcularDivisao(
   }
 
   const valores = partes.map((p) => {
-    const r = parseValueExpression(p.valor);
+    const r = parseTypedValue(p.valor);
     return r.ok ? r.cents : null;
   });
   if (valores.some((v) => v === null)) {
-    return { valores, diferenca: 0, aviso: null, erro: 'Informe o valor de cada parte.' };
+    return { valores, diferenca: 0, aviso: null, erro: t('Informe o valor de cada parte.') };
   }
   const soma = (valores as number[]).reduce((a, b) => a + b, 0);
   const diferenca = totalCents - soma;
   if (diferenca === 0) return { valores, diferenca, aviso: null, erro: null };
   const aviso =
-    diferenca > 0 ? `Faltam ${formatBrl(diferenca)}` : `Sobram ${formatBrl(-diferenca)}`;
+    diferenca > 0
+      ? t('Faltam {valor}', { valor: formatBrl(diferenca) })
+      : t('Sobram {valor}', { valor: formatBrl(-diferenca) });
   return { valores, diferenca, aviso, erro: aviso };
 }
 

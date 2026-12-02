@@ -11,12 +11,15 @@ import { Icone } from '@/shared/ui/icone';
 import { VoltarService } from './core/native/voltar.service';
 import { WidgetBridgeService } from './core/native/widget-bridge.service';
 import { AcentoService } from './core/tema/acento.service';
+import { t } from '@/core/i18n';
+import { PreferenciasService } from './core/i18n/preferencias.service';
+import { TPipe } from '@/core/i18n';
 
 /** Cor da barra do sistema (PWA) em cada tema; a mesma do fundo do app. */
 const COR_TEMA = { light: '#f9f9fb', dark: '#151519' } as const;
 
 @Component({
-  imports: [RouterOutlet, ZardSonnerComponent, Icone],
+  imports: [TPipe, RouterOutlet, ZardSonnerComponent, Icone],
   selector: 'app-root',
   templateUrl: './app.html',
 })
@@ -36,6 +39,8 @@ export class App {
   constructor() {
     // App Android: o Voltar fecha o diálogo aberto (o Lançar) e só sai do app na primeira tela.
     inject(VoltarService).iniciar();
+    // Idioma, formato de data e separador decimal da pessoa (servidor + cache local).
+    inject(PreferenciasService);
 
     effect(() => {
       const meta = this.documento.querySelector('meta[name="theme-color"]');
@@ -66,7 +71,7 @@ export class App {
         )
         .subscribe(() =>
           avisos
-            .open('Nova versão do Fin-My disponível.', 'Atualizar', { duration: Infinity })
+            .open(t('Nova versão do Fin-My disponível.'), t('Atualizar'), { duration: Infinity })
             .onAction()
             .subscribe(() => janela?.location.reload()),
         );

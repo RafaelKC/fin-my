@@ -2,8 +2,14 @@ using FinMy.Api.Endpoints.Auth;
 
 namespace FinMy.Api.Endpoints.Profile;
 
-/// <summary>Corpo de <c>PATCH /api/v1/me</c> e <c>PATCH /api/v1/tenant</c>.</summary>
+/// <summary>Corpo de <c>PATCH /api/v1/tenant</c>.</summary>
 public sealed record RenameRequest(string? Name);
+
+/// <summary>
+/// Corpo de <c>PATCH /api/v1/me</c>: nome e/ou preferências de exibição; campo ausente mantém o valor atual (sem nenhuma
+/// preferência, o nome é obrigatório).
+/// </summary>
+public sealed record UpdateMeRequest(string? Name, string? Language, string? DateFormat, string? DecimalSeparator);
 
 /// <summary>Corpo de <c>POST /api/v1/me/password</c>.</summary>
 public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);

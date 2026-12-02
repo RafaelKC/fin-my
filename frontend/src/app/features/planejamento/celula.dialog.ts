@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { parseValueExpression, valueExpressionMessages } from '../../core/money';
+import { parseTypedValue, valueExpressionMessage } from '../../core/money';
 import { AmountInput } from '../../shared/amount-input/amount-input';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
+import { TPipe } from '@/core/i18n';
 
 export interface CelulaData {
   titulo: string;
@@ -22,6 +23,7 @@ export type CelulaResultado = string | null;
   selector: 'app-celula-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TPipe,
     ZardButtonComponent,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
@@ -37,7 +39,7 @@ export type CelulaResultado = string | null;
       }
       <app-amount-input [formControl]="valor" />
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert">{{ mensagem }}</p>
+        <p class="erro" role="alert">{{ mensagem | t }}</p>
       }
     </div>
     <footer z-dialog-footer>
@@ -50,7 +52,7 @@ export type CelulaResultado = string | null;
           data-testid="celula-limpar"
           (click)="ref.close('')"
         >
-          Limpar
+          {{ 'Limpar' | t }}
         </button>
       }
       <button
@@ -61,7 +63,7 @@ export type CelulaResultado = string | null;
         data-testid="cancelar"
         (click)="ref.close(null)"
       >
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
       <button
         z-button
@@ -70,7 +72,7 @@ export type CelulaResultado = string | null;
         data-testid="celula-salvar"
         (click)="salvar()"
       >
-        Salvar
+        {{ 'Salvar' | t }}
       </button>
     </footer>
   `,
@@ -87,9 +89,9 @@ export class CelulaDialog {
       this.ref.close('');
       return;
     }
-    const analise = parseValueExpression(texto, false);
+    const analise = parseTypedValue(texto, false);
     if (!analise.ok) {
-      this.erro.set(valueExpressionMessages[analise.error]);
+      this.erro.set(valueExpressionMessage(analise.error));
       return;
     }
     this.ref.close(texto);

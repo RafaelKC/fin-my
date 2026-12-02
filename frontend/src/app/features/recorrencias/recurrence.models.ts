@@ -1,3 +1,4 @@
+import { traduzivel } from '@/core/i18n';
 export type RecurrenceKind = 'income' | 'expense' | 'card_purchase';
 export type RecurrenceEndType = 'none' | 'until_month' | 'after_count';
 export type ReferenceMonthRule = 'same_month' | 'next_month';
@@ -82,26 +83,26 @@ export interface RecurrenceDeleted {
 }
 
 export const RECURRENCE_KINDS: readonly { value: RecurrenceKind; label: string }[] = [
-  { value: 'expense', label: 'Saída' },
-  { value: 'income', label: 'Entrada' },
-  { value: 'card_purchase', label: 'Compra no cartão' },
+  { value: 'expense', label: traduzivel('Saída') },
+  { value: 'income', label: traduzivel('Entrada') },
+  { value: 'card_purchase', label: traduzivel('Compra no cartão') },
 ];
 
 export const RECURRENCE_END_TYPES: readonly { value: RecurrenceEndType; label: string }[] = [
-  { value: 'none', label: 'Sem fim' },
-  { value: 'until_month', label: 'Até um mês' },
-  { value: 'after_count', label: 'Após N ocorrências' },
+  { value: 'none', label: traduzivel('Sem fim') },
+  { value: 'until_month', label: traduzivel('Até um mês') },
+  { value: 'after_count', label: traduzivel('Após N ocorrências') },
 ];
 
 export const REFERENCE_MONTH_RULES: readonly { value: ReferenceMonthRule; label: string }[] = [
-  { value: 'same_month', label: 'Mesmo mês da data' },
-  { value: 'next_month', label: 'Mês seguinte à data' },
+  { value: 'same_month', label: traduzivel('Mesmo mês da data') },
+  { value: 'next_month', label: traduzivel('Mês seguinte à data') },
 ];
 
 export const REVIEW_MESSAGES: Record<RecurrenceReviewReason, string> = {
-  wallet_archived: 'Revise: carteira arquivada',
-  card_archived: 'Revise: cartão arquivado',
-  tag_archived: 'Revise: tag arquivada',
+  wallet_archived: traduzivel('Revise: carteira arquivada'),
+  card_archived: traduzivel('Revise: cartão arquivado'),
+  tag_archived: traduzivel('Revise: tag arquivada'),
 };
 
 export const OCORRENCIAS_MAX = 360;

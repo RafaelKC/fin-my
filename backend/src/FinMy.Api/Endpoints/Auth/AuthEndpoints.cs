@@ -33,7 +33,7 @@ public sealed class AuthEndpoints : IEndpointModule
         var body = new SessionResponse(
             result.AccessToken,
             result.AccessTokenExpiresAt,
-            new UserDto(result.User.Id, result.User.Name, result.User.Email),
+            UserDto.From(result.User),
             new TenantDto(result.Tenant.Id, result.Tenant.Name, result.Tenant.Role.ToString().ToLowerInvariant()));
 
         return TypedResults.Json(body, statusCode: StatusCodes.Status201Created);

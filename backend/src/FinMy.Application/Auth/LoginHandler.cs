@@ -65,7 +65,7 @@ public sealed class LoginHandler(
             access.Token,
             access.ExpiresAt,
             refresh.Token,
-            new UserSummary(user.Id, user.Name, user.Email),
+            UserSummary.From(user),
             new TenantSummary(account.Tenant.Id, account.Tenant.Name, account.Member.Role));
     }
 

@@ -33,11 +33,12 @@ import {
 import { SettlementItem, SettlementRow } from './settlement.models';
 import { SettlementsService } from './settlements.service';
 import { ZardButtonComponent } from '@/shared/components/button';
+import { TPipe, t, traduzivel } from '@/core/i18n';
 
 const ROTULO_NUMERO: Record<NumeroDetalhavel, string> = {
-  spent: 'Gasto',
-  charged: 'Cobrado',
-  received: 'Recebido',
+  spent: traduzivel('Gasto'),
+  charged: traduzivel('Cobrado'),
+  received: traduzivel('Recebido'),
 };
 
 /** Número aberto (lista de lançamentos) de um cartão de acerto. */
@@ -55,7 +56,7 @@ interface Aberto {
 @Component({
   selector: 'app-acertos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, BrlPipe, Icone, RouterLink, ...ZardChartImports],
+  imports: [TPipe, ZardButtonComponent, BrlPipe, Icone, RouterLink, ...ZardChartImports],
   templateUrl: './acertos.page.html',
   styleUrl: './acertos.page.scss',
 })
@@ -74,7 +75,7 @@ export class AcertosPage {
   /** Gráfico "quanto cada pessoa deve" (Zard chart); os números exatos estão nos cartões. */
   protected readonly comGrafico = inject(NGX_ECHARTS_CONFIG, { optional: true }) !== null;
   protected readonly configGrafico: ZardChartConfig = {
-    saldo: { label: 'Saldo acumulado', color: 'var(--chart-3)' },
+    saldo: { label: t('Saldo acumulado'), color: 'var(--chart-3)' },
   };
   protected readonly seriesGrafico: ZardChartSeries[] = [
     { dataKey: 'saldo', type: 'bar', radius: [0, 6, 6, 0] },
@@ -145,7 +146,7 @@ export class AcertosPage {
   }
 
   protected rotulo(numero: NumeroDetalhavel): string {
-    return ROTULO_NUMERO[numero];
+    return t(ROTULO_NUMERO[numero]);
   }
 
   protected ir(delta: -1 | 1): void {

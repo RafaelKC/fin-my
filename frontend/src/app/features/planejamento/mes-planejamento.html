@@ -9,7 +9,7 @@
       (click)="voltar.emit()"
     >
       <app-icone nome="calendar_month" />
-      Ver o ano de {{ ano() }}
+      {{ 'Ver o ano de {ano}' | t: { ano: ano() } }}
     </button>
   </div>
 
@@ -17,18 +17,20 @@
     <button
       type="button"
       class="seta"
-      aria-label="Mês anterior"
+      [attr.aria-label]="'Mês anterior' | t"
       data-testid="mes-plano-anterior"
       [disabled]="primeiro()"
       (click)="trocarMes.emit(-1)"
     >
       <app-icone nome="chevron_left" />
     </button>
-    <h2 class="titulo" data-testid="mes-plano-titulo">{{ nome() }} de {{ ano() }}</h2>
+    <h2 class="titulo" data-testid="mes-plano-titulo">
+      {{ '{mes} de {ano}' | t: { mes: nome(), ano: ano() } }}
+    </h2>
     <button
       type="button"
       class="seta"
-      aria-label="Próximo mês"
+      [attr.aria-label]="'Próximo mês' | t"
       data-testid="mes-plano-seguinte"
       [disabled]="ultimo()"
       (click)="trocarMes.emit(1)"
@@ -40,21 +42,25 @@
   @if (resumo(); as r) {
     <dl class="resumo" data-testid="mes-plano-resumo">
       <div>
-        <dt>Entradas planejadas</dt>
+        <dt>{{ 'Entradas planejadas' | t }}</dt>
         <dd data-testid="mes-plano-entradas">{{ r.entradasPrevistas | brl }}</dd>
         @if (r.entradasRealizadas !== null) {
-          <dd class="realizado">realizado {{ r.entradasRealizadas | brl }}</dd>
+          <dd class="realizado">
+            {{ 'realizado {valor}' | t: { valor: (r.entradasRealizadas | brl) } }}
+          </dd>
         }
       </div>
       <div>
-        <dt>Saídas planejadas</dt>
+        <dt>{{ 'Saídas planejadas' | t }}</dt>
         <dd data-testid="mes-plano-saidas">{{ r.saidasPrevistas | brl }}</dd>
         @if (r.saidasRealizadas !== null) {
-          <dd class="realizado">realizado {{ r.saidasRealizadas | brl }}</dd>
+          <dd class="realizado">
+            {{ 'realizado {valor}' | t: { valor: (r.saidasRealizadas | brl) } }}
+          </dd>
         }
       </div>
       <div>
-        <dt>{{ r.resultadoPrevisto < 0 ? 'Falta prevista' : 'Sobra prevista' }}</dt>
+        <dt>{{ r.resultadoPrevisto < 0 ? ('Falta prevista' | t) : ('Sobra prevista' | t) }}</dt>
         <dd
           data-testid="mes-plano-resultado"
           [class.negativo]="r.resultadoPrevisto < 0"
@@ -64,7 +70,7 @@
         </dd>
       </div>
       <div>
-        <dt>Saldo no fim do mês</dt>
+        <dt>{{ 'Saldo no fim do mês' | t }}</dt>
         <dd data-testid="mes-plano-saldo" [class.negativo]="r.saldoFinalPrevisto < 0">
           {{ r.saldoFinalPrevisto | brl }}
         </dd>
@@ -75,15 +81,17 @@
   <div class="acoes-mes">
     <button z-button type="button" data-testid="novo-item-mes" (click)="novoItem.emit()">
       <app-icone nome="add" />
-      Novo item em {{ nome().toLowerCase() }}
+      {{ 'Novo item em {mes}' | t: { mes: nomeNaFrase() } }}
     </button>
     <a z-button zType="outline" [routerLink]="['/mes', mes()]" data-testid="ver-mes">
       <app-icone nome="calendar_month" />
-      Ver lançamentos do mês
+      {{ 'Ver lançamentos do mês' | t }}
     </a>
   </div>
 
-  <p class="dica">Toque num item para mudar o valor planejado de {{ nome().toLowerCase() }}.</p>
+  <p class="dica">
+    {{ 'Toque num item para mudar o valor planejado de {mes}.' | t: { mes: nomeNaFrase() } }}
+  </p>
 
   @for (s of secoes(); track s.id) {
     <section
@@ -92,11 +100,13 @@
       [attr.aria-labelledby]="'t-' + s.id"
     >
       <header>
-        <h3 [id]="'t-' + s.id"><app-icone [nome]="s.icone" />{{ s.titulo }}</h3>
-        <p class="ajuda">{{ s.ajuda }}</p>
+        <h3 [id]="'t-' + s.id"><app-icone [nome]="s.icone" />{{ s.titulo | t }}</h3>
+        <p class="ajuda">{{ s.ajuda | t }}</p>
       </header>
       @if (s.comValor.length === 0 && !(mostrarVazios() && s.semValor.length > 0)) {
-        <p class="nada" data-testid="secao-vazia">Nada planejado em {{ nome().toLowerCase() }}.</p>
+        <p class="nada" data-testid="secao-vazia">
+          {{ 'Nada planejado em {mes}.' | t: { mes: nomeNaFrase() } }}
+        </p>
       }
       <ul class="itens">
         @for (l of s.comValor; track l.id) {
@@ -123,11 +133,14 @@
     >
       <app-icone [nome]="mostrarVazios() ? 'expand_less' : 'expand_more'" />
       @if (mostrarVazios()) {
-        Esconder itens sem valor
+        {{ 'Esconder itens sem valor' | t }}
       } @else {
-        Mostrar {{ totalSemValor() }}
-        {{ totalSemValor() === 1 ? 'item sem valor' : 'itens sem valor' }} em
-        {{ nome().toLowerCase() }}
+        {{
+          (totalSemValor() === 1
+            ? 'Mostrar {n} item sem valor em {mes}'
+            : 'Mostrar {n} itens sem valor em {mes}'
+          ) | t: { n: totalSemValor(), mes: nomeNaFrase() }
+        }}
       }
     </button>
   }
@@ -139,20 +152,24 @@
       <span class="item-nome">
         <span data-testid="item-nome">{{ l.rotulo }}</span>
         @if (l.arquivada) {
-          <span class="selo cinza">arquivado</span>
+          <span class="selo cinza">{{ 'arquivado' | t }}</span>
         }
         @if (lancamento(l); as c) {
           @if (c.itemCount > 0 && c.allSettled) {
             <span class="selo efetivado" data-testid="item-efetivado"
-              ><app-icone nome="check_circle" />efetivado</span
+              ><app-icone nome="check_circle" />{{ 'efetivado' | t }}</span
             >
           } @else if (c.itemCount > 1) {
-            <span class="selo cinza" data-testid="item-varios">{{ c.itemCount }} lançamentos</span>
+            <span class="selo cinza" data-testid="item-varios">{{
+              '{n} lançamentos' | t: { n: c.itemCount }
+            }}</span>
           }
         }
         @if (fatura(l); as f) {
           @if (f.totalCents > 0) {
-            <span class="nota" data-testid="item-lancado">já lançado {{ f.totalCents | brl }}</span>
+            <span class="nota" data-testid="item-lancado">{{
+              'já lançado {valor}' | t: { valor: (f.totalCents | brl) }
+            }}</span>
           }
         }
       </span>
@@ -168,7 +185,7 @@
           @if (f.estimateCents) {
             {{ f.estimateCents | brl }}
           } @else {
-            <span class="sem-valor">sem estimativa</span>
+            <span class="sem-valor">{{ 'sem estimativa' | t }}</span>
           }
         }
       </span>
@@ -177,7 +194,7 @@
       type="button"
       class="item-menu"
       data-testid="linha-menu"
-      [attr.aria-label]="'Mais ações de ' + l.rotulo"
+      [attr.aria-label]="('Mais ações de ' | t) + l.rotulo"
       z-dropdown
       [zDropdownMenu]="menuItem"
     >
@@ -190,7 +207,7 @@
         data-testid="menu-preencher"
         (click)="preencher.emit(l)"
       >
-        Repetir em vários meses…
+        {{ 'Repetir em vários meses…' | t }}
       </button>
       @if (l.entrada) {
         <button
@@ -199,7 +216,7 @@
           data-testid="menu-recorrencia"
           (click)="recorrencia.emit(l)"
         >
-          Transformar em recorrência
+          {{ 'Transformar em recorrência' | t }}
         </button>
       }
     </z-dropdown-menu-content>

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ApiClient } from '../../core/api/api-client';
 import { problemMessage } from '../../core/errors/problem-details';
+import { TPipe, formatarDataHora as formatarInstante } from '@/core/i18n';
 
 /** Aplicativo conectado (`GET /me/connected-apps`, 008 FR-003). `id` é o da autorização. */
 export interface AplicativoConectado {
@@ -10,13 +11,14 @@ export interface AplicativoConectado {
   lastUsedAt: string | null;
 }
 
-/** "24/11/2026 10:30": data e hora no fuso do aparelho. */
+/** "24/11/2026 10:30": data (no formato escolhido no Perfil) e hora no fuso do aparelho. */
 export function formatarDataHora(iso: string): string {
-  return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return formatarInstante(iso);
 }
 
 /** Seção "Aplicativos conectados" do `/perfil` (008 US1.2): quem está conectado, desde quando, último uso, e Desconectar. */
 @Component({
+  imports: [TPipe],
   selector: 'app-aplicativos-conectados',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './aplicativos-conectados.html',

@@ -1,7 +1,9 @@
 <main class="pagina">
   <header class="cabecalho">
-    <h1>Carteiras</h1>
-    <a class="nova" z-button routerLink="/carteiras/nova"><app-icone nome="add" />Nova carteira</a>
+    <h1>{{ 'Carteiras' | t }}</h1>
+    <a class="nova" z-button routerLink="/carteiras/nova"
+      ><app-icone nome="add" />{{ 'Nova carteira' | t }}</a
+    >
   </header>
 
   <label class="filtro">
@@ -11,23 +13,23 @@
       (change)="alternarArquivadas()"
       data-testid="filtro-arquivadas"
     />
-    Arquivadas
+    {{ 'Arquivadas' | t }}
   </label>
 
   @if (erro(); as mensagem) {
-    <div class="aviso" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
+    <div class="aviso" role="alert" data-testid="erro-lista">{{ mensagem | t }}</div>
   }
 
   @if (carregando()) {
-    <p role="status">Carregando…</p>
+    <p role="status">{{ 'Carregando…' | t }}</p>
   } @else if (carteiras().length === 0 && !erro()) {
     <div class="vazio" data-testid="lista-vazia">
       <app-icone nome="account_balance_wallet" tamanho="2rem" class="vazio-icone" />
       <p>
         {{
           arquivadas()
-            ? 'Nenhuma carteira arquivada.'
-            : 'Você ainda não tem carteiras. Toque em "Nova carteira" para começar.'
+            ? ('Nenhuma carteira arquivada.' | t)
+            : ('Você ainda não tem carteiras. Toque em "Nova carteira" para começar.' | t)
         }}
       </p>
     </div>
@@ -46,10 +48,10 @@
             <span class="nome">
               {{ c.name }}
               @if (c.isPrimary) {
-                <span class="selo" data-testid="principal">Principal</span>
+                <span class="selo" data-testid="principal">{{ 'Principal' | t }}</span>
               }
               @if (c.archived) {
-                <span class="selo cinza">Arquivada</span>
+                <span class="selo cinza">{{ 'Arquivada' | t }}</span>
               }
             </span>
             <span class="saldo" [class.negativo]="c.currentBalanceCents < 0">{{

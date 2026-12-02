@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { monthShortLabel, parseValueExpression, valueExpressionMessages } from '../../core/money';
+import { monthShortLabel, parseTypedValue, valueExpressionMessage } from '../../core/money';
 import { AmountInput } from '../../shared/amount-input/amount-input';
 import { DESCRICAO_MAX } from '../lancamento/entry.models';
 import { PlanningKind } from './planning.models';
@@ -10,6 +10,7 @@ import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
+import { TPipe, t } from '@/core/i18n';
 
 export interface OpcaoCarteira {
   id: string;
@@ -46,6 +47,7 @@ export interface NovaLinhaResultado {
   selector: 'app-nova-linha-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TPipe,
     ZardButtonComponent,
     CampoDirective,
     ZardDialogFooterComponent,
@@ -56,14 +58,16 @@ export interface NovaLinhaResultado {
   ],
   styleUrl: './dialogos.scss',
   template: `
-    <h2 z-dialog-title>Novo item</h2>
+    <h2 z-dialog-title>{{ 'Novo item' | t }}</h2>
     <div class="dialogo-corpo">
       <p class="ajuda">
-        Um item é algo que entra ou sai do seu dinheiro, como "Salário", "IPVA" ou "Academia". O
-        valor vira um lançamento previsto em cada mês marcado.
+        {{
+          'Um item é algo que entra ou sai do seu dinheiro, como "Salário", "IPVA" ou "Academia". O valor vira um lançamento previsto em cada mês marcado.'
+            | t
+        }}
       </p>
       <div class="campo">
-        <span id="nl-tipo">Tipo</span>
+        <span id="nl-tipo">{{ 'Tipo' | t }}</span>
         <div class="opcoes" role="group" aria-labelledby="nl-tipo">
           <button
             type="button"
@@ -72,7 +76,7 @@ export interface NovaLinhaResultado {
             [attr.aria-pressed]="kind() === 'expense'"
             (click)="kind.set('expense')"
           >
-            Saída
+            {{ 'Saída' | t }}
           </button>
           <button
             type="button"
@@ -81,12 +85,12 @@ export interface NovaLinhaResultado {
             [attr.aria-pressed]="kind() === 'income'"
             (click)="kind.set('income')"
           >
-            Entrada
+            {{ 'Entrada' | t }}
           </button>
         </div>
       </div>
       <div class="campo">
-        <label for="nl-descricao">Descrição</label>
+        <label for="nl-descricao">{{ 'Descrição' | t }}</label>
         <input
           appCampo
           id="nl-descricao"
@@ -98,16 +102,16 @@ export interface NovaLinhaResultado {
           (input)="descricao.set($any($event.target).value)"
         />
       </div>
-      <app-amount-input [formControl]="valor" label="Valor por mês (opcional)" />
+      <app-amount-input [formControl]="valor" [label]="'Valor por mês (opcional)' | t" />
       <fieldset class="meses" data-testid="nova-linha-meses">
         <legend class="legenda-meses">
-          Em quais meses?
+          {{ 'Em quais meses?' | t }}
           <span class="atalhos">
             <button type="button" class="link" data-testid="meses-todos" (click)="marcarTodos()">
-              Todos
+              {{ 'Todos' | t }}
             </button>
             <button type="button" class="link" data-testid="meses-nenhum" (click)="limparMeses()">
-              Nenhum
+              {{ 'Nenhum' | t }}
             </button>
           </span>
         </legend>
@@ -124,12 +128,12 @@ export interface NovaLinhaResultado {
         }
       </fieldset>
       @if (erroValor(); as mensagem) {
-        <p class="erro" role="alert" data-testid="nova-linha-erro">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="nova-linha-erro">{{ mensagem | t }}</p>
       }
       <details class="mais" data-testid="nova-linha-mais">
-        <summary>Carteira e dia do mês</summary>
+        <summary>{{ 'Carteira e dia do mês' | t }}</summary>
         <div class="campo">
-          <label for="nl-carteira">Carteira</label>
+          <label for="nl-carteira">{{ 'Carteira' | t }}</label>
           <select
             z-native-select
             id="nl-carteira"
@@ -142,7 +146,7 @@ export interface NovaLinhaResultado {
           </select>
         </div>
         <div class="campo">
-          <label for="nl-dia">Dia do mês</label>
+          <label for="nl-dia">{{ 'Dia do mês' | t }}</label>
           <input
             appCampo
             id="nl-dia"
@@ -155,7 +159,7 @@ export interface NovaLinhaResultado {
             (input)="dia.set($any($event.target).value)"
           />
           @if (!diaValido()) {
-            <span class="erro">Informe um dia de 1 a 31.</span>
+            <span class="erro">{{ 'Informe um dia de 1 a 31.' | t }}</span>
           }
         </div>
       </details>
@@ -169,7 +173,7 @@ export interface NovaLinhaResultado {
         data-testid="cancelar"
         (click)="ref.close(null)"
       >
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
       <button
         z-button
@@ -179,7 +183,7 @@ export interface NovaLinhaResultado {
         [disabled]="!valido()"
         (click)="criar()"
       >
-        Criar item
+        {{ 'Criar item' | t }}
       </button>
     </footer>
   `,
@@ -203,9 +207,9 @@ export class NovaLinhaDialog {
   protected readonly erroValor = computed(() => {
     const texto = this.textoValor().trim();
     if (texto === '') return null;
-    const analise = parseValueExpression(texto, false);
-    if (!analise.ok) return valueExpressionMessages[analise.error];
-    return this.meses().size === 0 ? 'Marque ao menos um mês para o valor.' : null;
+    const analise = parseTypedValue(texto, false);
+    if (!analise.ok) return valueExpressionMessage(analise.error);
+    return this.meses().size === 0 ? t('Marque ao menos um mês para o valor.') : null;
   });
 
   protected readonly diaValido = computed(() => {

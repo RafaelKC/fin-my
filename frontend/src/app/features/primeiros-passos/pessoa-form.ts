@@ -4,16 +4,17 @@ import { TAG_NOME_MAX } from '../../shared/tag-picker/tag.models';
 import { TagsService } from '../../shared/tag-picker/tags.service';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe, t } from '@/core/i18n';
 
 /** Cadastro de uma pessoa que devolve dinheiro: cria uma Tag de acerto (004 FR-001; 006 US3.1). */
 @Component({
-  imports: [ZardButtonComponent, CampoDirective],
+  imports: [TPipe, ZardButtonComponent, CampoDirective],
   selector: 'app-pessoa-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="form" (submit)="adicionar(); $event.preventDefault()" novalidate>
       <div class="campo">
-        <label for="pessoa-nome">Nome da pessoa</label>
+        <label for="pessoa-nome">{{ 'Nome da pessoa' | t }}</label>
         <input
           appCampo
           id="pessoa-nome"
@@ -24,11 +25,11 @@ import { CampoDirective } from '@/shared/ui/campo.directive';
           (input)="nome.set($any($event.target).value)"
         />
         @if (erro(); as mensagem) {
-          <span class="erro" role="alert" data-testid="erro-pessoa">{{ mensagem }}</span>
+          <span class="erro" role="alert" data-testid="erro-pessoa">{{ mensagem | t }}</span>
         }
       </div>
       <button z-button type="submit" class="enviar" [disabled]="ocupado()">
-        {{ ocupado() ? 'Salvando…' : 'Adicionar pessoa' }}
+        {{ ocupado() ? ('Salvando…' | t) : ('Adicionar pessoa' | t) }}
       </button>
     </form>
   `,
@@ -59,7 +60,7 @@ export class PessoaForm {
     if (this.ocupado()) return;
     const nome = this.nome().trim();
     if (nome === '' || nome.length > TAG_NOME_MAX) {
-      this.erro.set(`Informe um nome de até ${TAG_NOME_MAX} caracteres.`);
+      this.erro.set(t('Informe um nome de até {n} caracteres.', { n: TAG_NOME_MAX }));
       return;
     }
     this.erro.set(null);
@@ -74,7 +75,7 @@ export class PessoaForm {
         this.ocupado.set(false);
         this.erro.set(
           asProblem(error)?.code === 'tag.name_taken'
-            ? 'Já existe uma tag com esse nome.'
+            ? t('Já existe uma tag com esse nome.')
             : problemMessage(error),
         );
       },

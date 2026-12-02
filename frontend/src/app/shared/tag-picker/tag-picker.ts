@@ -15,6 +15,7 @@ import { buscarTags, chipsFrequentes, tagComNome } from './tag-picker-logic';
 import { MENSAGEM_DUAS_DE_ACERTO, TAGS_MAX, TAG_NOME_MAX, Tag } from './tag.models';
 import { TagsService } from './tags.service';
 import { CampoDirective } from '@/shared/ui/campo.directive';
+import { TPipe, t } from '@/core/i18n';
 
 /**
  * Campo Tags do formulário rápido (004 US1, FR-003; contracts/ui-rotas.md): as 8 tags mais usadas
@@ -26,7 +27,7 @@ import { CampoDirective } from '@/shared/ui/campo.directive';
 @Component({
   selector: 'app-tag-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CampoDirective, Icone],
+  imports: [TPipe, CampoDirective, Icone],
   templateUrl: './tag-picker.html',
   styleUrl: './tag-picker.scss',
 })
@@ -112,11 +113,11 @@ export class TagPicker {
   protected criar(nome: string): void {
     if (this.criando()) return;
     if (nome.length > TAG_NOME_MAX) {
-      this.erro.set(`O nome da tag pode ter até ${TAG_NOME_MAX} caracteres.`);
+      this.erro.set(t('O nome da tag pode ter até {n} caracteres.', { n: TAG_NOME_MAX }));
       return;
     }
     if (this.ids().length >= TAGS_MAX) {
-      this.erro.set(`No máximo ${TAGS_MAX} tags por lançamento.`);
+      this.erro.set(t('No máximo {n} tags por lançamento.', { n: TAGS_MAX }));
       return;
     }
     this.criando.set(true);
@@ -150,7 +151,7 @@ export class TagPicker {
   private usarExistente(id: string): void {
     const pronta = (tag: Tag | undefined) => {
       if (tag === undefined) {
-        this.erro.set('Não foi possível usar a tag existente. Tente de novo.');
+        this.erro.set(t('Não foi possível usar a tag existente. Tente de novo.'));
         return;
       }
       this.texto.set('');
@@ -172,11 +173,11 @@ export class TagPicker {
 
   private adicionar(tag: Tag): void {
     if (tag.archived) {
-      this.erro.set(`A tag "${tag.name}" está arquivada.`);
+      this.erro.set(t('A tag "{nome}" está arquivada.', { nome: tag.name }));
       return;
     }
     if (this.ids().length >= TAGS_MAX) {
-      this.erro.set(`No máximo ${TAGS_MAX} tags por lançamento.`);
+      this.erro.set(t('No máximo {n} tags por lançamento.', { n: TAGS_MAX }));
       return;
     }
     if (tag.isSettlement && this.ids().some((id) => this.porId().get(id)?.isSettlement)) {

@@ -8,6 +8,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../core/auth/auth.service';
 import { LancamentoLauncher } from '../features/lancamento/lancamento.launcher';
+import { TPipe, t } from '@/core/i18n';
 
 /**
  * Casca do app logado: nome do Espaço no topo; navegação na barra inferior (celular) ou no menu
@@ -18,7 +19,7 @@ import { LancamentoLauncher } from '../features/lancamento/lancamento.launcher';
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icone, ZardButtonComponent],
+  imports: [TPipe, RouterOutlet, RouterLink, RouterLinkActive, Icone, ZardButtonComponent],
   host: { '(document:keydown.escape)': 'maisAberto.set(false)' },
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
@@ -49,9 +50,11 @@ export class Shell {
 
   protected readonly rotuloTema = computed(() => {
     const atual = this.tema.currentTheme();
-    const nome =
-      atual === EDarkModes.LIGHT ? 'claro' : atual === EDarkModes.DARK ? 'escuro' : 'do sistema';
-    return `Tema ${nome}. Trocar tema`;
+    return atual === EDarkModes.LIGHT
+      ? t('Tema claro. Trocar tema')
+      : atual === EDarkModes.DARK
+        ? t('Tema escuro. Trocar tema')
+        : t('Tema do sistema. Trocar tema');
   });
 
   protected alternarTema(): void {

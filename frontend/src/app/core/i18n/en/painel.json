@@ -1,0 +1,20 @@
+{
+  "Agora": "Now",
+  "Ano anterior": "Previous year",
+  "Continuar configuração": "Continue setup",
+  "Faltam etapas dos primeiros passos.": "Some getting-started steps are left.",
+  "Faturas nos próximos 30 dias": "Bills in the next 30 days",
+  "Leitura": "View",
+  "Nenhuma fatura a vencer.": "No bills coming due.",
+  "Nenhuma pendência.": "Nothing pending.",
+  "Ninguém te deve nada agora.": "Nobody owes you anything right now.",
+  "Próximo ano": "Next year",
+  "Ver no mês de hoje": "See in this month",
+  "pendência: a receber": "pending item: to receive",
+  "pendências: a receber": "pending items: to receive",
+  "{nome} te deve {valor}": "{nome} owes you {valor}",
+  "Painel de {ano} (Previsto)": "{ano} dashboard (Planned)",
+  "Painel de {ano} (Realizado)": "{ano} dashboard (Actual)",
+  "Previsto de {ano}": "Planned for {ano}",
+  "Realizado de {ano}": "Actual for {ano}"
+}

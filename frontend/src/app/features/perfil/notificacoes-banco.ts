@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { WIDGET_BRIDGE } from '../../core/native/widget-bridge.service';
 import { BancoLogo } from '../../shared/bancos/banco-logo';
+import { TPipe } from '@/core/i18n';
 
 interface AppDeBanco {
   package: string;
@@ -17,15 +18,18 @@ interface AppDeBanco {
 @Component({
   selector: 'app-notificacoes-banco',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BancoLogo, RouterLink],
+  imports: [TPipe, BancoLogo, RouterLink],
   host: { '(document:visibilitychange)': 'atualizar()' },
   template: `
     @if (nativo) {
       <section class="secao" aria-labelledby="titulo-notificacoes">
-        <h2 id="titulo-notificacoes">Notificações do banco</h2>
+        <h2 id="titulo-notificacoes">{{ 'Notificações do banco' | t }}</h2>
         <p class="ajuda">
-          Quando o banco avisa uma compra, Pix ou recebimento, o Fin-My sugere o lançamento já
-          preenchido. As que você não lançar ficam em <a routerLink="/sugestoes">Sugestões</a>.
+          {{
+            'Quando o banco avisa uma compra, Pix ou recebimento, o Fin-My sugere o lançamento já preenchido. As que você não lançar ficam em'
+              | t
+          }}
+          <a routerLink="/sugestoes">{{ 'Sugestões' | t }}</a>.
         </p>
         @if (!liberado()) {
           <button
@@ -34,10 +38,10 @@ interface AppDeBanco {
             data-testid="liberar-notificacoes"
             (click)="liberar()"
           >
-            Permitir acesso às notificações
+            {{ 'Permitir acesso às notificações' | t }}
           </button>
         } @else {
-          <p class="ok" data-testid="notificacoes-ok">Leitura ligada.</p>
+          <p class="ok" data-testid="notificacoes-ok">{{ 'Leitura ligada.' | t }}</p>
         }
         @if (apps().length > 0) {
           <ul class="apps">
@@ -52,7 +56,7 @@ interface AppDeBanco {
             }
           </ul>
         } @else {
-          <p class="ajuda">Nenhum app de banco conhecido instalado.</p>
+          <p class="ajuda">{{ 'Nenhum app de banco conhecido instalado.' | t }}</p>
         }
       </section>
     }

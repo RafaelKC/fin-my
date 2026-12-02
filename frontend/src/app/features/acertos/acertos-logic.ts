@@ -1,5 +1,6 @@
 import { EntradaPreenchida } from '../lancamento/lancamento.sheet';
 import { SettlementItem, SettlementRow } from './settlement.models';
+import { formatarMesAno, t } from '@/core/i18n';
 import { maisRecentesPrimeiro } from '../mes/mes-logic';
 
 /** Número do cartão de acerto que abre a lista de lançamentos que o compõem (FR-009). */
@@ -7,7 +8,7 @@ export type NumeroDetalhavel = 'spent' | 'charged' | 'received';
 
 /** `AAAA-MM` → `MM/AAAA` (descrição da cobrança, US3.1). */
 function mesBarra(month: string): string {
-  return `${month.slice(5, 7)}/${month.slice(0, 4)}`;
+  return formatarMesAno(month);
 }
 
 /**
@@ -16,7 +17,7 @@ function mesBarra(month: string): string {
  */
 export function montarCobranca(row: SettlementRow, month: string, hoje: string): EntradaPreenchida {
   return {
-    description: `${row.tagName} — acerto ${mesBarra(month)}`,
+    description: t('{tag} — acerto {mes}', { tag: row.tagName, mes: mesBarra(month) }),
     amountCents: row.toChargeCents,
     date: month === hoje.slice(0, 7) ? hoje : `${month}-01`,
     referenceMonth: month,

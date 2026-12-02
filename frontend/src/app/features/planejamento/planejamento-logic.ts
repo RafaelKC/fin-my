@@ -1,5 +1,5 @@
 import { centavosParaCampo } from '../carteiras/carteira-form.page';
-import { monthLabel, normalizeText } from '../../core/money';
+import { normalizeText } from '../../core/money';
 import {
   InvoiceCell,
   InvoiceRow,
@@ -9,6 +9,7 @@ import {
   PlanningRow,
   PlanningTotals,
 } from './planning.models';
+import { nomeDoMesNumero } from '@/core/i18n';
 
 /** Item do planejamento (linha de Entrada/Saída ou de fatura) com um id estável (`key` ou `invoice:id`). */
 export interface LinhaTabela {
@@ -168,7 +169,7 @@ export function celulaPlanejada(c: PlanningCell | InvoiceCell): boolean {
 
 /** Nome do mês sem o ano: `2027-03` → `Março`. */
 export function nomeDoMes(mes: string): string {
-  return monthLabel(mes).split(' de ')[0];
+  return nomeDoMesNumero(Number(mes.slice(5, 7)));
 }
 
 export type FaseDoMes = 'passado' | 'atual' | 'futuro';

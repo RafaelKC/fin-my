@@ -1,23 +1,23 @@
 <main class="pagina">
-  <h1>Criar conta</h1>
-  <p class="intro">Crie sua conta e comece a controlar suas finanças.</p>
+  <h1>{{ 'Criar conta' | t }}</h1>
+  <p class="intro">{{ 'Crie sua conta e comece a controlar suas finanças.' | t }}</p>
 
   <form class="form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
     @if (emailJaCadastrado()) {
       <div class="aviso" role="alert" data-testid="email-ja-cadastrado">
-        <p>Este e-mail já tem conta. Entrar ou recuperar senha?</p>
+        <p>{{ 'Este e-mail já tem conta. Entrar ou recuperar senha?' | t }}</p>
         <p class="atalhos">
-          <a routerLink="/entrar">Entrar</a>
-          <a routerLink="/esqueci-senha">Recuperar senha</a>
+          <a routerLink="/entrar">{{ 'Entrar' | t }}</a>
+          <a routerLink="/esqueci-senha">{{ 'Recuperar senha' | t }}</a>
         </p>
       </div>
     }
     @if (erroGeral(); as mensagem) {
-      <div class="aviso" role="alert" data-testid="erro-geral">{{ mensagem }}</div>
+      <div class="aviso" role="alert" data-testid="erro-geral">{{ mensagem | t }}</div>
     }
 
     <div class="campo">
-      <label for="nome">Nome</label>
+      <label for="nome">{{ 'Nome' | t }}</label>
       <input
         appCampo
         id="nome"
@@ -29,12 +29,12 @@
         [attr.aria-describedby]="erro('name') ? 'nome-erro' : null"
       />
       @if (erro('name'); as mensagem) {
-        <span class="erro" id="nome-erro">{{ mensagem }}</span>
+        <span class="erro" id="nome-erro">{{ mensagem | t }}</span>
       }
     </div>
 
     <div class="campo">
-      <label for="email">E-mail</label>
+      <label for="email">{{ 'E-mail' | t }}</label>
       <input
         appCampo
         id="email"
@@ -46,12 +46,12 @@
         [attr.aria-describedby]="erro('email') ? 'email-erro' : null"
       />
       @if (erro('email'); as mensagem) {
-        <span class="erro" id="email-erro">{{ mensagem }}</span>
+        <span class="erro" id="email-erro">{{ mensagem | t }}</span>
       }
     </div>
 
     <div class="campo">
-      <label for="senha">Senha</label>
+      <label for="senha">{{ 'Senha' | t }}</label>
       <div class="senha">
         <input
           appCampo
@@ -66,23 +66,27 @@
         <button
           type="button"
           class="mostrar"
-          [attr.aria-label]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'"
+          [attr.aria-label]="senhaVisivel() ? ('Ocultar senha' | t) : ('Mostrar senha' | t)"
           [attr.aria-pressed]="senhaVisivel()"
           (click)="alternarSenha()"
         >
           <app-icone [nome]="senhaVisivel() ? 'visibility_off' : 'visibility'" />
         </button>
       </div>
-      <span class="ajuda" id="senha-ajuda">Mínimo de {{ senhaMin }} caracteres.</span>
+      <span class="ajuda" id="senha-ajuda">{{
+        'Mínimo de {n} caracteres.' | t: { n: senhaMin }
+      }}</span>
       @if (erro('password'); as mensagem) {
-        <span class="erro" id="senha-erro">{{ mensagem }}</span>
+        <span class="erro" id="senha-erro">{{ mensagem | t }}</span>
       }
     </div>
 
     <button z-button type="submit" class="enviar" [disabled]="enviando()">
-      {{ enviando() ? 'Criando…' : 'Criar conta' }}
+      {{ enviando() ? ('Criando…' | t) : ('Criar conta' | t) }}
     </button>
   </form>
 
-  <p class="rodape">Já tem conta? <a routerLink="/entrar">Entrar</a></p>
+  <p class="rodape">
+    {{ 'Já tem conta?' | t }} <a routerLink="/entrar">{{ 'Entrar' | t }}</a>
+  </p>
 </main>

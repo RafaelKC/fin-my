@@ -1,20 +1,20 @@
 <main class="pagina">
-  <h1>Perfil</h1>
+  <h1>{{ 'Perfil' | t }}</h1>
   <p class="intro" data-testid="email-da-conta">{{ email }}</p>
 
   <section class="secao" aria-labelledby="titulo-nome">
-    <h2 id="titulo-nome">Seu nome</h2>
+    <h2 id="titulo-nome">{{ 'Seu nome' | t }}</h2>
     <form class="form" [formGroup]="formNome" (ngSubmit)="salvarNome()" novalidate>
       @if (erroNome(); as mensagem) {
-        <div class="aviso" role="alert" data-testid="erro-nome">{{ mensagem }}</div>
+        <div class="aviso" role="alert" data-testid="erro-nome">{{ mensagem | t }}</div>
       }
       @if (nomeSalvo()) {
         <div class="confirmacao" role="status" data-testid="nome-salvo">
-          <p>Nome atualizado.</p>
+          <p>{{ 'Nome atualizado.' | t }}</p>
         </div>
       }
       <div class="campo">
-        <label for="nome">Nome</label>
+        <label for="nome">{{ 'Nome' | t }}</label>
         <input
           appCampo
           id="nome"
@@ -26,28 +26,28 @@
           [attr.aria-describedby]="erroNomeCampo('nome') ? 'nome-erro' : null"
         />
         @if (erroNomeCampo('nome'); as mensagem) {
-          <span class="erro" id="nome-erro">{{ mensagem }}</span>
+          <span class="erro" id="nome-erro">{{ mensagem | t }}</span>
         }
       </div>
       <button z-button type="submit" class="enviar" [disabled]="salvandoNome()">
-        {{ salvandoNome() ? 'Salvando…' : 'Salvar nome' }}
+        {{ salvandoNome() ? ('Salvando…' | t) : ('Salvar nome' | t) }}
       </button>
     </form>
   </section>
 
   <section class="secao" aria-labelledby="titulo-espaco">
-    <h2 id="titulo-espaco">Espaço</h2>
+    <h2 id="titulo-espaco">{{ 'Espaço' | t }}</h2>
     <form class="form" [formGroup]="formEspaco" (ngSubmit)="salvarEspaco()" novalidate>
       @if (erroEspaco(); as mensagem) {
-        <div class="aviso" role="alert" data-testid="erro-espaco">{{ mensagem }}</div>
+        <div class="aviso" role="alert" data-testid="erro-espaco">{{ mensagem | t }}</div>
       }
       @if (espacoSalvo()) {
         <div class="confirmacao" role="status" data-testid="espaco-salvo">
-          <p>Nome do Espaço atualizado.</p>
+          <p>{{ 'Nome do Espaço atualizado.' | t }}</p>
         </div>
       }
       <div class="campo">
-        <label for="espaco">Nome do Espaço</label>
+        <label for="espaco">{{ 'Nome do Espaço' | t }}</label>
         <input
           appCampo
           id="espaco"
@@ -58,29 +58,29 @@
           [attr.aria-describedby]="erroNomeCampo('espaco') ? 'espaco-erro' : null"
         />
         @if (erroNomeCampo('espaco'); as mensagem) {
-          <span class="erro" id="espaco-erro">{{ mensagem }}</span>
+          <span class="erro" id="espaco-erro">{{ mensagem | t }}</span>
         }
       </div>
       <button z-button type="submit" class="enviar" [disabled]="salvandoEspaco()">
-        {{ salvandoEspaco() ? 'Salvando…' : 'Salvar Espaço' }}
+        {{ salvandoEspaco() ? ('Salvando…' | t) : ('Salvar Espaço' | t) }}
       </button>
     </form>
   </section>
 
   <section class="secao" aria-labelledby="titulo-senha">
-    <h2 id="titulo-senha">Trocar senha</h2>
+    <h2 id="titulo-senha">{{ 'Trocar senha' | t }}</h2>
     <form class="form" [formGroup]="formSenha" (ngSubmit)="trocarSenha()" novalidate>
       @if (erroSenhaGeral(); as mensagem) {
-        <div class="aviso" role="alert" data-testid="erro-senha">{{ mensagem }}</div>
+        <div class="aviso" role="alert" data-testid="erro-senha">{{ mensagem | t }}</div>
       }
       @if (senhaTrocada()) {
         <div class="confirmacao" role="status" data-testid="senha-trocada">
-          <p>Senha alterada. Suas outras sessões foram encerradas.</p>
+          <p>{{ 'Senha alterada. Suas outras sessões foram encerradas.' | t }}</p>
         </div>
       }
 
       <div class="campo">
-        <label for="senha-atual">Senha atual</label>
+        <label for="senha-atual">{{ 'Senha atual' | t }}</label>
         <input
           appCampo
           id="senha-atual"
@@ -92,12 +92,12 @@
           [attr.aria-describedby]="erroSenha('currentPassword') ? 'senha-atual-erro' : null"
         />
         @if (erroSenha('currentPassword'); as mensagem) {
-          <span class="erro" id="senha-atual-erro">{{ mensagem }}</span>
+          <span class="erro" id="senha-atual-erro">{{ mensagem | t }}</span>
         }
       </div>
 
       <div class="campo">
-        <label for="senha-nova">Nova senha</label>
+        <label for="senha-nova">{{ 'Nova senha' | t }}</label>
         <div class="senha">
           <input
             appCampo
@@ -112,28 +112,91 @@
           <button
             type="button"
             class="mostrar"
-            [attr.aria-label]="senhaVisivel() ? 'Ocultar senhas' : 'Mostrar senhas'"
+            [attr.aria-label]="senhaVisivel() ? ('Ocultar senhas' | t) : ('Mostrar senhas' | t)"
             [attr.aria-pressed]="senhaVisivel()"
             (click)="alternarSenha()"
           >
             <app-icone [nome]="senhaVisivel() ? 'visibility_off' : 'visibility'" />
           </button>
         </div>
-        <span class="ajuda" id="senha-nova-ajuda">Mínimo de {{ senhaMin }} caracteres.</span>
+        <span class="ajuda" id="senha-nova-ajuda">{{
+          'Mínimo de {n} caracteres.' | t: { n: senhaMin }
+        }}</span>
         @if (erroSenha('newPassword'); as mensagem) {
-          <span class="erro" id="senha-nova-erro">{{ mensagem }}</span>
+          <span class="erro" id="senha-nova-erro">{{ mensagem | t }}</span>
         }
       </div>
 
       <button z-button type="submit" class="enviar" [disabled]="trocandoSenha()">
-        {{ trocandoSenha() ? 'Salvando…' : 'Trocar senha' }}
+        {{ trocandoSenha() ? ('Salvando…' | t) : ('Trocar senha' | t) }}
       </button>
     </form>
   </section>
 
+  <section class="secao" aria-labelledby="titulo-idioma" data-testid="preferencias">
+    <h2 id="titulo-idioma">{{ 'Idioma e formatos' | t }}</h2>
+    <p class="ajuda">{{ 'Vale para a sua conta, em todos os aparelhos.' | t }}</p>
+    <div class="campos-preferencias">
+      <div class="campo-preferencia">
+        <label for="pref-idioma">{{ 'Idioma' | t }}</label>
+        <select
+          z-native-select
+          id="pref-idioma"
+          data-testid="pref-idioma"
+          [value]="preferencias().language"
+          [disabled]="salvandoPreferencias()"
+          (change)="escolherPreferencia('language', $event)"
+        >
+          <option value="pt-BR" [selected]="preferencias().language === 'pt-BR'">
+            Português (Brasil)
+          </option>
+          <option value="en" [selected]="preferencias().language === 'en'">English</option>
+        </select>
+      </div>
+      <div class="campo-preferencia">
+        <label for="pref-data">{{ 'Formato de data' | t }}</label>
+        <select
+          z-native-select
+          id="pref-data"
+          data-testid="pref-data"
+          [value]="preferencias().dateFormat"
+          [disabled]="salvandoPreferencias()"
+          (change)="escolherPreferencia('dateFormat', $event)"
+        >
+          @for (f of formatosData; track f) {
+            <option [value]="f" [selected]="preferencias().dateFormat === f">
+              {{ rotuloFormatoData(f) }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="campo-preferencia">
+        <label for="pref-decimal">{{ 'Separador decimal' | t }}</label>
+        <select
+          z-native-select
+          id="pref-decimal"
+          data-testid="pref-decimal"
+          [value]="preferencias().decimalSeparator"
+          [disabled]="salvandoPreferencias()"
+          (change)="escolherPreferencia('decimalSeparator', $event)"
+        >
+          <option value="comma" [selected]="preferencias().decimalSeparator === 'comma'">
+            {{ 'Vírgula (1.234,56)' | t }}
+          </option>
+          <option value="dot" [selected]="preferencias().decimalSeparator === 'dot'">
+            {{ 'Ponto (1,234.56)' | t }}
+          </option>
+        </select>
+      </div>
+    </div>
+    @if (erroPreferencias(); as mensagem) {
+      <div class="aviso" role="alert" data-testid="erro-preferencias">{{ mensagem | t }}</div>
+    }
+  </section>
+
   <section class="secao" aria-labelledby="titulo-tela-inicial">
-    <h2 id="titulo-tela-inicial">Tela inicial</h2>
-    <p class="ajuda">Vale só para este aparelho.</p>
+    <h2 id="titulo-tela-inicial">{{ 'Tela inicial' | t }}</h2>
+    <p class="ajuda">{{ 'Vale só para este aparelho.' | t }}</p>
     <div class="opcoes" role="radiogroup" aria-labelledby="titulo-tela-inicial">
       <label class="opcao">
         <input
@@ -144,7 +207,7 @@
           [checked]="telaInicial() === 'mes'"
           (change)="escolherTelaInicial('mes')"
         />
-        Mês
+        {{ 'Mês' | t }}
       </label>
       <label class="opcao">
         <input
@@ -155,14 +218,14 @@
           [checked]="telaInicial() === 'painel'"
           (change)="escolherTelaInicial('painel')"
         />
-        Painel
+        {{ 'Painel' | t }}
       </label>
     </div>
   </section>
 
   <section class="secao" aria-labelledby="titulo-tema">
-    <h2 id="titulo-tema">Aparência</h2>
-    <p class="ajuda">Vale só para este aparelho.</p>
+    <h2 id="titulo-tema">{{ 'Aparência' | t }}</h2>
+    <p class="ajuda">{{ 'Vale só para este aparelho.' | t }}</p>
     <div class="opcoes" role="radiogroup" aria-labelledby="titulo-tema">
       @for (t of temas; track t.valor) {
         <label class="opcao">
@@ -174,12 +237,12 @@
             [checked]="tema.currentTheme() === t.valor"
             (change)="tema.toggleTheme(t.valor)"
           />
-          {{ t.rotulo }}
+          {{ t.rotulo | t }}
         </label>
       }
     </div>
 
-    <h3 id="titulo-acento" class="subtitulo">Cor de destaque</h3>
+    <h3 id="titulo-acento" class="subtitulo">{{ 'Cor de destaque' | t }}</h3>
     <div class="acentos" role="radiogroup" aria-labelledby="titulo-acento">
       @for (a of acentos; track a.id) {
         <button
@@ -193,23 +256,25 @@
           (click)="acento.escolher(a.id)"
         >
           <img [src]="iconeDoAcento(a)" alt="" width="28" height="28" />
-          <span>{{ a.nome }}</span>
+          <span>{{ a.nome | t }}</span>
         </button>
       }
     </div>
   </section>
 
   <section class="secao" aria-labelledby="titulo-navegacao">
-    <h2 id="titulo-navegacao">Barra de navegação</h2>
+    <h2 id="titulo-navegacao">{{ 'Barra de navegação' | t }}</h2>
     <p class="ajuda">
-      Marque até {{ maxNaBarra }} telas para a barra (duas de cada lado do “+”); as outras ficam em
-      “Mais”, nesta ordem. Vale só para este aparelho.
+      {{
+        'Marque até {n} telas para a barra (duas de cada lado do “+”); as outras ficam em “Mais”, nesta ordem. Vale só para este aparelho.'
+          | t: { n: maxNaBarra }
+      }}
     </p>
     <ol class="nav-lista" data-testid="nav-lista">
       @for (item of navegacao.itens(); track item.id; let i = $index; let ultimo = $last) {
         <li class="nav-item" [attr.data-nav]="item.id">
           <app-icone [nome]="item.icone" />
-          <span class="nav-rotulo">{{ item.rotulo }}</span>
+          <span class="nav-rotulo">{{ item.rotulo | t }}</span>
           <label class="nav-barra">
             <input
               type="checkbox"
@@ -219,13 +284,13 @@
               "
               (change)="navegacao.alternarBarra(item.id)"
             />
-            Na barra
+            {{ 'Na barra' | t }}
           </label>
           <button
             type="button"
             class="nav-mover"
             [disabled]="i === 0"
-            [attr.aria-label]="'Subir ' + item.rotulo"
+            [attr.aria-label]="'Subir {tela}' | t: { tela: (item.rotulo | t) }"
             (click)="navegacao.mover(item.id, -1)"
           >
             <app-icone nome="expand_less" />
@@ -234,7 +299,7 @@
             type="button"
             class="nav-mover"
             [disabled]="ultimo"
-            [attr.aria-label]="'Descer ' + item.rotulo"
+            [attr.aria-label]="'Descer {tela}' | t: { tela: (item.rotulo | t) }"
             (click)="navegacao.mover(item.id, 1)"
           >
             <app-icone nome="expand_more" />
@@ -243,7 +308,7 @@
       }
     </ol>
     <button type="button" class="nav-restaurar" (click)="navegacao.restaurar()">
-      Restaurar padrão
+      {{ 'Restaurar padrão' | t }}
     </button>
   </section>
 
@@ -258,6 +323,8 @@
   <app-app-android />
 
   <section class="secao">
-    <button type="button" class="sair" [disabled]="saindo()" (click)="sair()">Sair</button>
+    <button type="button" class="sair" [disabled]="saindo()" (click)="sair()">
+      {{ 'Sair' | t }}
+    </button>
   </section>
 </main>

@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { monthShortLabel, parseValueExpression, valueExpressionMessages } from '../../core/money';
+import { monthShortLabel, parseTypedValue, valueExpressionMessage } from '../../core/money';
 import { AmountInput } from '../../shared/amount-input/amount-input';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
+import { TPipe } from '@/core/i18n';
 
 export interface PreencherData {
   titulo: string;
@@ -28,6 +29,7 @@ export interface PreencherResultado {
   selector: 'app-preencher-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TPipe,
     ZardButtonComponent,
     ZardDialogFooterComponent,
     ZardDialogTitleComponent,
@@ -40,22 +42,22 @@ export interface PreencherResultado {
     <div class="dialogo-corpo">
       <p class="ajuda" data-testid="preencher-ajuda">
         {{
-          data.ehCartao
-            ? 'Define a mesma estimativa de gasto nas faturas dos meses marcados.'
-            : 'Cria o mesmo lançamento previsto em cada mês marcado.'
+          (data.ehCartao
+            ? 'Define a mesma estimativa de gasto nas faturas dos meses marcados. Meses que já têm valor não mudam.'
+            : 'Cria o mesmo lançamento previsto em cada mês marcado. Meses que já têm valor não mudam.'
+          ) | t
         }}
-        Meses que já têm valor não mudam.
       </p>
       <app-amount-input [formControl]="valor" />
       <fieldset class="meses" data-testid="preencher-meses">
         <legend class="legenda-meses">
-          Meses
+          {{ 'Meses' | t }}
           <span class="atalhos">
             <button type="button" class="link" data-testid="meses-todos" (click)="marcarTodos()">
-              Todos
+              {{ 'Todos' | t }}
             </button>
             <button type="button" class="link" data-testid="meses-nenhum" (click)="limpar()">
-              Nenhum
+              {{ 'Nenhum' | t }}
             </button>
           </span>
         </legend>
@@ -69,16 +71,16 @@ export interface PreencherResultado {
             />
             {{ rotulo(m) }}
             @if (comValor.has(m)) {
-              <span class="so-leitor">(já tem valor)</span>
+              <span class="so-leitor">{{ '(já tem valor)' | t }}</span>
             }
           </label>
         }
       </fieldset>
       @if (data.mesesComValor.length > 0) {
-        <p class="nota">Meses em cinza já têm valor e serão pulados.</p>
+        <p class="nota">{{ 'Meses em cinza já têm valor e serão pulados.' | t }}</p>
       }
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert">{{ mensagem }}</p>
+        <p class="erro" role="alert">{{ mensagem | t }}</p>
       }
     </div>
     <footer z-dialog-footer>
@@ -90,7 +92,7 @@ export interface PreencherResultado {
         data-testid="cancelar"
         (click)="ref.close(null)"
       >
-        Cancelar
+        {{ 'Cancelar' | t }}
       </button>
       <button
         z-button
@@ -100,7 +102,7 @@ export interface PreencherResultado {
         [disabled]="escolhidos().size === 0"
         (click)="confirmar()"
       >
-        Repetir
+        {{ 'Repetir' | t }}
       </button>
     </footer>
   `,
@@ -134,9 +136,9 @@ export class PreencherDialog {
   }
 
   protected confirmar(): void {
-    const analise = parseValueExpression(this.valor.value, false);
+    const analise = parseTypedValue(this.valor.value, false);
     if (!analise.ok) {
-      this.erro.set(valueExpressionMessages[analise.error]);
+      this.erro.set(valueExpressionMessage(analise.error));
       return;
     }
     this.ref.close({

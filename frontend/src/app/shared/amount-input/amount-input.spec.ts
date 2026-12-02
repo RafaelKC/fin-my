@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { redefinirPreferenciasParaTeste } from '../../core/i18n/preferencias';
 import { AmountInput } from './amount-input';
 
 @Component({
@@ -31,7 +32,31 @@ const preview = (el: HTMLElement): string =>
 
 describe('AmountInput', () => {
   const original = window.matchMedia;
-  afterEach(() => (window.matchMedia = original));
+  afterEach(() => {
+    window.matchMedia = original;
+    redefinirPreferenciasParaTeste();
+  });
+
+  describe('separador decimal ponto (Perfil)', () => {
+    it('digitação, prévia, placeholder e tecla usam o ponto; o valor do campo fica como digitado', () => {
+      redefinirPreferenciasParaTeste({ decimalSeparator: 'dot', language: 'en' });
+      const { fixture, host, el } = setup(true);
+      const input = el.querySelector('input') as HTMLInputElement;
+      expect(input.placeholder).toBe('0.00');
+
+      press(el, '1');
+      press(el, 'period');
+      press(el, '5');
+      fixture.detectChanges();
+      expect(host.control.value).toBe('1.5');
+      expect(preview(el)).toBe('= R$ 1.50');
+
+      input.value = '1,234.56';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(preview(el)).toBe('= R$ 1,234.56');
+    });
+  });
 
   describe('computador (pointer: fine)', () => {
     it('não mostra o teclado e aceita digitação no campo', () => {

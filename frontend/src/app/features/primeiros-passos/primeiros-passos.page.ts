@@ -13,6 +13,7 @@ import { etapaInicial, rotaDaEtapa } from './onboarding-logic';
 import { ETAPAS, EstadoEtapa, Etapa, OnboardingState, etapaPorSlug } from './onboarding.models';
 import { OnboardingService } from './onboarding.service';
 import { PessoaForm } from './pessoa-form';
+import { TPipe } from '@/core/i18n';
 
 /**
  * Tela `/primeiros-passos/:etapa` (006 US3, FR-007): guia de 5 etapas que reaproveita os formulários
@@ -22,7 +23,14 @@ import { PessoaForm } from './pessoa-form';
 @Component({
   selector: 'app-primeiros-passos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CarteiraFormPage, CartaoFormPage, RecorrenciaFormPage, PessoaForm, ZardButtonComponent],
+  imports: [
+    TPipe,
+    CarteiraFormPage,
+    CartaoFormPage,
+    RecorrenciaFormPage,
+    PessoaForm,
+    ZardButtonComponent,
+  ],
   templateUrl: './primeiros-passos.page.html',
   styleUrl: './primeiros-passos.page.scss',
 })

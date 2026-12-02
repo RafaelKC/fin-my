@@ -139,7 +139,7 @@ class FaturaWidgetContentTest {
     }
 
     @Test
-    @Config(sdk = [34], qualifiers = "night")
+    @Config(sdk = [34], qualifiers = "pt-rBR-night")
     fun `cores acompanham o tema escuro`() {
         val dark = Surface.getColor(context)
         val darkText = OnSurface.getColor(context)

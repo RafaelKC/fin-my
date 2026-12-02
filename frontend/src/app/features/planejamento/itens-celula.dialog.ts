@@ -5,6 +5,7 @@ import { PlanningCellItem } from './planning.models';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
+import { TPipe, traduzivel } from '@/core/i18n';
 
 export interface ItensCelulaData {
   titulo: string;
@@ -14,26 +15,37 @@ export interface ItensCelulaData {
 /** Resultado: `null` se fechou; senão o id do lançamento a editar. */
 export type ItensCelulaResultado = string | null;
 
-const SITUACAO: Record<string, string> = { planned: 'Previsto', settled: 'Efetivado' };
+const SITUACAO: Record<string, string> = {
+  planned: traduzivel('Previsto'),
+  settled: traduzivel('Efetivado'),
+};
 
 /** Lista de lançamentos de uma célula não editável (US1.5, FR-003): edição individual pelo formulário rápido. */
 @Component({
   selector: 'app-itens-celula-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, ZardDialogFooterComponent, ZardDialogTitleComponent, BrlPipe],
+  imports: [
+    TPipe,
+    ZardButtonComponent,
+    ZardDialogFooterComponent,
+    ZardDialogTitleComponent,
+    BrlPipe,
+  ],
   styleUrl: './dialogos.scss',
   template: `
     <h2 z-dialog-title>{{ data.titulo }}</h2>
     <div class="dialogo-corpo">
       <p class="nota" data-testid="itens-aviso">
-        Este valor vem de mais de um lançamento ou de um lançamento já efetivado, por isso não dá
-        para mudar o total aqui. Edite cada lançamento individualmente.
+        {{
+          'Este valor vem de mais de um lançamento ou de um lançamento já efetivado, por isso não dá para mudar o total aqui. Edite cada lançamento individualmente.'
+            | t
+        }}
       </p>
       <ul class="itens" data-testid="itens-celula">
         @for (i of data.items; track i.id) {
           <li data-testid="item-celula">
             <span class="descricao">{{ i.description }}</span>
-            <span class="nota">{{ data_(i.date) }} · {{ situacao(i.status) }}</span>
+            <span class="nota">{{ data_(i.date) }} · {{ situacao(i.status) | t }}</span>
             <strong>{{ i.amountCents | brl }}</strong>
             <button
               z-button
@@ -43,7 +55,7 @@ const SITUACAO: Record<string, string> = { planned: 'Previsto', settled: 'Efetiv
               data-testid="item-editar"
               (click)="ref.close(i.id)"
             >
-              Editar
+              {{ 'Editar' | t }}
             </button>
           </li>
         }
@@ -58,7 +70,7 @@ const SITUACAO: Record<string, string> = { planned: 'Previsto', settled: 'Efetiv
         data-testid="fechar"
         (click)="ref.close(null)"
       >
-        Fechar
+        {{ 'Fechar' | t }}
       </button>
     </footer>
   `,

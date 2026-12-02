@@ -1,4 +1,4 @@
-<figure class="grafico" data-testid="grafico" role="figure" [attr.aria-label]="descricao()">
+<figure class="grafico" data-testid="grafico" role="figure" [attr.aria-label]="descricao() | t">
   @if (comGrafico) {
     <z-chart
       class="desenho h-72 aspect-auto"

@@ -73,13 +73,17 @@ internal fun openAppIntent(path: String): Intent =
 private val MONTH_NAMES = listOf(
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
 )
+private val MONTH_NAMES_EN = listOf(
+    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+)
 
-/** "2026-11" → "Novembro". */
-internal fun monthName(yearMonth: String) = yearMonth.substringAfter('-').toIntOrNull()?.let { MONTH_NAMES.getOrNull(it - 1) } ?: yearMonth
+/** "2026-11" → "Novembro" (em inglês, "November"). */
+internal fun monthName(yearMonth: String) = yearMonth.substringAfter('-').toIntOrNull()
+    ?.let { (if (WidgetLocale.current.english) MONTH_NAMES_EN else MONTH_NAMES).getOrNull(it - 1) } ?: yearMonth
 
 internal fun updatedLabel(snapshot: OverviewSnapshot, zone: ZoneId = ZoneId.systemDefault()): String {
     val time = snapshot.updatedAtMillis?.let { PtBr.time(Instant.ofEpochMilli(it), zone) } ?: return ""
-    return if (snapshot.stale) "sem conexão · atualizado às $time" else "atualizado às $time"
+    return if (snapshot.stale) tr("sem conexão · atualizado às {hora}", "hora" to time) else tr("atualizado às {hora}", "hora" to time)
 }
 
 // ---------- Peças comuns ----------
@@ -94,7 +98,7 @@ private fun Header(title: String, subtitle: String? = null) {
         }
         Image(
             provider = ImageProvider(R.drawable.ic_refresh),
-            contentDescription = "Atualizar",
+            contentDescription = tr("Atualizar"),
             colorFilter = ColorFilter.tint(Muted),
             modifier = GlanceModifier.size(28.dp).padding(4.dp).clickable(actionRunCallback<OverviewRefreshAction>()),
         )
@@ -114,9 +118,9 @@ private fun overviewPlaceholder(snapshot: OverviewSnapshot?, title: String): Boo
     val data = snapshot?.data
     if (!needsLogin && data != null) return false
     val (headline, hint, action) = when {
-        needsLogin -> Triple("Conecte o widget", "Toque e abra o app Fin-My", actionStartActivity(openAppIntent("/")))
-        snapshot?.stale == true -> Triple(title, "Sem conexão. Toque para tentar de novo", actionRunCallback<OverviewRefreshAction>())
-        else -> Triple(title, "Carregando…", actionRunCallback<OverviewRefreshAction>())
+        needsLogin -> Triple(tr("Conecte o widget"), tr("Toque e abra o app Fin-My"), actionStartActivity(openAppIntent("/")))
+        snapshot?.stale == true -> Triple(title, tr("Sem conexão. Toque para tentar de novo"), actionRunCallback<OverviewRefreshAction>())
+        else -> Triple(title, tr("Carregando…"), actionRunCallback<OverviewRefreshAction>())
     }
     Column(
         modifier = rootModifier().clickable(action),
@@ -139,7 +143,8 @@ private fun bigValueSize(text: String, wide: Boolean): TextUnit = when {
 // ---------- Mês atual ----------
 @Composable
 fun MesContent(snapshot: OverviewSnapshot?) {
-    if (overviewPlaceholder(snapshot, "Mês atual")) return
+    WidgetLocale.use(snapshot?.data?.preferences)
+    if (overviewPlaceholder(snapshot, tr("Mês atual"))) return
     val s = requireNotNull(snapshot)
     val d = requireNotNull(s.data)
     val wide = LocalSize.current.width >= 250.dp
@@ -147,9 +152,9 @@ fun MesContent(snapshot: OverviewSnapshot?) {
     val toPay = (d.plannedExpense.cents - d.actualExpense.cents).coerceAtLeast(0)
     val toReceive = (d.plannedIncome.cents - d.actualIncome.cents).coerceAtLeast(0)
     Column(modifier = rootModifier().clickable(actionStartActivity(openAppIntent(d.monthPath)))) {
-        Header(monthName(d.month), "Mês atual")
+        Header(monthName(d.month), tr("Mês atual"))
         Spacer(GlanceModifier.size(8.dp))
-        Text("Saldo previsto no fim do mês", style = TextStyle(color = Muted, fontSize = 13.sp), maxLines = 1)
+        Text(tr("Saldo previsto no fim do mês"), style = TextStyle(color = Muted, fontSize = 13.sp), maxLines = 1)
         Text(
             final.text,
             style = TextStyle(color = if (final.cents < 0) Expense else OnSurface, fontSize = bigValueSize(final.text, wide), fontWeight = FontWeight.Bold),
@@ -165,15 +170,15 @@ fun MesContent(snapshot: OverviewSnapshot?) {
         )
         Spacer(GlanceModifier.size(8.dp))
         Row(modifier = GlanceModifier.fillMaxWidth()) {
-            FlowFigure("Entradas", d.plannedIncome.text, Income, GlanceModifier.defaultWeight())
+            FlowFigure(tr("Entradas"), d.plannedIncome.text, Income, GlanceModifier.defaultWeight())
             Spacer(GlanceModifier.width(8.dp))
-            FlowFigure("Saídas", d.plannedExpense.text, Expense, GlanceModifier.defaultWeight())
+            FlowFigure(tr("Saídas"), d.plannedExpense.text, Expense, GlanceModifier.defaultWeight())
         }
         Spacer(GlanceModifier.defaultWeight())
         Footer(
             listOfNotNull(
-                if (toPay > 0) "Falta pagar ${PtBr.cents(toPay)}" else null,
-                if (toReceive > 0 && wide) "receber ${PtBr.cents(toReceive)}" else null,
+                if (toPay > 0) tr("Falta pagar {valor}", "valor" to PtBr.cents(toPay)) else null,
+                if (toReceive > 0 && wide) tr("receber {valor}", "valor" to PtBr.cents(toReceive)) else null,
             ).joinToString(" · ").ifEmpty { updatedLabel(s) },
             warning = s.stale,
         )
@@ -191,15 +196,19 @@ private fun FlowFigure(label: String, value: String, color: ColorProviderType, m
 // ---------- Próximos vencimentos ----------
 @Composable
 fun VencimentosContent(snapshot: OverviewSnapshot?) {
-    if (overviewPlaceholder(snapshot, "Próximos vencimentos")) return
+    WidgetLocale.use(snapshot?.data?.preferences)
+    if (overviewPlaceholder(snapshot, tr("Próximos vencimentos"))) return
     val s = requireNotNull(snapshot)
     val d = requireNotNull(s.data)
     Column(modifier = rootModifier().clickable(actionStartActivity(openAppIntent(d.monthPath)))) {
-        Header("Próximos vencimentos", if (d.upcoming.any { it.overdue }) "${d.upcoming.count { it.overdue }} em atraso" else null)
+        Header(
+            tr("Próximos vencimentos"),
+            if (d.upcoming.any { it.overdue }) tr("{n} em atraso", "n" to d.upcoming.count { it.overdue }) else null,
+        )
         Spacer(GlanceModifier.size(8.dp))
         if (d.upcoming.isEmpty()) {
             Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
-                Text("Tudo em dia por aqui", style = TextStyle(color = Muted, fontSize = 15.sp), maxLines = 1)
+                Text(tr("Tudo em dia por aqui"), style = TextStyle(color = Muted, fontSize = 15.sp), maxLines = 1)
             }
         } else {
             LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
@@ -242,16 +251,17 @@ private fun UpcomingRow(item: OverviewUpcoming) {
 // ---------- Acertos ----------
 @Composable
 fun AcertosContent(snapshot: OverviewSnapshot?) {
-    if (overviewPlaceholder(snapshot, "Acertos")) return
+    WidgetLocale.use(snapshot?.data?.preferences)
+    if (overviewPlaceholder(snapshot, tr("Acertos"))) return
     val s = requireNotNull(snapshot)
     val d = requireNotNull(s.data)
     val toReceive = d.settlements.filter { it.amount.cents > 0 }.sumOf { it.amount.cents }
     Column(modifier = rootModifier().clickable(actionStartActivity(openAppIntent(d.settlementsPath)))) {
-        Header("Acertos", if (toReceive > 0) "A receber ${PtBr.cents(toReceive)}" else null)
+        Header(tr("Acertos"), if (toReceive > 0) tr("A receber {valor}", "valor" to PtBr.cents(toReceive)) else null)
         Spacer(GlanceModifier.size(8.dp))
         if (d.settlements.isEmpty()) {
             Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
-                Text("Ninguém deve nada", style = TextStyle(color = Muted, fontSize = 15.sp), maxLines = 1)
+                Text(tr("Ninguém deve nada"), style = TextStyle(color = Muted, fontSize = 15.sp), maxLines = 1)
             }
         } else {
             LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
@@ -279,7 +289,7 @@ private fun PersonRow(person: OverviewSettlement) {
         Spacer(GlanceModifier.width(10.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
             Text(person.name, style = TextStyle(color = OnSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1)
-            Text(if (owes) "deve para você" else "tem crédito", style = TextStyle(color = Muted, fontSize = 12.sp), maxLines = 1)
+            Text(if (owes) tr("deve para você") else tr("tem crédito"), style = TextStyle(color = Muted, fontSize = 12.sp), maxLines = 1)
         }
         Text(
             PtBr.cents(kotlin.math.abs(person.amount.cents)),
@@ -301,7 +311,7 @@ fun LancarContent() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("+", style = TextStyle(color = OnPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold))
                 Spacer(GlanceModifier.width(8.dp))
-                Text("Lançar", style = TextStyle(color = OnPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                Text(tr("Lançar"), style = TextStyle(color = OnPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold))
             }
         } else {
             Text("+", style = TextStyle(color = OnPrimary, fontSize = 34.sp, fontWeight = FontWeight.Bold))
@@ -320,6 +330,7 @@ abstract class OverviewWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         AccentStore.load(context)
+        WidgetLocale.init(context)
         provideContent {
             val prefs: Preferences = currentState()
             Content(OverviewState.decode(prefs[OverviewState.key]))
@@ -346,6 +357,7 @@ class LancarWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(DpSize(48.dp, 48.dp), DpSize(110.dp, 48.dp)))
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         AccentStore.load(context)
+        WidgetLocale.init(context)
         provideContent { LancarContent() }
     }
 }

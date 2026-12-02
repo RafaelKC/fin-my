@@ -28,15 +28,16 @@ import {
   contarFiltrosFatura,
   semChipFatura,
 } from './filtros-fatura-logic';
+import { traduzivel } from '@/core/i18n';
 
 const OPCOES_CONFERIDA: readonly OpcaoFiltro[] = [
-  { valor: null, rotulo: 'Todas', testid: 'filtro-conferida-todas' },
+  { valor: null, rotulo: traduzivel('Todas'), testid: 'filtro-conferida-todas' },
   { valor: 'sim', rotulo: ROTULO_CONFERIDA.sim, testid: 'filtro-conferida-sim' },
   { valor: 'nao', rotulo: ROTULO_CONFERIDA.nao, testid: 'filtro-conferida-nao' },
 ];
 
 const OPCOES_COMPRA: readonly OpcaoFiltro[] = [
-  { valor: null, rotulo: 'Todas', testid: 'filtro-compra-todas' },
+  { valor: null, rotulo: traduzivel('Todas'), testid: 'filtro-compra-todas' },
   { valor: 'avista', rotulo: ROTULO_COMPRA.avista, testid: 'filtro-compra-avista' },
   { valor: 'parcelada', rotulo: ROTULO_COMPRA.parcelada, testid: 'filtro-compra-parcelada' },
 ];

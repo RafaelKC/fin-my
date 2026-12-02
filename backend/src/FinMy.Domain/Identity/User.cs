@@ -37,6 +37,18 @@ public sealed class User : IEntity
     /// <summary>Novo valor a cada troca ou redefinição de senha.</summary>
     public Guid SecurityStamp { get; private set; }
 
+    /// <summary>Idioma da interface (<see cref="UserPreferences.Languages"/>).</summary>
+    public string Language { get; private set; } = UserPreferences.Default.Language;
+
+    /// <summary>Formato de exibição das datas (<see cref="UserPreferences.DateFormats"/>).</summary>
+    public string DateFormat { get; private set; } = UserPreferences.Default.DateFormat;
+
+    /// <summary>Separador decimal dos valores (<see cref="UserPreferences.DecimalSeparators"/>).</summary>
+    public string DecimalSeparator { get; private set; } = UserPreferences.Default.DecimalSeparator;
+
+    /// <summary>Preferências de exibição atuais.</summary>
+    public UserPreferences Preferences => new(Language, DateFormat, DecimalSeparator);
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -45,6 +57,23 @@ public sealed class User : IEntity
     public void Rename(string name, DateTimeOffset now)
     {
         Name = name.Trim();
+        UpdatedAt = now;
+    }
+
+    /// <summary>Altera as preferências de exibição (valores já validados pela Application).</summary>
+    public void ChangePreferences(UserPreferences preferences, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(preferences);
+        if (!UserPreferences.IsLanguage(preferences.Language)
+            || !UserPreferences.IsDateFormat(preferences.DateFormat)
+            || !UserPreferences.IsDecimalSeparator(preferences.DecimalSeparator))
+        {
+            throw new ArgumentException("Preferências inválidas.", nameof(preferences));
+        }
+
+        Language = preferences.Language;
+        DateFormat = preferences.DateFormat;
+        DecimalSeparator = preferences.DecimalSeparator;
         UpdatedAt = now;
     }
 

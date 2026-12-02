@@ -13,13 +13,18 @@
   </button>
 
   @if (aberto()) {
-    <div id="filtro-tags-painel" class="painel" role="group" aria-label="Filtrar por tags">
+    <div
+      id="filtro-tags-painel"
+      class="painel"
+      role="group"
+      [attr.aria-label]="'Filtrar por tags' | t"
+    >
       @if (carregando()) {
-        <p class="ajuda" role="status">Carregando tags…</p>
+        <p class="ajuda" role="status">{{ 'Carregando tags…' | t }}</p>
       } @else if (erro(); as mensagem) {
-        <p class="erro" role="alert" data-testid="erro-filtro-tags">{{ mensagem }}</p>
+        <p class="erro" role="alert" data-testid="erro-filtro-tags">{{ mensagem | t }}</p>
       } @else if (ordenadas().length === 0) {
-        <p class="ajuda" data-testid="filtro-tags-vazio">Você ainda não tem tags.</p>
+        <p class="ajuda" data-testid="filtro-tags-vazio">{{ 'Você ainda não tem tags.' | t }}</p>
       } @else {
         <div class="chips">
           @for (t of ordenadas(); track t.id) {
@@ -37,7 +42,7 @@
               }
               {{ t.name }}
               @if (t.archived) {
-                <small>(arquivada)</small>
+                <small>{{ '(arquivada)' | t }}</small>
               }
             </button>
           }
@@ -45,7 +50,7 @@
       }
       @if (ids().length > 0) {
         <button type="button" class="link" data-testid="filtro-tags-limpar" (click)="limpar()">
-          Limpar tags
+          {{ 'Limpar tags' | t }}
         </button>
       }
     </div>
