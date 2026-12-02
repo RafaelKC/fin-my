@@ -1,0 +1,113 @@
+<section class="secao" aria-labelledby="titulo-email">
+  <h2 id="titulo-email">{{ 'E-mail' | t }}</h2>
+  <p class="email" data-testid="email-da-conta">{{ email }}</p>
+  <p class="ajuda">{{ 'É o e-mail que você usa para entrar.' | t }}</p>
+</section>
+
+<section class="secao" aria-labelledby="titulo-nome">
+  <h2 id="titulo-nome">{{ 'Seu nome' | t }}</h2>
+  <form class="form" [formGroup]="formNome" (ngSubmit)="salvarNome()" novalidate>
+    @if (erroNome(); as mensagem) {
+      <div class="aviso" role="alert" data-testid="erro-nome">{{ mensagem | t }}</div>
+    }
+    @if (nomeSalvo()) {
+      <div class="confirmacao" role="status" data-testid="nome-salvo">
+        <p>{{ 'Nome atualizado.' | t }}</p>
+      </div>
+    }
+    <div class="campo">
+      <label for="nome">{{ 'Nome' | t }}</label>
+      <input
+        appCampo
+        id="nome"
+        type="text"
+        formControlName="name"
+        autocomplete="name"
+        [attr.maxlength]="nomeMax"
+        [attr.aria-invalid]="erroNomeCampo() ? 'true' : null"
+        [attr.aria-describedby]="erroNomeCampo() ? 'nome-erro' : null"
+      />
+      @if (erroNomeCampo(); as mensagem) {
+        <span class="erro" id="nome-erro">{{ mensagem | t }}</span>
+      }
+    </div>
+    <button z-button type="submit" class="enviar" [disabled]="salvandoNome()">
+      {{ salvandoNome() ? ('Salvando…' | t) : ('Salvar nome' | t) }}
+    </button>
+  </form>
+</section>
+
+<section class="secao" aria-labelledby="titulo-senha">
+  <h2 id="titulo-senha">{{ 'Trocar senha' | t }}</h2>
+  <form class="form" [formGroup]="formSenha" (ngSubmit)="trocarSenha()" novalidate>
+    @if (erroSenhaGeral(); as mensagem) {
+      <div class="aviso" role="alert" data-testid="erro-senha">{{ mensagem | t }}</div>
+    }
+    @if (senhaTrocada()) {
+      <div class="confirmacao" role="status" data-testid="senha-trocada">
+        <p>{{ 'Senha alterada. Suas outras sessões foram encerradas.' | t }}</p>
+      </div>
+    }
+
+    <div class="campo">
+      <label for="senha-atual">{{ 'Senha atual' | t }}</label>
+      <input
+        appCampo
+        id="senha-atual"
+        [type]="senhaVisivel() ? 'text' : 'password'"
+        formControlName="currentPassword"
+        autocomplete="current-password"
+        [attr.maxlength]="senhaMax"
+        [attr.aria-invalid]="erroSenha('currentPassword') ? 'true' : null"
+        [attr.aria-describedby]="erroSenha('currentPassword') ? 'senha-atual-erro' : null"
+      />
+      @if (erroSenha('currentPassword'); as mensagem) {
+        <span class="erro" id="senha-atual-erro">{{ mensagem | t }}</span>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="senha-nova">{{ 'Nova senha' | t }}</label>
+      <div class="senha">
+        <input
+          appCampo
+          id="senha-nova"
+          [type]="senhaVisivel() ? 'text' : 'password'"
+          formControlName="newPassword"
+          autocomplete="new-password"
+          [attr.maxlength]="senhaMax"
+          [attr.aria-invalid]="erroSenha('newPassword') ? 'true' : null"
+          aria-describedby="senha-nova-ajuda senha-nova-erro"
+        />
+        <button
+          type="button"
+          class="mostrar"
+          [attr.aria-label]="senhaVisivel() ? ('Ocultar senhas' | t) : ('Mostrar senhas' | t)"
+          [attr.aria-pressed]="senhaVisivel()"
+          (click)="alternarSenha()"
+        >
+          <app-icone [nome]="senhaVisivel() ? 'visibility_off' : 'visibility'" />
+        </button>
+      </div>
+      <span class="ajuda" id="senha-nova-ajuda">{{
+        'Mínimo de {n} caracteres.' | t: { n: senhaMin }
+      }}</span>
+      @if (erroSenha('newPassword'); as mensagem) {
+        <span class="erro" id="senha-nova-erro">{{ mensagem | t }}</span>
+      }
+    </div>
+
+    <button z-button type="submit" class="enviar" [disabled]="trocandoSenha()">
+      {{ trocandoSenha() ? ('Salvando…' | t) : ('Trocar senha' | t) }}
+    </button>
+  </form>
+</section>
+
+<section class="secao" aria-labelledby="titulo-sair">
+  <h2 id="titulo-sair">{{ 'Sair da conta' | t }}</h2>
+  <p class="ajuda">{{ 'Encerra a sessão neste aparelho.' | t }}</p>
+  <button type="button" class="sair" [disabled]="saindo()" (click)="sair()">
+    <app-icone nome="logout" />
+    {{ 'Sair' | t }}
+  </button>
+</section>

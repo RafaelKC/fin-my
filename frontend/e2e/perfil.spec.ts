@@ -25,7 +25,7 @@ test.describe('perfil e sair (US5) — API simulada', () => {
       return route.fulfill({ json: { ...sessao.tenant, name: 'Casa da Ana' } });
     });
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/espaco');
     await expect(page.getByTestId('nome-do-espaco')).toHaveText('Espaço da Ana');
     await page.getByLabel('Nome do Espaço').fill('Casa da Ana');
     await page.getByRole('button', { name: 'Salvar Espaço' }).click();
@@ -44,7 +44,7 @@ test.describe('perfil e sair (US5) — API simulada', () => {
       });
     });
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/conta');
     await page.getByLabel('Nome', { exact: true }).fill('Ana Souza');
     await page.getByRole('button', { name: 'Salvar nome' }).click();
 
@@ -59,7 +59,7 @@ test.describe('perfil e sair (US5) — API simulada', () => {
       return route.fulfill({ status: 204 });
     });
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/conta');
     await page.getByLabel('Senha atual').fill('senha-antiga-1');
     await page.getByLabel('Nova senha').fill('senha-nova-123');
     await page.getByRole('button', { name: 'Trocar senha' }).click();
@@ -81,7 +81,7 @@ test.describe('perfil e sair (US5) — API simulada', () => {
       }),
     );
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/conta');
     await page.getByLabel('Senha atual').fill('errada-12345');
     await page.getByLabel('Nova senha').fill('senha-nova-123');
     await page.getByRole('button', { name: 'Trocar senha' }).click();
@@ -96,7 +96,7 @@ test.describe('perfil e sair (US5) — API simulada', () => {
       return route.fulfill({ status: 204 });
     });
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/conta');
     await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page).toHaveURL(/\/entrar$/);
     expect(saiu).toBe(true);
@@ -112,6 +112,60 @@ test.describe('perfil e sair (US5) — API simulada', () => {
     );
     await page.goto('/perfil');
     await expect(page).toHaveURL(/\/entrar\?returnUrl=%2Fperfil$/);
+  });
+
+  test('organizado em seções: no celular, lista → seção → Voltar; no computador, menu lateral', async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    await page.route('**/api/v1/me/connected-apps', (route) => route.fulfill({ json: [] }));
+    await page.goto('/perfil');
+    const secoes = page.getByRole('navigation', { name: 'Seções do Perfil' });
+    for (const nome of ['Preferências', 'Espaço', 'Cadastros', 'App Android', 'Integrações']) {
+      await expect(secoes.getByRole('link', { name: new RegExp(nome) })).toBeVisible();
+    }
+
+    if (testInfo.project.name === 'mobile' || isMobile) {
+      // Lista: só os atalhos; nada de formulário até abrir a seção.
+      await expect(page.getByLabel('Nome', { exact: true })).toHaveCount(0);
+      await page.getByTestId('perfil-secao-preferencias').click();
+      await expect(page).toHaveURL(/\/perfil\/preferencias$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Preferências' })).toBeFocused();
+      await expect(page.getByTestId('pref-idioma')).toBeVisible();
+      await expect(secoes).toHaveCount(0);
+
+      // O Voltar do topo (e o do Android, que volta no histórico) leva de volta à lista.
+      await page.getByRole('button', { name: 'Voltar para o Perfil' }).click();
+      await expect(page).toHaveURL(/\/perfil$/);
+      await expect(page.getByTestId('perfil-secao-preferencias')).toBeFocused();
+      await page.getByTestId('perfil-secao-integracoes').click();
+      await expect(page.getByTestId('url-conector')).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/perfil$/);
+      await expect(page.getByTestId('perfil-secao-espaco')).toBeVisible();
+    } else {
+      // Computador: em /perfil, a Conta já aparece ao lado do menu.
+      await expect(secoes.getByRole('link', { name: 'Conta' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      await expect(page.getByLabel('Nome', { exact: true })).toBeVisible();
+      await secoes.getByRole('link', { name: 'Cadastros' }).click();
+      await expect(page).toHaveURL(/\/perfil\/cadastros$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Cadastros' })).toBeVisible();
+      await expect(secoes.getByRole('link', { name: 'Cadastros' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      await page.getByTestId('cadastro-carteiras').click();
+      await expect(page).toHaveURL(/\/carteiras$/);
+    }
+  });
+
+  test('no navegador, App Android mostra onde baixar o app', async ({ page }) => {
+    await page.goto('/perfil/android');
+    await expect(page.getByRole('heading', { level: 1, name: 'App Android' })).toBeVisible();
+    await expect(page.getByTestId('baixar-apk')).toBeVisible();
   });
 });
 
@@ -143,19 +197,21 @@ test('troca de senha em um aparelho derruba o outro na próxima ação', async (
   await b.getByRole('button', { name: 'Entrar' }).click();
   await expect(b).toHaveURL(/\/mes\/\d{4}-\d{2}$/);
 
-  await a.goto('/perfil');
+  await a.goto('/perfil/conta');
   await a.getByLabel('Senha atual').fill(senhaAntiga);
   await a.getByLabel('Nova senha').fill(senhaNova);
   await a.getByRole('button', { name: 'Trocar senha' }).click();
   await expect(a.getByTestId('senha-trocada')).toBeVisible();
 
-  // Aparelho B: a próxima ação autenticada cai no login (ao abrir o Perfil, a lista de aplicativos conectados já é uma).
+  // Aparelho B: a próxima ação autenticada cai no login (ao abrir Perfil › Integrações, a lista de aplicativos
+  // conectados já é uma).
   await irPara(b, 'Perfil');
+  await b.getByTestId('perfil-secao-integracoes').click();
   await expect(b).toHaveURL(/\/entrar/);
 
   // Aparelho A segue logado.
   await a.reload();
-  await expect(a).toHaveURL(/\/perfil$/);
+  await expect(a).toHaveURL(/\/perfil\/conta$/);
 
   await aparelhoA.close();
   await aparelhoB.close();

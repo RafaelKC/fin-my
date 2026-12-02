@@ -194,7 +194,7 @@ export const routes: Routes = [
       },
       {
         path: 'perfil',
-        loadComponent: () => import('./features/perfil/perfil.page').then((m) => m.PerfilPage),
+        loadChildren: () => import('./features/perfil/perfil.routes').then((m) => m.PERFIL_ROUTES),
       },
     ],
   },

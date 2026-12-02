@@ -233,13 +233,13 @@ test.describe('painel (US1, US2, FR-006) — API simulada', () => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/mes\/2026-03$/);
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/preferencias');
     await page.getByTestId('tela-inicial-painel').check();
     await page.goto('/');
     await expect(page).toHaveURL(/\/painel\/2026$/);
     await expect(page.getByTestId('painel-tabela')).toBeVisible();
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/preferencias');
     await page.getByTestId('tela-inicial-mes').check();
     await page.goto('/');
     await expect(page).toHaveURL(/\/mes\/2026-03$/);

@@ -1,0 +1,34 @@
+<section class="secao" aria-labelledby="titulo-espaco">
+  <h2 id="titulo-espaco">{{ 'Seu Espaço' | t }}</h2>
+  <p class="ajuda">{{ 'O nome aparece no topo do app.' | t }}</p>
+  <form class="form" [formGroup]="formEspaco" (ngSubmit)="salvarEspaco()" novalidate>
+    @if (erroEspaco(); as mensagem) {
+      <div class="aviso" role="alert" data-testid="erro-espaco">{{ mensagem | t }}</div>
+    }
+    @if (espacoSalvo()) {
+      <div class="confirmacao" role="status" data-testid="espaco-salvo">
+        <p>{{ 'Nome do Espaço atualizado.' | t }}</p>
+      </div>
+    }
+    <div class="campo">
+      <label for="espaco">{{ 'Nome do Espaço' | t }}</label>
+      <input
+        appCampo
+        id="espaco"
+        type="text"
+        formControlName="name"
+        [attr.maxlength]="nomeMax"
+        [attr.aria-invalid]="erroNomeCampo() ? 'true' : null"
+        [attr.aria-describedby]="erroNomeCampo() ? 'espaco-erro' : null"
+      />
+      @if (erroNomeCampo(); as mensagem) {
+        <span class="erro" id="espaco-erro">{{ mensagem | t }}</span>
+      }
+    </div>
+    <button z-button type="submit" class="enviar" [disabled]="salvandoEspaco()">
+      {{ salvandoEspaco() ? ('Salvando…' | t) : ('Salvar Espaço' | t) }}
+    </button>
+  </form>
+</section>
+
+<app-exportar-lancamentos />
