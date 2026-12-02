@@ -16,6 +16,17 @@ public sealed class AndroidOptions
     /// <summary>Redirect do login OAuth do widget (<c>Android__RedirectUri</c>).</summary>
     public string? RedirectUri { get; set; }
 
+    /// <summary>
+    /// Manifesto da versão mais recente do APK (<c>Android__ReleaseManifestUrl</c>), publicado pelo deploy na Release
+    /// <c>app-latest</c>; servido em <c>GET /api/v1/app/android/latest</c>. Vazio = o padrão abaixo.
+    /// </summary>
+    public string? ReleaseManifestUrl { get; set; }
+
+    public const string DefaultReleaseManifestUrl = "https://github.com/RafaelKC/fin-my/releases/download/app-latest/version.json";
+
+    public string EffectiveReleaseManifestUrl =>
+        string.IsNullOrWhiteSpace(ReleaseManifestUrl) ? DefaultReleaseManifestUrl : ReleaseManifestUrl.Trim();
+
     public string EffectiveRedirectUri => string.IsNullOrWhiteSpace(RedirectUri) ? DefaultRedirectUri : RedirectUri.Trim();
 }
 
