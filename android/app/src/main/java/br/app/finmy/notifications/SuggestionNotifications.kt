@@ -8,8 +8,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import br.app.finmy.BuildConfig
@@ -43,9 +45,10 @@ data class SuggestionInfo(val id: String, val amountText: String, val descriptio
 }
 
 /**
- * Notificações da sugestão de lançamento (010): "Lançar R$ 45,90?" com Adicionar e Descartar; Adicionar pergunta
- * "Confirmar R$ 45,90 em PicPay?" na própria notificação (Confirmar/Cancelar) e grava sem abrir o app. O toque abre o
- * formulário pré-preenchido, como antes.
+ * Notificações da sugestão de lançamento (010): "Lançar R$ 45,90?" com Adicionar, Com descrição e Descartar; Adicionar
+ * pergunta "Confirmar R$ 45,90 em PicPay?" na própria notificação (Confirmar/Cancelar) e grava sem abrir o app. Com
+ * descrição abre um campo de resposta na notificação (como num app de mensagens; no relógio, voz ou teclado): enviar já é a
+ * confirmação e grava com a descrição digitada. O toque abre o formulário pré-preenchido, como antes.
  */
 object SuggestionNotifications {
     const val CHANNEL = "sugestoes"
@@ -53,6 +56,13 @@ object SuggestionNotifications {
     const val ACTION_CONFIRM = "br.app.finmy.suggestion.CONFIRM"
     const val ACTION_CANCEL = "br.app.finmy.suggestion.CANCEL"
     const val ACTION_DISMISS = "br.app.finmy.suggestion.DISMISS"
+    const val ACTION_ADD_WITH_DESCRIPTION = "br.app.finmy.suggestion.ADD_WITH_DESCRIPTION"
+
+    /** Chave do texto digitado no campo de resposta ([RemoteInput]). */
+    const val KEY_DESCRIPTION = "br.app.finmy.suggestion.TYPED_DESCRIPTION"
+
+    /** Descrição já digitada, para "Tentar de novo" sem pedir de novo. */
+    const val EXTRA_TYPED_DESCRIPTION = "br.app.finmy.suggestion.TYPED"
 
     /** Sucesso some sozinho depois de um tempo. */
     const val DONE_TIMEOUT_MS = 10_000L
@@ -65,6 +75,7 @@ object SuggestionNotifications {
             .setContentText(subtitle(info))
             .setAutoCancel(true)
             .addAction(0, context.getString(R.string.sugestao_adicionar), action(context, ACTION_ADD, info))
+            .addAction(describeAction(context, info))
             .addAction(0, context.getString(R.string.sugestao_descartar), action(context, ACTION_DISMISS, info))
     }
 
@@ -93,11 +104,26 @@ object SuggestionNotifications {
             .setTimeoutAfter(DONE_TIMEOUT_MS)
     }
 
-    /** Falha: diz o motivo e oferece abrir o formulário pré-preenchido no app. */
-    fun showError(context: Context, info: SuggestionInfo, message: String) = post(context, info) {
+    /**
+     * Falha: diz o motivo e oferece abrir o formulário pré-preenchido no app. Com [retryDescription] (falha passageira do
+     * "Com descrição"), oferece também "Tentar de novo" com a mesma descrição, sem digitar outra vez.
+     */
+    fun showError(context: Context, info: SuggestionInfo, message: String, retryDescription: String? = null) = post(context, info) {
         setContentTitle(message)
             .setContentText("${info.amountText} · ${subtitle(info)}")
             .setAutoCancel(true)
+            .apply {
+                if (retryDescription != null) {
+                    addAction(0, context.getString(R.string.sugestao_tentar_de_novo), retryAction(context, info, retryDescription))
+                }
+            }
+            .addAction(0, context.getString(R.string.sugestao_abrir_no_app), openApp(context, info.id))
+    }
+
+    /** Sem rede ao enviar a descrição: fica na fila do WorkManager e lança quando a conexão voltar. */
+    fun showQueued(context: Context, info: SuggestionInfo) = post(context, info) {
+        setContentTitle("Sem conexão. Lança ${info.amountText} quando a rede voltar.")
+            .setContentText(subtitle(info))
             .addAction(0, context.getString(R.string.sugestao_abrir_no_app), openApp(context, info.id))
     }
 
@@ -135,6 +161,34 @@ object SuggestionNotifications {
         val intent = info.putInto(Intent(context, SuggestionActionReceiver::class.java).setAction(action))
         return PendingIntent.getBroadcast(
             context, "$action|${info.id}".hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    /**
+     * "Com descrição": campo de resposta na própria notificação. O sistema preenche o texto no Intent, então o PendingIntent
+     * precisa ser mutável (Android 12+); o código de pedido é único por sugestão. Não é local-only: o relógio pareado
+     * mostra a ação com voz/teclado.
+     */
+    private fun describeAction(context: Context, info: SuggestionInfo): NotificationCompat.Action {
+        val intent = info.putInto(Intent(context, SuggestionActionReceiver::class.java).setAction(ACTION_ADD_WITH_DESCRIPTION))
+        val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+        val pending = PendingIntent.getBroadcast(
+            context, "$ACTION_ADD_WITH_DESCRIPTION|${info.id}".hashCode(), intent, mutable or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val input = RemoteInput.Builder(KEY_DESCRIPTION).setLabel(context.getString(R.string.sugestao_descricao_hint)).build()
+        return NotificationCompat.Action.Builder(0, context.getString(R.string.sugestao_com_descricao), pending)
+            .addRemoteInput(input)
+            .setAllowGeneratedReplies(false)
+            .setShowsUserInterface(false)
+            .build()
+    }
+
+    private fun retryAction(context: Context, info: SuggestionInfo, description: String): PendingIntent {
+        val intent = info.putInto(Intent(context, SuggestionActionReceiver::class.java).setAction(ACTION_ADD_WITH_DESCRIPTION))
+            .putExtra(EXTRA_TYPED_DESCRIPTION, description)
+        return PendingIntent.getBroadcast(
+            context, "$ACTION_ADD_WITH_DESCRIPTION|retry|${info.id}".hashCode(), intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 

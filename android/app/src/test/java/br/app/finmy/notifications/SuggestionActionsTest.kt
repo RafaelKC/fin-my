@@ -4,7 +4,16 @@ import android.Manifest
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Bundle
+import androidx.core.app.RemoteInput
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.ListenableWorker
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.testing.WorkManagerTestInitHelper
 import br.app.finmy.widget.InMemoryTokenStore
 import br.app.finmy.widget.TestRig
 import br.app.finmy.widget.WidgetServices
@@ -14,6 +23,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -36,6 +46,7 @@ class SuggestionActionsTest {
     fun setUp() {
         server = MockWebServer().also { it.start() }
         WidgetServices.install(TestRig(server, InMemoryTokenStore(TestRig.valid())).components())
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
     }
 
@@ -47,8 +58,11 @@ class SuggestionActionsTest {
 
     private fun json(body: String, code: Int = 200) = MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body)
 
-    private fun plan(status: String = "pending", kind: String = "card_purchase", targetKind: String = "credit_card", target: String = "PicPay") =
-        """{"id":"$ID","kind":"$kind","description":"Padaria X","amount":{"cents":4590,"text":"R${'$'} 45,90"},"date":"2026-03-20",
+    private fun plan(
+        status: String = "pending", kind: String = "card_purchase", targetKind: String = "credit_card", target: String = "PicPay",
+        description: String = "Padaria X",
+    ) =
+        """{"id":"$ID","kind":"$kind","description":"$description","amount":{"cents":4590,"text":"R${'$'} 45,90"},"date":"2026-03-20",
             "status":"$status","targetKind":"$targetKind","targetId":"22222222-2222-2222-2222-222222222222","targetName":"$target","linkedId":"x"}"""
 
     private fun posted(): Notification? = shadowOf(manager).getNotification(SuggestionNotifications.notificationId(ID))
@@ -57,16 +71,120 @@ class SuggestionActionsTest {
 
     private fun actions(n: Notification?) = n?.actions.orEmpty().map { it.title.toString() }
 
+    private fun text(n: Notification?) = n?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+
     private fun handle(action: String) = runBlocking { SuggestionActions.handle(context, action, info) }
 
+    /** O que o sistema entrega ao receiver quando a pessoa responde na notificação. */
+    private fun reply(typed: String): Intent {
+        val intent = info.putInto(Intent(context, SuggestionActionReceiver::class.java).setAction(SuggestionNotifications.ACTION_ADD_WITH_DESCRIPTION))
+        val input = RemoteInput.Builder(SuggestionNotifications.KEY_DESCRIPTION).build()
+        RemoteInput.addResultsToIntent(arrayOf(input), intent, Bundle().apply { putCharSequence(SuggestionNotifications.KEY_DESCRIPTION, typed) })
+        return intent
+    }
+
+    /** Mesmo caminho do [SuggestionActionReceiver.onReceive]: lê a resposta do Intent e trata a ação. */
+    private fun receive(intent: Intent) = runBlocking {
+        SuggestionActions.handle(context, intent.action!!, SuggestionInfo.from(intent)!!, SuggestionActions.typedDescription(intent))
+    }
+
     @Test
-    fun `sugestao mostra Adicionar e Descartar e o toque abre o app`() {
+    fun `sugestao mostra Adicionar, Com descricao e Descartar e o toque abre o app`() {
         SuggestionNotifications.showSuggestion(context, info)
 
         val n = posted()
         assertEquals("Lançar R$ 45,90?", title(n))
-        assertEquals(listOf("Adicionar", "Descartar"), actions(n))
+        assertEquals(listOf("Adicionar", "Com descrição", "Descartar"), actions(n))
         assertTrue(n!!.contentIntent != null)
+    }
+
+    @Test
+    fun `Com descricao tem campo de resposta, PendingIntent mutavel e unico por sugestao`() {
+        SuggestionNotifications.showSuggestion(context, info)
+        val describe = posted()!!.actions[1]
+
+        assertEquals(SuggestionNotifications.KEY_DESCRIPTION, describe.remoteInputs.single().resultKey)
+        assertEquals("Descrição", describe.remoteInputs.single().label.toString())
+        val pending = shadowOf(describe.actionIntent)
+        assertTrue(pending.flags and PendingIntent.FLAG_MUTABLE != 0)
+        assertEquals(SuggestionNotifications.ACTION_ADD_WITH_DESCRIPTION, pending.savedIntent.action)
+
+        val other = info.copy(id = "22222222-aaaa-bbbb-cccc-222222222222")
+        SuggestionNotifications.showSuggestion(context, other)
+        val otherDescribe = shadowOf(manager).getNotification(SuggestionNotifications.notificationId(other.id)).actions[1]
+        assertNotEquals(pending.requestCode, shadowOf(otherDescribe.actionIntent).requestCode)
+    }
+
+    @Test
+    fun `resposta na notificacao grava direto com a descricao digitada, sem perguntar`() {
+        server.enqueue(json(plan(status = "added", description = "Café da manhã"), 201))
+
+        receive(reply("  Café da manhã  "))
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/v1/widget/suggestions/$ID/accept", request.path)
+        assertEquals("""{"description":"Café da manhã"}""", request.body.readUtf8())
+        assertEquals("Compra de R$ 45,90 lançada no cartão PicPay", title(posted()))
+        assertEquals("Café da manhã · PicPay", text(posted()))
+        assertEquals(emptyList<String>(), actions(posted()))
+    }
+
+    @Test
+    fun `resposta vazia mantem a descricao da notificacao e longa demais e cortada no limite`() {
+        server.enqueue(json(plan(status = "added"), 201))
+        receive(reply("   "))
+        assertEquals("{}", server.takeRequest().body.readUtf8())
+        assertEquals("Padaria X · PicPay", text(posted()))
+
+        server.enqueue(json(plan(status = "added"), 201))
+        receive(reply("a".repeat(100)))
+        assertEquals("""{"description":"${"a".repeat(SuggestionActions.DESCRIPTION_MAX)}"}""", server.takeRequest().body.readUtf8())
+    }
+
+    @Test
+    fun `servidor fora mostra Tentar de novo com a mesma descricao`() {
+        server.enqueue(json("{}", 503))
+
+        receive(reply("Mercado"))
+
+        assertEquals("Não foi possível falar com o Fin-My agora.", title(posted()))
+        assertEquals(listOf("Tentar de novo", "Abrir no app"), actions(posted()))
+        val retry = shadowOf(posted()!!.actions[0].actionIntent).savedIntent
+        assertEquals("Mercado", SuggestionActions.typedDescription(retry))
+
+        server.enqueue(json(plan(status = "added", description = "Mercado"), 201))
+        receive(retry)
+        assertEquals("""{"description":"Mercado"}""", server.takeRequest().body.readUtf8())
+        assertEquals("Mercado · PicPay", text(posted()))
+    }
+
+    @Test
+    fun `descricao em sugestao ja resolvida nao oferece Tentar de novo`() {
+        server.enqueue(json("""{"code":"suggestion.already_resolved"}""", 409))
+        receive(reply("Mercado"))
+        assertEquals(SuggestionActions.ALREADY_RESOLVED, title(posted()))
+        assertEquals(listOf("Abrir no app"), actions(posted()))
+    }
+
+    @Test
+    fun `sem rede a descricao vai para a fila e lanca quando a conexao volta`() {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+
+        receive(reply("Feira"))
+
+        server.takeRequest()
+        assertEquals("Sem conexão. Lança R$ 45,90 quando a rede voltar.", title(posted()))
+        val work = WorkManager.getInstance(context).getWorkInfosForUniqueWork(SuggestionAcceptWorker.workName(ID)).get().single()
+        assertEquals(WorkInfo.State.ENQUEUED, work.state)
+
+        server.enqueue(json(plan(status = "added", description = "Feira"), 201))
+        val worker = TestListenableWorkerBuilder<SuggestionAcceptWorker>(context)
+            .setInputData(SuggestionAcceptWorker.data(info.copy(description = "Feira"), "Feira"))
+            .build()
+        assertEquals(ListenableWorker.Result.success(), runBlocking { worker.doWork() })
+        assertEquals("""{"description":"Feira"}""", server.takeRequest().body.readUtf8())
+        assertEquals("Compra de R$ 45,90 lançada no cartão PicPay", title(posted()))
     }
 
     @Test
