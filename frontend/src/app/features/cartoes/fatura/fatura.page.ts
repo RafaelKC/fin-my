@@ -61,6 +61,16 @@ const ROTULO_SITUACAO: Record<InvoiceStatus, string> = {
  * faturas, totais e situação, "Conferido", compras (conferir, editar, mover, excluir com escopo e
  * Desfazer), pagamentos (pagar, editar, excluir) e "Levar restante para a próxima fatura".
  */
+const CHAVE_POR_PESSOA = 'finmy.fatura.porPessoa.v1';
+
+function lerPorPessoaAberto(): boolean {
+  try {
+    return localStorage.getItem(CHAVE_POR_PESSOA) === '1';
+  } catch {
+    return false;
+  }
+}
+
 @Component({
   selector: 'app-fatura-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,6 +134,19 @@ export class FaturaPage {
   protected readonly monthLabel = monthLabel;
 
   private readonly nomesDeTags = signal<Map<string, Tag>>(new Map());
+
+  /** O bloco "Por pessoa" começa recolhido; a escolha de abrir fica lembrada no aparelho. */
+  protected readonly porPessoaAberto = signal(lerPorPessoaAberto());
+
+  protected alternarPorPessoa(): void {
+    const aberto = !this.porPessoaAberto();
+    this.porPessoaAberto.set(aberto);
+    try {
+      localStorage.setItem(CHAVE_POR_PESSOA, aberto ? '1' : '0');
+    } catch {
+      // Armazenamento indisponível: vale só nesta tela.
+    }
+  }
 
   /** Bloco "Por pessoa" (FR-011): uma linha por Tag de acerto e "Sem tag de acerto". */
   protected readonly porPessoa = computed(() =>
