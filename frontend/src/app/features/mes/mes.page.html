@@ -390,6 +390,7 @@
                         <span class="descricao">
                           <span class="descricao-texto">{{ e.description }}</span>
                           <app-selo-recorrencia
+                            class="compacta"
                             [recorrenciaId]="e.recurrenceId"
                             [alterada]="e.recurrenceModified"
                           />
@@ -512,6 +513,7 @@
                     <span class="descricao">
                       <span class="descricao-texto">{{ c.displayDescription }}</span>
                       <app-selo-recorrencia
+                        class="compacta"
                         [recorrenciaId]="c.recurrenceId"
                         [alterada]="c.recurrenceModified"
                       />
