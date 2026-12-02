@@ -1,0 +1,178 @@
+<section class="secao" aria-labelledby="titulo-idioma" data-testid="preferencias">
+  <h2 id="titulo-idioma">{{ 'Idioma e formatos' | t }}</h2>
+  <p class="ajuda">{{ 'Vale para a sua conta, em todos os aparelhos.' | t }}</p>
+  <div class="campos-preferencias">
+    <div class="campo-preferencia">
+      <label for="pref-idioma">{{ 'Idioma' | t }}</label>
+      <select
+        z-native-select
+        id="pref-idioma"
+        data-testid="pref-idioma"
+        [value]="preferencias().language"
+        [disabled]="salvandoPreferencias()"
+        (change)="escolherPreferencia('language', $event)"
+      >
+        <option value="pt-BR" [selected]="preferencias().language === 'pt-BR'">
+          Português (Brasil)
+        </option>
+        <option value="en" [selected]="preferencias().language === 'en'">English</option>
+      </select>
+    </div>
+    <div class="campo-preferencia">
+      <label for="pref-data">{{ 'Formato de data' | t }}</label>
+      <select
+        z-native-select
+        id="pref-data"
+        data-testid="pref-data"
+        [value]="preferencias().dateFormat"
+        [disabled]="salvandoPreferencias()"
+        (change)="escolherPreferencia('dateFormat', $event)"
+      >
+        @for (f of formatosData; track f) {
+          <option [value]="f" [selected]="preferencias().dateFormat === f">
+            {{ rotuloFormatoData(f) }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="campo-preferencia">
+      <label for="pref-decimal">{{ 'Separador decimal' | t }}</label>
+      <select
+        z-native-select
+        id="pref-decimal"
+        data-testid="pref-decimal"
+        [value]="preferencias().decimalSeparator"
+        [disabled]="salvandoPreferencias()"
+        (change)="escolherPreferencia('decimalSeparator', $event)"
+      >
+        <option value="comma" [selected]="preferencias().decimalSeparator === 'comma'">
+          {{ 'Vírgula (1.234,56)' | t }}
+        </option>
+        <option value="dot" [selected]="preferencias().decimalSeparator === 'dot'">
+          {{ 'Ponto (1,234.56)' | t }}
+        </option>
+      </select>
+    </div>
+  </div>
+  @if (erroPreferencias(); as mensagem) {
+    <div class="aviso" role="alert" data-testid="erro-preferencias">{{ mensagem | t }}</div>
+  }
+</section>
+
+<section class="secao" aria-labelledby="titulo-tema">
+  <h2 id="titulo-tema">{{ 'Aparência' | t }}</h2>
+  <p class="ajuda">{{ 'Vale só para este aparelho.' | t }}</p>
+  <div class="opcoes" role="radiogroup" aria-labelledby="titulo-tema">
+    @for (t of temas; track t.valor) {
+      <label class="opcao">
+        <input
+          type="radio"
+          name="tema"
+          [value]="t.valor"
+          [attr.data-testid]="'tema-' + t.valor"
+          [checked]="tema.currentTheme() === t.valor"
+          (change)="tema.toggleTheme(t.valor)"
+        />
+        {{ t.rotulo | t }}
+      </label>
+    }
+  </div>
+
+  <h3 id="titulo-acento" class="subtitulo">{{ 'Cor de destaque' | t }}</h3>
+  <div class="acentos" role="radiogroup" aria-labelledby="titulo-acento">
+    @for (a of acentos; track a.id) {
+      <button
+        type="button"
+        role="radio"
+        class="acento"
+        [attr.aria-checked]="acento.atual().id === a.id"
+        [class.escolhido]="acento.atual().id === a.id"
+        [attr.data-testid]="'acento-' + a.id"
+        [style.--amostra]="'oklch(0.55 0.19 ' + a.matiz + ')'"
+        (click)="acento.escolher(a.id)"
+      >
+        <img [src]="iconeDoAcento(a)" alt="" width="28" height="28" />
+        <span>{{ a.nome | t }}</span>
+      </button>
+    }
+  </div>
+</section>
+
+<section class="secao" aria-labelledby="titulo-tela-inicial">
+  <h2 id="titulo-tela-inicial">{{ 'Tela inicial' | t }}</h2>
+  <p class="ajuda">{{ 'Vale só para este aparelho.' | t }}</p>
+  <div class="opcoes" role="radiogroup" aria-labelledby="titulo-tela-inicial">
+    <label class="opcao">
+      <input
+        type="radio"
+        name="tela-inicial"
+        value="mes"
+        data-testid="tela-inicial-mes"
+        [checked]="telaInicial() === 'mes'"
+        (change)="escolherTelaInicial('mes')"
+      />
+      {{ 'Mês' | t }}
+    </label>
+    <label class="opcao">
+      <input
+        type="radio"
+        name="tela-inicial"
+        value="painel"
+        data-testid="tela-inicial-painel"
+        [checked]="telaInicial() === 'painel'"
+        (change)="escolherTelaInicial('painel')"
+      />
+      {{ 'Painel' | t }}
+    </label>
+  </div>
+</section>
+
+<section class="secao" aria-labelledby="titulo-navegacao">
+  <h2 id="titulo-navegacao">{{ 'Barra de navegação' | t }}</h2>
+  <p class="ajuda">
+    {{
+      'Marque até {n} telas para a barra (duas de cada lado do “+”); as outras ficam em “Mais”, nesta ordem. Vale só para este aparelho.'
+        | t: { n: maxNaBarra }
+    }}
+  </p>
+  <ol class="nav-lista" data-testid="nav-lista">
+    @for (item of navegacao.itens(); track item.id; let i = $index; let ultimo = $last) {
+      <li class="nav-item" [attr.data-nav]="item.id">
+        <app-icone [nome]="item.icone" />
+        <span class="nav-rotulo">{{ item.rotulo | t }}</span>
+        <label class="nav-barra">
+          <input
+            type="checkbox"
+            [checked]="navegacao.naBarra(item.id)"
+            [disabled]="
+              !navegacao.naBarra(item.id) && navegacao.config().naBarra.length >= maxNaBarra
+            "
+            (change)="navegacao.alternarBarra(item.id)"
+          />
+          {{ 'Na barra' | t }}
+        </label>
+        <button
+          type="button"
+          class="nav-mover"
+          [disabled]="i === 0"
+          [attr.aria-label]="'Subir {tela}' | t: { tela: (item.rotulo | t) }"
+          (click)="navegacao.mover(item.id, -1)"
+        >
+          <app-icone nome="expand_less" />
+        </button>
+        <button
+          type="button"
+          class="nav-mover"
+          [disabled]="ultimo"
+          [attr.aria-label]="'Descer {tela}' | t: { tela: (item.rotulo | t) }"
+          (click)="navegacao.mover(item.id, 1)"
+        >
+          <app-icone nome="expand_more" />
+        </button>
+      </li>
+    }
+  </ol>
+  <button type="button" class="nav-restaurar" (click)="navegacao.restaurar()">
+    {{ 'Restaurar padrão' | t }}
+  </button>
+</section>

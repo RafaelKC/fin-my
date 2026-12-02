@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { irPara } from './navegacao';
 import { conectarClaude, criarConta, sessao, statusDoMcp } from './claude-api';
 
-// 008 US1.2 / FR-003: Perfil → Aplicativos conectados mostra o Claude, desde quando e o último uso, e desconecta na hora.
+// 008 US1.2 / FR-003: Perfil → Integrações → Aplicativos conectados mostra o Claude, desde quando e o último uso, e desconecta na hora.
 
 const claude = {
   id: 'auth-1',
@@ -19,7 +19,7 @@ test.describe('aplicativos conectados (US1.2) — API simulada', () => {
   test('lista o Claude com a data da conexão e o último uso', async ({ page }) => {
     await page.route('**/api/v1/me/connected-apps', (route) => route.fulfill({ json: [claude] }));
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/integracoes');
 
     const item = page.getByTestId('aplicativo-conectado');
     await expect(item).toHaveCount(1);
@@ -34,7 +34,7 @@ test.describe('aplicativos conectados (US1.2) — API simulada', () => {
       route.fulfill({ json: [claude, android] }),
     );
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/integracoes');
 
     const itens = page.getByTestId('aplicativo-conectado');
     await expect(itens).toHaveCount(2);
@@ -50,7 +50,7 @@ test.describe('aplicativos conectados (US1.2) — API simulada', () => {
       return route.fulfill({ status: 204 });
     });
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/integracoes');
     await page.getByRole('button', { name: 'Desconectar' }).click();
     expect(desconectou).toBeUndefined();
     await page.getByRole('button', { name: 'Sim, desconectar' }).click();
@@ -62,7 +62,7 @@ test.describe('aplicativos conectados (US1.2) — API simulada', () => {
   test('sem conexões explica como conectar', async ({ page }) => {
     await page.route('**/api/v1/me/connected-apps', (route) => route.fulfill({ json: [] }));
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/integracoes');
 
     await expect(page.getByTestId('sem-aplicativos')).toContainText('adicione o conector');
   });

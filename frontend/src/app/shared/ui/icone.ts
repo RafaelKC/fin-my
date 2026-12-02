@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowDownLeft,
+  lucideArrowLeft,
   lucideArrowLeftRight,
   lucideArrowUpRight,
   lucideCalendar,
@@ -42,6 +43,8 @@ import {
   lucideScale,
   lucideSearch,
   lucideShapes,
+  lucideSlidersHorizontal,
+  lucideSmartphone,
   lucideSparkles,
   lucideSun,
   lucideTag,
@@ -60,6 +63,7 @@ const ICONES = {
   add: 'lucidePlus',
   alert: 'lucideCircleAlert',
   arrow_down_left: 'lucideArrowDownLeft',
+  arrow_left: 'lucideArrowLeft',
   arrow_up_right: 'lucideArrowUpRight',
   calendar: 'lucideCalendar',
   calendar_month: 'lucideCalendarDays',
@@ -101,6 +105,8 @@ const ICONES = {
   search: 'lucideSearch',
   sell: 'lucideTag',
   shapes: 'lucideShapes',
+  sliders: 'lucideSlidersHorizontal',
+  smartphone: 'lucideSmartphone',
   sparkles: 'lucideSparkles',
   swap: 'lucideArrowLeftRight',
   trending_up: 'lucideTrendingUp',
@@ -122,6 +128,7 @@ export type NomeIcone = keyof typeof ICONES;
   viewProviders: [
     provideIcons({
       lucideArrowDownLeft,
+      lucideArrowLeft,
       lucideArrowLeftRight,
       lucideArrowUpRight,
       lucideCalendar,
@@ -162,6 +169,8 @@ export type NomeIcone = keyof typeof ICONES;
       lucideScale,
       lucideSearch,
       lucideShapes,
+      lucideSlidersHorizontal,
+      lucideSmartphone,
       lucideSparkles,
       lucideSun,
       lucideTag,

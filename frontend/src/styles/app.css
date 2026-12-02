@@ -323,7 +323,6 @@
   app-shell
     main.conteudo
     > :is(
-      app-perfil-page,
       app-carteira-form-page,
       app-cartao-form-page,
       app-recorrencia-form-page,

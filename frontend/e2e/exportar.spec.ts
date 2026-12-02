@@ -24,7 +24,7 @@ test.describe('exportar CSV (US4) — API simulada', () => {
       });
     });
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/espaco');
     await page.getByLabel('Mês inicial').fill('2026-03');
     await page.getByLabel('Mês final').fill('2026-04');
     const download = page.waitForEvent('download');
@@ -57,7 +57,7 @@ test.describe('exportar CSV (US4) — stack real', () => {
     await api.compra(cartao.id, 'Padaria', '150,00', '2026-03-05');
     await api.compra(cartao.id, 'Mercado', '90,00', '2026-03-20');
 
-    await page.goto('/perfil');
+    await page.goto('/perfil/espaco');
     await page.getByLabel('Mês inicial').fill('2026-03');
     await page.getByLabel('Mês final').fill('2026-03');
     const download = page.waitForEvent('download');

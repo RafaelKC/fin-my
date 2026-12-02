@@ -146,7 +146,7 @@ test.describe('idioma e formatos — API simulada', () => {
     page,
   }) => {
     const envios = await simular(page, PT);
-    await page.goto('/perfil');
+    await page.goto('/perfil/preferencias');
     await expect(page.getByRole('heading', { name: 'Idioma e formatos' })).toBeVisible();
 
     await page.getByLabel('Idioma', { exact: true }).selectOption('en');
