@@ -74,7 +74,7 @@ public class IdentityMigrationTests(PostgresFixture postgres)
     }
 
     [Theory]
-    [InlineData("users", "id,name,email,email_normalized,password_hash,security_stamp,created_at,updated_at")]
+    [InlineData("users", "id,name,email,email_normalized,password_hash,security_stamp,language,date_format,decimal_separator,created_at,updated_at")]
     [InlineData("tenants", "id,name,onboarding_steps,onboarding_dismissed_at,created_at,created_by,created_via,updated_at,updated_by,updated_via")]
     [InlineData("tenant_members", "tenant_id,user_id,role,joined_at")]
     [InlineData("refresh_tokens", "id,user_id,family_id,token_hash,device_label,created_at,last_used_at,expires_at,revoked_at,revoked_reason,replaced_by_id")]
@@ -108,6 +108,9 @@ public class IdentityMigrationTests(PostgresFixture postgres)
         columns.ShouldContain("users.email_normalized:character varying:254:NO");
         columns.ShouldContain("users.password_hash:text::NO");
         columns.ShouldContain("users.security_stamp:uuid::NO");
+        columns.ShouldContain("users.language:character varying:5:NO");
+        columns.ShouldContain("users.date_format:character varying:10:NO");
+        columns.ShouldContain("users.decimal_separator:character varying:5:NO");
         columns.ShouldContain("users.created_at:timestamp with time zone::NO");
         columns.ShouldContain("tenants.name:character varying:60:NO");
         columns.ShouldContain("tenants.onboarding_steps:jsonb::NO");
