@@ -110,9 +110,13 @@ describe('RecorrenciaFormPage', () => {
     await estabilizar();
   };
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    localStorage.removeItem('finmy.valor.modo.v1');
+    http.verify();
+  });
 
   it('nova: padrões (Saída, carteira principal, mês de hoje) e criação com a chave de idempotência (US1.1)', () => {
+    localStorage.setItem('finmy.valor.modo.v1', 'calculadora');
     abrir(null);
     expect(el.querySelector('[aria-checked="true"][data-testid="tipo-expense"]')).not.toBeNull();
     expect(el.querySelector<HTMLSelectElement>('#carteira')!.value).toBe('w-azul');

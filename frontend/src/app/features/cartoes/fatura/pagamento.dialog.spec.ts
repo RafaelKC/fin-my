@@ -96,8 +96,10 @@ describe('PagamentoDialog (FR-017, FR-018)', () => {
   });
 
   it('valor inválido não chama a API', async () => {
+    localStorage.setItem('finmy.valor.modo.v1', 'calculadora');
     await abrir();
-    valorCampo().value = 'abc';
+    localStorage.removeItem('finmy.valor.modo.v1');
+    valorCampo().value = '10/0';
     valorCampo().dispatchEvent(new Event('input'));
     await confirmar();
     expect(el.querySelector('[data-testid="erro-pagamento"]')!.textContent).toContain(

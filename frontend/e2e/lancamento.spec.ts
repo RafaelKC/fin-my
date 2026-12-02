@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { dispensarGuiaSeAberto } from './espaco-novo';
-import { comecarEmSaida } from './navegacao';
+import { comecarEmSaida, usarCalculadora } from './navegacao';
 
 const sessao = {
   accessToken: 'token',
@@ -8,6 +8,9 @@ const sessao = {
   user: { id: 'u1', name: 'Lia', email: 'lia@example.com' },
   tenant: { id: 't1', name: 'Espaço da Lia', role: 'owner' },
 };
+
+/** Com `E2E_SHOTS=<pasta>`, guarda capturas de tela do campo de valor. */
+const SHOTS = process.env['E2E_SHOTS'];
 
 /** "Hoje" fixo do cenário da spec (US2): 10/03/2026. */
 const HOJE = '2026-03-10T12:00:00-03:00';
@@ -207,6 +210,7 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
     const envios = await simularApi(page);
     await abrir(page);
 
+    await usarCalculadora(page);
     await valor(page).fill('29+73,2');
     await expect(page.getByText('= R$ 102,20')).toBeVisible();
     await descricao(page).fill('Mercado');
@@ -337,12 +341,68 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
     });
   });
 
+  test('valor no modo centavos: dígitos entram pela direita, lixo é barrado e a calculadora é lembrada', async ({
+    page,
+  }) => {
+    const envios = await simularApi(page);
+    await abrir(page);
+    const campo = valor(page);
+    const calculadora = page.getByRole('button', { name: 'Modo calculadora' });
+    await expect(calculadora).toHaveAttribute('aria-pressed', 'false');
+    await expect(campo).toHaveAttribute('inputmode', 'numeric');
+
+    // 0,02 → 0,25 → 2,50 → 25,00, como em app de banco; letras e separador repetido não entram.
+    for (const [tecla, esperado] of [
+      ['2', '0,02'],
+      ['5', '0,25'],
+      ['0', '2,50'],
+      ['0', '25,00'],
+    ]) {
+      await campo.press(tecla);
+      await expect(campo).toHaveValue(esperado);
+    }
+    await campo.pressSequentially('..m');
+    await expect(campo).toHaveValue('25,00');
+    await campo.press('Backspace');
+    await expect(campo).toHaveValue('2,50');
+    // Digitar o valor já formatado também funciona.
+    await campo.fill('');
+    await campo.pressSequentially('1.234,56');
+    await expect(campo).toHaveValue('1.234,56');
+    if (SHOTS) {
+      await page.screenshot({ path: `${SHOTS}/valor-centavos-${test.info().project.name}.png` });
+    }
+
+    // A calculadora mantém o valor e aceita a conta; a escolha fica para a próxima vez.
+    await calculadora.click();
+    await expect(calculadora).toHaveAttribute('aria-pressed', 'true');
+    await expect(campo).toHaveValue('1234,56');
+    await campo.pressSequentially('+10a');
+    await expect(campo).toHaveValue('1234,56+10');
+    await expect(page.getByText('= R$ 1.244,56')).toBeVisible();
+    if (SHOTS) {
+      await page.screenshot({ path: `${SHOTS}/valor-calculadora-${test.info().project.name}.png` });
+    }
+    await descricao(page).fill('Mercado');
+    await page.getByTestId('salvar').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(envios[0].corpo.amount).toBe('1234,56+10');
+
+    await page.getByTestId('lancar').click();
+    await expect(page.getByRole('button', { name: 'Modo calculadora' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   test('US2.6: valor 0 ou -5 não salva e mostra "Informe um valor maior que zero"', async ({
     page,
   }) => {
     const envios = await simularApi(page);
     await abrir(page);
     await descricao(page).fill('Teste');
+    // No modo centavos 0 e -5 nem são digitáveis; na calculadora o aviso aparece.
+    await usarCalculadora(page);
 
     for (const texto of ['0', '-5']) {
       await valor(page).fill(texto);
@@ -497,7 +557,7 @@ test.describe('formulário rápido de lançamento (US2) — API simulada', () =>
 
     await page.reload();
     await page.getByTestId('lancar').click();
-    await expect(valor(page)).toHaveValue('30');
+    await expect(valor(page)).toHaveValue('30,00');
     await expect(descricao(page)).toHaveValue('Léo Casa');
 
     await page.getByTestId('salvar').click();
@@ -540,6 +600,7 @@ test.describe('formulário rápido de lançamento (US2) — stack real', () => {
     await page.getByRole('button', { name: 'Criar', exact: true }).click();
     await expect(carteira(page)).toHaveValue(/.+/);
 
+    await usarCalculadora(page);
     await valor(page).fill('29+73,2');
     await descricao(page).fill('Tim');
     const primeira = criacao(page);

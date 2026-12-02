@@ -40,6 +40,8 @@
   "fechar parênteses": "close parenthesis",
   "Valor": "Amount",
   "Teclado numérico": "Number pad",
+  "Modo calculadora": "Calculator mode",
+  "inverter sinal": "toggle sign",
   "R$ {valor} mil": "R$ {valor}k",
   "{tag} — acerto {mes}": "{tag} — settlement {mes}",
   "{mes} de {ano}": "{mes} {ano}",

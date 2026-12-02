@@ -12,11 +12,58 @@
     color: var(--muted-foreground);
   }
 
+  &__campo {
+    position: relative;
+    min-width: 0;
+  }
+
+  // Botão da calculadora dentro do campo, à esquerda (o valor fica alinhado à direita).
+  &__modo {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    transform: translateY(-50%);
+    color: var(--muted-foreground);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      background-color 120ms,
+      color 120ms;
+
+    &:hover:not(:disabled) {
+      background: var(--muted);
+    }
+
+    &[aria-pressed='true'] {
+      color: var(--primary);
+      background: var(--accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
   &__field {
     min-height: 64px;
     width: 100%;
+    min-width: 0;
     box-sizing: border-box;
-    padding: 0 12px;
+    padding: 0 12px 0 60px;
     font: var(--fonte-display);
     font-size: 2.25rem;
     letter-spacing: -0.02em;
@@ -98,6 +145,15 @@
 
     &--wide {
       grid-column: span 2;
+    }
+  }
+
+  // Modo centavos: 3 colunas (dígitos, 00 e ⌫); o ± ocupa a linha toda.
+  &--centavos {
+    grid-template-columns: repeat(3, 1fr);
+
+    .keypad__key--wide {
+      grid-column: 1 / -1;
     }
   }
 }

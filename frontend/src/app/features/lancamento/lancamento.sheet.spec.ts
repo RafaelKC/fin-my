@@ -149,6 +149,7 @@ describe('LancamentoSheet', () => {
   });
 
   it('valor 0 ou -5 não salva e não chama a API (US2.6)', async () => {
+    localStorage.setItem('finmy.valor.modo.v1', 'calculadora');
     await abrir();
     for (const texto of ['0', '-5']) {
       await preencher(texto);
@@ -171,6 +172,7 @@ describe('LancamentoSheet', () => {
   });
 
   it('salva só o que a pessoa decidiu, com Idempotency-Key, e fecha (US2.1, US2.2)', async () => {
+    localStorage.setItem('finmy.valor.modo.v1', 'calculadora');
     await abrir();
     await preencher('29+73,2', '  Mercado ');
     await clicar('[data-testid="salvar"]');
@@ -448,7 +450,7 @@ describe('LancamentoSheet', () => {
     TestBed.resetTestingModule();
 
     await abrir();
-    expect(el.querySelector<HTMLInputElement>('#amount-field')!.value).toBe('30');
+    expect(el.querySelector<HTMLInputElement>('#amount-field')!.value).toBe('30,00');
     expect(el.querySelector<HTMLInputElement>('#lancamento-descricao')!.value).toBe('Léo Casa');
     await clicar('[data-testid="salvar"]');
     criacao().flush(entrada());

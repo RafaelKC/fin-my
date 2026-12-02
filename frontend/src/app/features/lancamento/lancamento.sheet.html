@@ -300,6 +300,7 @@
                   type="text"
                   inputmode="decimal"
                   autocomplete="off"
+                  appFiltroValor
                   [value]="novaSaldo()"
                   (input)="novaSaldo.set($any($event.target).value)"
                 />
@@ -471,6 +472,7 @@
                   type="text"
                   inputmode="decimal"
                   autocomplete="off"
+                  appFiltroValor
                   data-testid="parte-valor"
                   [attr.aria-label]="'Valor da parte {n}' | t: { n: i + 1 }"
                   [value]="parte.valor"

@@ -1,25 +1,42 @@
 <div class="amount">
   <label class="amount__label" [attr.for]="'amount-field'">{{ label() | t }}</label>
-  <input
-    #field
-    id="amount-field"
-    cdkFocusInitial
-    class="amount__field"
-    type="text"
-    autocomplete="off"
-    spellcheck="false"
-    enterkeyhint="done"
-    [attr.inputmode]="keypad() ? 'none' : 'decimal'"
-    [readOnly]="keypad()"
-    [maxLength]="maxLength"
-    [disabled]="disabled()"
-    [value]="text()"
-    [attr.aria-invalid]="preview()?.ok === false"
-    aria-describedby="amount-preview"
-    [placeholder]="placeholder()"
-    (input)="onInput($event)"
-    (blur)="touch()"
-  />
+  <div class="amount__campo">
+    <input
+      #field
+      id="amount-field"
+      cdkFocusInitial
+      class="amount__field"
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+      enterkeyhint="done"
+      data-testid="campo-valor"
+      [attr.data-modo]="mode()"
+      [attr.inputmode]="inputMode()"
+      [readOnly]="keypad()"
+      [maxLength]="maxLength"
+      [disabled]="disabled()"
+      [value]="display()"
+      [attr.aria-invalid]="preview()?.ok === false"
+      aria-describedby="amount-preview"
+      [placeholder]="placeholder()"
+      (beforeinput)="onBeforeInput($event)"
+      (input)="onInput($event)"
+      (blur)="touch()"
+    />
+    <button
+      type="button"
+      class="amount__modo"
+      data-testid="modo-calculadora"
+      [attr.aria-pressed]="calculadora()"
+      [attr.aria-label]="'Modo calculadora' | t"
+      [attr.title]="'Modo calculadora' | t"
+      [disabled]="disabled()"
+      (click)="toggleMode()"
+    >
+      <app-icone nome="calculate" tamanho="1.375rem" />
+    </button>
+  </div>
   <p
     id="amount-preview"
     class="amount__preview"
@@ -31,7 +48,12 @@
   </p>
 
   @if (keypad()) {
-    <div class="keypad" role="group" [attr.aria-label]="'Teclado numérico' | t">
+    <div
+      class="keypad"
+      [class.keypad--centavos]="!calculadora()"
+      role="group"
+      [attr.aria-label]="'Teclado numérico' | t"
+    >
       @for (k of keys(); track k.label) {
         <button
           type="button"

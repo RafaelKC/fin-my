@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { comecarEmSaida } from './navegacao';
+import { comecarEmSaida, usarCalculadora } from './navegacao';
 
 // API simulada: idioma inglês, data mm/dd/aaaa e ponto decimal (Perfil › Idioma e formatos).
 
@@ -131,15 +131,32 @@ test.describe('idioma e formatos — API simulada', () => {
     await page.getByTestId('lancar').click();
     await expect(page.getByRole('radiogroup', { name: 'Entry type' })).toBeVisible();
 
+    // Modo centavos: o valor colado aparece formatado com o ponto decimal escolhido.
     await page.getByLabel('Amount', { exact: true }).fill('1,234.5');
-    await expect(page.getByText('= R$ 1,234.50')).toBeVisible();
+    await expect(page.getByLabel('Amount', { exact: true })).toHaveValue('1,234.50');
     await page.getByRole('textbox', { name: 'Description' }).fill('Rent');
     await expect(page.getByLabel('Date')).toHaveValue('03/10/2026');
     await page.getByTestId('salvar').click();
 
     await expect(page.getByRole('dialog')).toHaveCount(0);
     const post = envios.find((e) => e.metodo === 'POST');
-    expect(post?.corpo).toMatchObject({ amount: '1.234,5', date: '2026-03-10' });
+    expect(post?.corpo).toMatchObject({ amount: '1234,50', date: '2026-03-10' });
+  });
+
+  test('calculadora com ponto decimal: a conta vai na forma canônica da API', async ({ page }) => {
+    const envios = await simular(page, EN);
+    await page.goto('/mes/2026-03');
+    await page.getByTestId('lancar').click();
+    await usarCalculadora(page);
+
+    await page.getByLabel('Amount', { exact: true }).fill('1,234.5+1');
+    await expect(page.getByText('= R$ 1,235.50')).toBeVisible();
+    await page.getByRole('textbox', { name: 'Description' }).fill('Rent');
+    await page.getByTestId('salvar').click();
+
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const post = envios.find((e) => e.metodo === 'POST');
+    expect(post?.corpo).toMatchObject({ amount: '1.234,5+1' });
   });
 
   test('trocar para English e ponto no Perfil traduz na hora e grava na conta', async ({

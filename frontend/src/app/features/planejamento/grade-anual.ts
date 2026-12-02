@@ -15,6 +15,7 @@ import { BrlPipe, monthShortLabel } from '../../core/money';
 import { CelulaRef, LinhaTabela, textoInicial, valorDaCelula, vizinha } from './planejamento-logic';
 import { InvoiceCell, PlanningCell, PlanningTotals } from './planning.models';
 import { TPipe } from '@/core/i18n';
+import { FiltroValor } from '@/shared/amount-input/filtro-valor.directive';
 
 interface Edicao {
   linha: string;
@@ -37,7 +38,7 @@ export interface EdicaoCelula {
 @Component({
   selector: 'app-planejamento-grade',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, BrlPipe, Icone, ...ZardDropdownImports],
+  imports: [FiltroValor, TPipe, BrlPipe, Icone, ...ZardDropdownImports],
   templateUrl: './grade-anual.html',
   styleUrl: './grade-anual.scss',
 })

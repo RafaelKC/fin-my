@@ -19,6 +19,7 @@ import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 import { TPipe, t, traduzivel } from '@/core/i18n';
+import { FiltroValor } from '@/shared/amount-input/filtro-valor.directive';
 
 const TEM_COMPRAS = traduzivel('Este cartão tem compras ou pagamentos. Você pode arquivá-lo.');
 
@@ -27,6 +28,7 @@ const TEM_COMPRAS = traduzivel('Este cartão tem compras ou pagamentos. Você po
   selector: 'app-cartao-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FiltroValor,
     TPipe,
     BancoPicker,
     ZardButtonComponent,

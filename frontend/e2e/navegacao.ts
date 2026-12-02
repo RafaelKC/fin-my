@@ -78,3 +78,13 @@ export async function abrirDetalhesDoMes(page: Page): Promise<void> {
   if ((await alternar.getAttribute('aria-expanded')) !== 'true') await alternar.click();
   await expect(page.getByTestId('resumo')).toBeVisible();
 }
+
+/**
+ * O campo de valor abre no modo centavos (dígitos entram pela direita). Para digitar uma conta
+ * (`29+73,2`), liga o modo calculadora pelo botão ao lado do campo; a escolha fica no aparelho.
+ */
+export async function usarCalculadora(page: Page): Promise<void> {
+  const botao = page.getByRole('button', { name: /^(Modo calculadora|Calculator mode)$/ });
+  if ((await botao.getAttribute('aria-pressed')) !== 'true') await botao.click();
+  await expect(botao).toHaveAttribute('aria-pressed', 'true');
+}
