@@ -4,6 +4,23 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Religar o leitor de notificações depois de ligar o aparelho (010). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Perfil › Notificações do banco: pedir para o Android não "congelar" o leitor (otimização de bateria). -->
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:ignore="BatteryLife" />
+
+    <!--
+        Visibilidade de pacotes (Android 11+): apps com ícone na tela inicial, para achar os apps de banco instalados e a
+        pessoa adicionar qualquer outro app de banco (ex.: outro app do mesmo banco). Sem QUERY_ALL_PACKAGES.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -58,6 +75,16 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Depois de atualizar o app ou ligar o aparelho, religa o leitor (o Android nem sempre religa sozinho). -->
+        <receiver
+            android:name="br.app.finmy.notifications.ListenerRebindReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Botões da notificação da sugestão (Adicionar, Confirmar, Cancelar, Descartar); só o próprio app dispara. -->
         <receiver

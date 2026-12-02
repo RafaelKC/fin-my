@@ -1,0 +1,235 @@
+@if (nativo) {
+  <section class="secao" aria-labelledby="titulo-notificacoes">
+    <h2 id="titulo-notificacoes">{{ 'Notificações do banco' | t }}</h2>
+    <p class="ajuda">
+      {{
+        'Quando o banco avisa uma compra, Pix ou recebimento, o Fin-My sugere o lançamento já preenchido. As que você não lançar ficam em'
+          | t
+      }}
+      <a routerLink="/sugestoes">{{ 'Sugestões' | t }}</a>.
+    </p>
+
+    <ul class="estado" data-testid="estado-leitura">
+      <li [class.alerta]="!liberado()">
+        <span>{{ 'Acesso às notificações' | t }}</span>
+        @if (liberado()) {
+          <strong class="ok" data-testid="notificacoes-ok">{{ 'Liberado' | t }}</strong>
+        } @else {
+          <button
+            type="button"
+            class="primario"
+            data-testid="liberar-notificacoes"
+            (click)="liberar()"
+          >
+            {{ 'Permitir acesso às notificações' | t }}
+          </button>
+        }
+      </li>
+      @if (liberado()) {
+        <li [class.alerta]="!ligado()">
+          <span>{{ 'Leitor' | t }}</span>
+          @if (ligado()) {
+            <strong class="ok" data-testid="leitor-ligado">{{ 'Ligado' | t }}</strong>
+          } @else {
+            <strong class="ruim" data-testid="leitor-desligado">{{ 'Desligado' | t }}</strong>
+            <button
+              type="button"
+              class="secundario"
+              data-testid="reconectar-leitor"
+              [disabled]="reconectando()"
+              (click)="reconectar()"
+            >
+              {{ (reconectando() ? 'Reconectando…' : 'Reconectar leitor') | t }}
+            </button>
+          }
+        </li>
+        @if (!ligado()) {
+          <li class="dica">
+            {{
+              'O Android às vezes desliga o leitor depois de uma atualização. Se "Reconectar" não resolver, desligue e ligue o Fin-My em "Acesso a notificações".'
+                | t
+            }}
+          </li>
+        }
+        <li [class.alerta]="!bateriaLivre()">
+          <span>{{ 'Bateria' | t }}</span>
+          @if (bateriaLivre()) {
+            <strong class="ok" data-testid="bateria-ok">{{ 'Sem restrição' | t }}</strong>
+          } @else {
+            <button
+              type="button"
+              class="secundario"
+              data-testid="liberar-bateria"
+              (click)="liberarBateria()"
+            >
+              {{ 'Tirar da otimização de bateria' | t }}
+            </button>
+          }
+        </li>
+        @if (!bateriaLivre()) {
+          <li class="dica">
+            {{
+              'Com a otimização de bateria, o Android pode parar o leitor e notificações de compra passam sem sugestão.'
+                | t
+            }}
+            <button type="button" class="link" (click)="ajustesDoApp()">
+              {{ 'Abrir ajustes do app' | t }}
+            </button>
+          </li>
+        }
+      }
+    </ul>
+
+    <h3 class="subtitulo">{{ 'Apps lidos' | t }}</h3>
+    @if (apps().length > 0) {
+      <ul class="apps">
+        @for (app of apps(); track app.package) {
+          <li data-testid="app-banco">
+            @if (!app.added) {
+              <label class="rotulo">
+                <app-banco-logo [codigo]="app.bank" [tamanho]="28" />
+                <span>{{ app.label }}</span>
+                <input type="checkbox" [checked]="app.enabled" (change)="alternar(app)" />
+              </label>
+            } @else {
+              <div class="rotulo">
+                <app-banco-logo [codigo]="app.bank" [tamanho]="28" />
+                <span>{{ app.label }}</span>
+              </div>
+              <div class="extra">
+                <select
+                  [attr.aria-label]="'Banco de {app}' | t: { app: app.label }"
+                  [value]="app.bank ?? ''"
+                  (change)="escolherBanco(app, $any($event.target).value)"
+                >
+                  <option value="">{{ 'Banco não informado' | t }}</option>
+                  @for (b of bancos(); track b.bank) {
+                    <option [value]="b.bank" [selected]="b.bank === app.bank">{{ b.label }}</option>
+                  }
+                </select>
+                <button type="button" class="link" data-testid="remover-app" (click)="remover(app)">
+                  {{ 'Remover' | t }}
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="ajuda">{{ 'Nenhum app de banco conhecido instalado.' | t }}</p>
+    }
+
+    @if (!adicionando()) {
+      <button
+        type="button"
+        class="secundario adicionar"
+        data-testid="adicionar-app"
+        (click)="abrirAdicionar()"
+      >
+        {{ 'Adicionar outro app' | t }}
+      </button>
+      <p class="ajuda">
+        {{
+          'Seu banco tem outro app (ou não está na lista)? Adicione o app que recebe as notificações.'
+            | t
+        }}
+      </p>
+    } @else {
+      <div class="busca">
+        <input
+          type="search"
+          data-testid="buscar-app"
+          [attr.aria-label]="'Buscar app' | t"
+          [placeholder]="'Buscar app' | t"
+          [value]="busca()"
+          (input)="busca.set($any($event.target).value)"
+        />
+        <button type="button" class="link" (click)="fecharAdicionar()">
+          {{ 'Cancelar' | t }}
+        </button>
+      </div>
+      @if (instalados() === null) {
+        <p class="ajuda">{{ 'Carregando apps…' | t }}</p>
+      } @else {
+        <ul class="instalados">
+          @for (app of resultadosBusca(); track app.package) {
+            <li>
+              <button type="button" data-testid="app-instalado" (click)="adicionar(app)">
+                @if (app.icon) {
+                  <img [src]="app.icon" alt="" width="28" height="28" />
+                }
+                <span>{{ app.label }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="ajuda">{{ 'Nenhum app encontrado.' | t }}</li>
+          }
+        </ul>
+      }
+    }
+
+    <h3 class="subtitulo">{{ 'Testar leitura' | t }}</h3>
+    <p class="ajuda">
+      {{
+        'Cole o texto de uma notificação do banco para ver o que o Fin-My entende. Nada é enviado.'
+          | t
+      }}
+    </p>
+    <textarea
+      rows="3"
+      data-testid="texto-teste"
+      [attr.aria-label]="'Texto da notificação' | t"
+      [value]="textoTeste()"
+      (input)="textoTeste.set($any($event.target).value)"
+    ></textarea>
+    <button type="button" class="secundario" data-testid="testar-leitura" (click)="testar()">
+      {{ 'Testar leitura' | t }}
+    </button>
+    @if (teste(); as resultadoAtual) {
+      <p
+        class="teste"
+        [class.ruim]="!resultadoAtual.transaction"
+        data-testid="resultado-teste"
+        role="status"
+      >
+        {{ resultadoTeste(resultadoAtual) }}
+      </p>
+    }
+
+    <h3 class="subtitulo">{{ 'Últimas notificações de banco' | t }}</h3>
+    <p class="ajuda">{{ 'Fica só neste aparelho.' | t }}</p>
+    @if (registros().length > 0) {
+      <ul class="registros">
+        @for (r of registros(); track r.id) {
+          <li data-testid="registro-leitura">
+            <div class="linha">
+              <span class="quando">{{ quando(r) }}</span>
+              <span class="app">{{ r.app }}</span>
+            </div>
+            <div class="resultado">{{ resultado(r) }}</div>
+            @if (resumo(r); as detalhes) {
+              <div class="detalhes">{{ detalhes }}</div>
+            }
+            @if (podeLigar(r)) {
+              <button
+                type="button"
+                class="secundario"
+                data-testid="ligar-app"
+                (click)="ligarApp(r)"
+              >
+                {{ 'Ligar este app' | t }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      <button type="button" class="link" (click)="limparRegistros()">
+        {{ 'Limpar lista' | t }}
+      </button>
+    } @else {
+      <p class="ajuda" data-testid="sem-registros">
+        {{ 'Nenhuma notificação de banco lida ainda.' | t }}
+      </p>
+    }
+  </section>
+}
