@@ -125,14 +125,20 @@ que já tem a VPN, o certificado e a conexão do widget.
 
 ### Sugestões das notificações do banco
 
-A notificação "Lançar R$ 45,90?" tem **Adicionar** e **Descartar**; o toque abre o formulário pré-preenchido, como antes.
-Adicionar troca a própria notificação por "Confirmar R$ 45,90 no cartão PicPay?" (Confirmar/Cancelar), sem abrir o app;
-Confirmar grava com os mesmos padrões do formulário (cartão/carteira do mesmo banco; sem eles, os padrões do Claude; data
-= dia da notificação) e marca a sugestão como lançada. Sucesso some sozinho; falha mostra o motivo e "Abrir no app".
+A notificação "Lançar R$ 45,90?" tem **Adicionar**, **Com descrição** e **Descartar**; o toque abre o formulário
+pré-preenchido, como antes. Adicionar troca a própria notificação por "Confirmar R$ 45,90 no cartão PicPay?"
+(Confirmar/Cancelar), sem abrir o app; Confirmar grava com os mesmos padrões do formulário (cartão/carteira do mesmo banco;
+sem eles, os padrões do Claude; data = dia da notificação) e marca a sugestão como lançada. Sucesso some sozinho; falha
+mostra o motivo e "Abrir no app".
+
+**Com descrição** abre um campo de resposta na própria notificação (`RemoteInput`, como num app de mensagens; no relógio
+pareado, voz ou teclado). Enviar já é a confirmação: grava direto, com os mesmos padrões, e a descrição digitada (aparada,
+até 80 caracteres; vazia mantém a da notificação). Sem rede, o pedido fica numa tarefa do WorkManager e lança quando a
+conexão voltar; servidor fora oferece "Tentar de novo" com a mesma descrição.
 
 - Servidor (token do app Android, canal `android_widget`): `POST /api/v1/widget/suggestions` (celular envia),
-  `GET /api/v1/widget/suggestions/{id}` (o que Adicionar vai gravar), `POST .../{id}/accept` (grava; 409 se já lançada ou
-  descartada) e `POST .../{id}/dismiss`.
+  `GET /api/v1/widget/suggestions/{id}` (o que Adicionar vai gravar), `POST .../{id}/accept` (grava; corpo opcional
+  `{"description": "..."}` troca a descrição; 409 se já lançada ou descartada) e `POST .../{id}/dismiss`.
 
 Leitura confiável (Perfil › Notificações do banco):
 

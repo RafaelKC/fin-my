@@ -51,9 +51,10 @@ public sealed class WidgetEndpoints : IEndpointModule
         // "Adicionar" na notificação da sugestão (010): plano para a confirmação, gravar sem abrir o app e descartar.
         group.MapGet("/suggestions/{id:guid}", async (Guid id, GetWidgetSuggestionHandler handler, CancellationToken cancellationToken) =>
             Results.Ok(WidgetSuggestionPlanResponse.From(await handler.HandleAsync(id, cancellationToken))));
-        group.MapPost("/suggestions/{id:guid}/accept", async (Guid id, AcceptWidgetSuggestionHandler handler, CancellationToken cancellationToken) =>
+        // Corpo opcional: `{ "description": "..." }` vem do "Adicionar com descrição" (resposta digitada na notificação).
+        group.MapPost("/suggestions/{id:guid}/accept", async (Guid id, WidgetAcceptSuggestionRequest? body, AcceptWidgetSuggestionHandler handler, CancellationToken cancellationToken) =>
         {
-            var accepted = await handler.HandleAsync(id, cancellationToken);
+            var accepted = await handler.HandleAsync(id, body?.Description, cancellationToken);
             var path = accepted.Plan.TargetKind == "credit_card" ? $"/api/v1/card-purchases/{accepted.LinkedId}" : $"/api/v1/entries/{accepted.LinkedId}";
             return Results.Created(path, WidgetAcceptedSuggestionResponse.From(accepted));
         });

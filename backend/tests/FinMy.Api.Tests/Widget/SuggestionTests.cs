@@ -32,6 +32,13 @@ public class SuggestionTests(PostgresFixture postgres) : ApiTestBase(postgres)
         return await Flow.Raw.SendAsync(request);
     }
 
+    private async Task<HttpResponseMessage> WidgetJsonAsync(string token, string path, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return await Flow.Raw.SendAsync(request);
+    }
+
     private async Task<Guid> SubmittedIdAsync(string widget, object body) =>
         (await (await SubmitAsync(widget, body)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
@@ -178,6 +185,35 @@ public class SuggestionTests(PostgresFixture postgres) : ApiTestBase(postgres)
         entry.GetProperty("date").GetString().ShouldBe("2026-03-19");
         entry.GetProperty("status").GetString().ShouldBe("settled"); // data passada: regra do app
         (await ViaAsync("entries", linked)).ShouldBe("android_widget");
+    }
+
+    [Fact]
+    public async Task Adicionar_com_descricao_grava_a_descricao_digitada_na_notificacao()
+    {
+        var (app, widget, _) = await SetupAsync();
+        var id = await SubmittedIdAsync(widget, Notificacao("desc-1"));
+
+        var accept = await WidgetJsonAsync(widget, $"/api/v1/widget/suggestions/{id}/accept", new { description = "  Café da manhã  " });
+        accept.StatusCode.ShouldBe(HttpStatusCode.Created, await accept.Content.ReadAsStringAsync());
+        var body = await accept.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("description").GetString().ShouldBe("Café da manhã");
+
+        var purchase = await app.GetFromJsonAsync<JsonElement>($"/api/v1/card-purchases/{body.GetProperty("linkedId").GetGuid()}");
+        purchase.GetProperty("description").GetString().ShouldBe("Café da manhã");
+    }
+
+    [Fact]
+    public async Task Adicionar_com_descricao_vazia_mantem_a_da_notificacao_e_longa_demais_e_422()
+    {
+        var (app, widget, _) = await SetupAsync();
+        var id = await SubmittedIdAsync(widget, Notificacao("desc-2"));
+        var tooLong = await WidgetJsonAsync(widget, $"/api/v1/widget/suggestions/{id}/accept", new { description = new string('a', 81) });
+        ((int)tooLong.StatusCode).ShouldBe(422, await tooLong.Content.ReadAsStringAsync());
+        (await app.GetFromJsonAsync<JsonElement>("/api/v1/suggestions")).GetArrayLength().ShouldBe(1); // continua pendente
+
+        var accept = await WidgetJsonAsync(widget, $"/api/v1/widget/suggestions/{id}/accept", new { description = "   " });
+        accept.StatusCode.ShouldBe(HttpStatusCode.Created, await accept.Content.ReadAsStringAsync());
+        (await accept.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("description").GetString().ShouldBe("Padaria X");
     }
 
     [Fact]

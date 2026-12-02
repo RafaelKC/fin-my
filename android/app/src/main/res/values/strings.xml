@@ -31,5 +31,8 @@
     <string name="sugestao_confirmar">Confirmar</string>
     <string name="sugestao_cancelar">Cancelar</string>
     <string name="sugestao_abrir_no_app">Abrir no app</string>
+    <string name="sugestao_com_descricao">Com descrição</string>
+    <string name="sugestao_descricao_hint">Descrição</string>
+    <string name="sugestao_tentar_de_novo">Tentar de novo</string>
     <string name="listener_label">Ler notificações do banco</string>
 </resources>

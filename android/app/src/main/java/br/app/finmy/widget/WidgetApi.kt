@@ -43,11 +43,16 @@ class WidgetApi(
             WidgetJson.decodeFromString(SuggestionPlan.serializer(), it)
         }) { get() }
 
-    /** Grava a sugestão (lançamento ou compra no cartão) sem abrir o app; 409 = já lançada ou descartada. */
-    suspend fun acceptSuggestion(id: String): ApiResult<SuggestionPlan> =
-        request("/api/v1/widget/suggestions/$id/accept", notFound = ApiResult.Failure("not_found"), parse = {
+    /**
+     * Grava a sugestão (lançamento ou compra no cartão) sem abrir o app; 409 = já lançada ou descartada. [description]
+     * ("Adicionar com descrição", digitada na notificação) troca a descrição da sugestão; nula mantém a dela.
+     */
+    suspend fun acceptSuggestion(id: String, description: String? = null): ApiResult<SuggestionPlan> {
+        val body = buildJsonObject { description?.let { put("description", it) } }.toString()
+        return request("/api/v1/widget/suggestions/$id/accept", notFound = ApiResult.Failure("not_found"), parse = {
             WidgetJson.decodeFromString(SuggestionPlan.serializer(), it)
-        }) { post("{}".toRequestBody("application/json".toMediaType())) }
+        }) { post(body.toRequestBody("application/json".toMediaType())) }
+    }
 
     /** "Descartar" na notificação. */
     suspend fun dismissSuggestion(id: String): ApiResult<String> = send("/api/v1/widget/suggestions/$id/dismiss", "{}")
