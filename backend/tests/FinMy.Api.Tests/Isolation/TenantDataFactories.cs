@@ -63,6 +63,13 @@ public static class TenantDataFactories
             [typeof(InstallmentPlan)] = label => [.. CardGraph(label).Take(4)],
             [typeof(CardPurchase)] = label => [.. CardGraph(label).Take(5)],
             [typeof(InvoicePayment)] = label => CardGraph(label),
+            [typeof(PlannedCardItem)] = label =>
+            {
+                var graph = CardGraph(label).Take(3).ToList();
+                var card = (CreditCard)graph[1];
+                var invoice = (Invoice)graph[2];
+                return [.. graph, PlannedCardItem.Create(card.Id, invoice.Id, label, Money.FromCents(4_990))];
+            },
         };
 
     private static readonly DateOnly Today = new(2026, 3, 10);

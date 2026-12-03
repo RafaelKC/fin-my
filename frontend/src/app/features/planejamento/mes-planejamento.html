@@ -151,6 +151,14 @@
     <button type="button" class="item-principal" data-testid="item-editar" (click)="editar.emit(l)">
       <span class="item-nome">
         <span data-testid="item-nome">{{ l.rotulo }}</span>
+        @if (l.cartao; as cartao) {
+          <span class="selo cinza" data-testid="item-cartao"
+            ><app-icone nome="credit_card" />{{ cartao.creditCardName }}</span
+          >
+          @if (creditoInativo(l)) {
+            <span class="nota" data-testid="item-fora">{{ 'fatura fechada: não conta' | t }}</span>
+          }
+        }
         @if (l.arquivada) {
           <span class="selo cinza">{{ 'arquivado' | t }}</span>
         }
@@ -171,10 +179,22 @@
               'já lançado {valor}' | t: { valor: (f.totalCents | brl) }
             }}</span>
           }
+          @if (f.plannedItemsCents) {
+            <span class="nota" data-testid="item-credito-planejado">{{
+              'crédito planejado {valor}' | t: { valor: (f.plannedItemsCents | brl) }
+            }}</span>
+          }
         }
       </span>
       <span class="item-valor" data-testid="item-valor">
         @if (lancamento(l); as c) {
+          @if (c.itemCount > 0) {
+            {{ c.plannedCents | brl }}
+          } @else {
+            <span class="sem-valor">—</span>
+          }
+        }
+        @if (credito(l); as c) {
           @if (c.itemCount > 0) {
             {{ c.plannedCents | brl }}
           } @else {

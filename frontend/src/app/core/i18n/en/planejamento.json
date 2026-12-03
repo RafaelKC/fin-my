@@ -24,7 +24,7 @@
   "Em quais meses?": "In which months?",
   "Informe um dia de 1 a 31.": "Enter a day from 1 to 31.",
   "Novo item": "New item",
-  "Um item é algo que entra ou sai do seu dinheiro, como \"Salário\", \"IPVA\" ou \"Academia\". O valor vira um lançamento previsto em cada mês marcado.": "An item is something that comes into or goes out of your money, like \"Salary\", \"Car tax\" or \"Gym\". The amount becomes a planned entry in each selected month.",
+  "Um item é algo que entra ou sai do seu dinheiro, como \"Salário\", \"IPVA\" ou \"Academia\". O valor vira um lançamento previsto em cada mês marcado (no crédito, um gasto previsto na fatura do cartão).": "An item is something that comes into or goes out of your money, like \"Salary\", \"Car tax\" or \"Gym\". The amount becomes a planned entry in each checked month (for credit, a planned expense on the card bill).",
   "Valor por mês (opcional)": "Amount per month (optional)",
   ": cada item (Salário, Natal, Academia…) junta os lançamentos com a mesma descrição. Contas cadastradas como": ": each item (Salary, Christmas, Gym…) groups the entries with the same description. Bills set up as",
   "Cadastrar contas fixas": "Set up fixed bills",
@@ -65,7 +65,7 @@
   "já lançado {valor}": "already recorded {valor}",
   "O que você espera receber.": "What you expect to receive.",
   "Contas e gastos previstos.": "Planned bills and spending.",
-  "Quanto você espera gastar em cada cartão (estimativa da fatura).": "How much you expect to spend on each card (bill estimate).",
+  "Quanto você espera gastar em cada cartão: a estimativa da fatura e os itens de crédito, que somam na fatura (não como saída).": "How much you expect to spend on each card: the bill estimate and the credit items, which add up on the bill (not as an expense).",
   "Efetivado": "Done",
   "Marque ao menos um mês para o valor.": "Select at least one month for the amount.",
   "Já existe um item \"{nome}\" deste tipo.": "An item \"{nome}\" of this type already exists.",
@@ -91,5 +91,14 @@
   "Planejamento de {ano} (Previsto)": "{ano} planning (Planned)",
   "est. {valor}": "est. {valor}",
   "Define a mesma estimativa de gasto nas faturas dos meses marcados. Meses que já têm valor não mudam.": "Sets the same spending estimate on the bills of the selected months. Months that already have an amount don't change.",
-  "Cria o mesmo lançamento previsto em cada mês marcado. Meses que já têm valor não mudam.": "Creates the same planned entry in each selected month. Months that already have an amount don't change."
+  "Cria o mesmo lançamento previsto em cada mês marcado. Meses que já têm valor não mudam.": "Creates the same planned entry in each selected month. Months that already have an amount don't change.",
+  "(fatura fechada: não conta)": "(bill closed: not counted)",
+  "fatura fechada: não conta": "bill closed: not counted",
+  "crédito planejado {valor}": "planned credit {valor}",
+  "Crédito": "Credit",
+  "O valor entra na fatura do cartão que vence em cada mês marcado, sem criar compra nem saída da carteira. Conta no previsto até a fatura fechar.": "The amount goes on the card bill due in each checked month, without creating a purchase or a wallet expense. It counts in the plan until the bill closes.",
+  "(em Novo item): um gasto previsto num cartão, como uma assinatura. O valor entra na fatura que vence no mês marcado, somado ao que já foi lançado, até a fatura fechar; não vira saída da carteira, então não conta duas vezes.": "(in New item): a planned expense on a card, like a subscription. The amount goes on the bill due in the checked month, added to what was already recorded, until the bill closes; it does not become a wallet expense, so it is not counted twice.",
+  "Já existe um item \"{nome}\" no cartão {cartao}.": "There is already an item \"{nome}\" on the {cartao} card.",
+  "Gasto previsto no cartão {cartao} na fatura que vence em {mes}. Não cria compra nem saída da carteira: até a fatura fechar, soma ao que já foi lançado nela. Deixe vazio para excluí-lo.": "Planned expense on the {cartao} card, on the bill due in {mes}. It creates no purchase or wallet expense: until the bill closes, it adds to what was already recorded on it. Leave empty to delete it.",
+  "Põe o mesmo gasto previsto no cartão nas faturas dos meses marcados. Meses que já têm valor não mudam.": "Puts the same planned card expense on the bills of the checked months. Months that already have a value don't change."
 }

@@ -32,6 +32,35 @@ const centavos = (texto: string) =>
 async function simular(page: Page, itens: Item[]) {
   let seq = 100;
   const estimativas = new Map<string, number>();
+  /** Itens de crédito no cartão Azul (contam na fatura que vence no mês, não como Saída). */
+  const creditos: { description: string; month: string; cents: number }[] = [];
+  const creditosDoMes = (month: string) =>
+    creditos.filter((c) => c.month === month).reduce((s, c) => s + c.cents, 0);
+  const previstoDaFatura = (month: string) =>
+    Math.max(estimativas.get(month) ?? 0, creditosDoMes(month));
+  const linhaDeCredito = (descricao: string) => {
+    const doGrupo = creditos.filter((c) => normalizar(c.description) === normalizar(descricao));
+    return {
+      kind: 'card',
+      key: `card:c-azul:${normalizar(descricao)}`,
+      creditCardId: 'c-azul',
+      creditCardName: 'Azul',
+      archived: false,
+      description: doGrupo[0]?.description ?? descricao,
+      cells: MESES.map((month) => {
+        const da = doGrupo.filter((c) => c.month === month);
+        return {
+          month,
+          plannedCents: da.reduce((s, c) => s + c.cents, 0),
+          itemCount: da.length,
+          active: true,
+          editable: true,
+        };
+      }),
+    };
+  };
+  const linhasDeCredito = () =>
+    [...new Set(creditos.map((c) => normalizar(c.description)))].sort().map(linhaDeCredito);
 
   const linhas = (kind: 'income' | 'expense') => {
     const chaves = [
@@ -67,10 +96,11 @@ async function simular(page: Page, itens: Item[]) {
     archived: false,
     cells: MESES.map((month) => ({
       month,
-      plannedCents: estimativas.get(month) ?? 0,
+      plannedCents: previstoDaFatura(month),
       totalCents: 0,
       estimateCents: estimativas.get(month) ?? null,
       editable: true,
+      plannedItemsCents: creditosDoMes(month),
     })),
   });
   const totais = () => {
@@ -82,7 +112,7 @@ async function simular(page: Page, itens: Item[]) {
             .filter((i) => i.kind === kind && i.month === month)
             .reduce((s, i) => s + i.cents, 0);
         const income = soma('income');
-        const expense = soma('expense') + (estimativas.get(month) ?? 0);
+        const expense = soma('expense') + previstoDaFatura(month);
         saldo += income - expense;
         return {
           month,
@@ -122,6 +152,7 @@ async function simular(page: Page, itens: Item[]) {
         incomeRows: linhas('income'),
         expenseRows: linhas('expense'),
         invoiceRows: [fatura()],
+        cardRows: linhasDeCredito(),
         totals: totais(),
       },
     }),
@@ -153,6 +184,17 @@ async function simular(page: Page, itens: Item[]) {
   });
   await page.route('**/api/v1/years/2027/planning/cells', async (route) => {
     const c = route.request().postDataJSON();
+    if (c.kind === 'card') {
+      const da = creditos.filter(
+        (i) => normalizar(i.description) === normalizar(c.description) && i.month === c.month,
+      );
+      if (c.value.trim() === '') da.forEach((i) => creditos.splice(creditos.indexOf(i), 1));
+      else if (da[0]) da[0].cents = centavos(c.value);
+      else creditos.push({ description: c.description, month: c.month, cents: centavos(c.value) });
+      return route.fulfill({
+        json: { row: linhaDeCredito(c.description), invoiceRow: fatura(), totals: totais() },
+      });
+    }
     if (c.kind === 'invoice') {
       if (c.value.trim() === '') estimativas.delete(c.month);
       else estimativas.set(c.month, centavos(c.value));
@@ -204,6 +246,27 @@ async function simular(page: Page, itens: Item[]) {
     const f = route.request().postDataJSON();
     let created = 0;
     let skipped = 0;
+    if (f.kind === 'card') {
+      for (const month of f.months as string[]) {
+        const ocupado = creditos.some(
+          (i) => normalizar(i.description) === normalizar(f.description) && i.month === month,
+        );
+        if (ocupado) skipped++;
+        else {
+          created++;
+          creditos.push({ description: f.description, month, cents: centavos(f.amount) });
+        }
+      }
+      return route.fulfill({
+        json: {
+          created,
+          skipped,
+          row: linhaDeCredito(f.description),
+          invoiceRow: fatura(),
+          totals: totais(),
+        },
+      });
+    }
     for (const month of f.months as string[]) {
       const ocupado = itens.some(
         (i) =>
@@ -614,6 +677,68 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
       'R$ 800,00',
     );
     await expect(page.getByTestId('mes-plano-saidas')).toHaveText('R$ 800,00');
+  });
+
+  test('Por mês: Novo item do tipo Crédito entra na fatura do cartão, sem contar duas vezes', async ({
+    page,
+  }) => {
+    await simular(page, [item('e2', 'expense', 'Tim', 5, 4499)]);
+    await page.goto('/planejamento/2027?mes=2027-05');
+    await expect(page.getByTestId('mes-plano-saidas')).toHaveText('R$ 44,99');
+    await page.getByTestId('novo-item-mes').click();
+    await page.getByTestId('nova-linha-credito').click();
+    await expect(page.getByTestId('nova-linha-cartao')).toHaveValue('c-azul');
+    await expect(page.getByTestId('nova-linha-mais')).toHaveCount(0);
+    await page.getByTestId('nova-linha-descricao').fill('Streaming');
+    await page.locator('app-nova-linha-dialog app-amount-input input').fill('49,90');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    await page.getByTestId('nova-linha-criar').click();
+
+    const credito = itemDoMes(page, 'card:c-azul:streaming');
+    await expect(credito.getByTestId('item-valor')).toHaveText('R$ 49,90');
+    await expect(credito.getByTestId('item-cartao')).toContainText('Azul');
+    await expect(page.getByTestId('secao-faturas').getByTestId('item-nome')).toHaveText([
+      'Fatura Azul',
+      'Streaming',
+    ]);
+    await expect(
+      itemDoMes(page, 'invoice:c-azul').getByTestId('item-credito-planejado'),
+    ).toHaveText('crédito planejado R$ 49,90');
+    await expect(page.getByTestId('secao-saidas').getByTestId('item-nome')).toHaveText(['Tim']);
+    // Saídas = Tim + fatura (que já inclui o crédito): 44,99 + 49,90.
+    await expect(page.getByTestId('mes-plano-saidas')).toHaveText('R$ 94,89');
+
+    await credito.getByTestId('item-editar').click();
+    await expect(page.getByTestId('celula-ajuda')).toContainText('Não cria compra nem saída');
+    await page.getByTestId('celula-limpar').click();
+    await expect(itemDoMes(page, 'card:c-azul:streaming')).toHaveCount(0);
+    await expect(page.getByTestId('mes-plano-saidas')).toHaveText('R$ 44,99');
+  });
+
+  test('Planilha: item de crédito fica sob a fatura e soma uma vez no total', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'mobile', 'a planilha é do computador');
+    await simular(page, []);
+    await page.goto(PLANILHA);
+    await page.getByTestId('nova-linha').click();
+    await page.getByTestId('nova-linha-credito').click();
+    await page.getByTestId('nova-linha-descricao').fill('Streaming');
+    await page.getByTestId('nova-linha-criar').click();
+    await expect(page.getByTestId('bloco-faturas').getByTestId('linha-nome')).toHaveText([
+      'Fatura Azul',
+      /Streaming\s+Azul/,
+    ]);
+    await celula(page, 'card:c-azul:streaming', '2027-04').getByTestId('celula-valor').click();
+    await page.getByTestId('celula-campo').fill('49,90');
+    await page.getByTestId('celula-campo').press('Enter');
+    await expect(celula(page, 'card:c-azul:streaming', '2027-04')).toContainText('49,90');
+    await expect(celula(page, 'invoice:c-azul', '2027-04')).toContainText('49,90');
+    await expect(total(page, 'saidas', '2027-04')).toHaveText('R$ 49,90');
   });
 
   test('Por mês: Repetir em vários meses a partir do mês aberto', async ({ page }) => {

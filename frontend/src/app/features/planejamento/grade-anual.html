@@ -34,10 +34,16 @@
           </tr>
         }
         @for (l of bloco.linhas; track l.id) {
-          <tr data-testid="linha" [attr.data-linha]="l.id">
+          <tr data-testid="linha" [attr.data-linha]="l.id" [class.credito]="!!l.cartao">
             <th scope="row" class="rotulo">
               <span class="nome" data-testid="linha-nome">
+                @if (l.cartao) {
+                  <app-icone nome="credit_card" class="icone-credito" />
+                }
                 {{ l.rotulo }}
+                @if (l.cartao; as cartao) {
+                  <span class="nota" data-testid="linha-cartao">{{ cartao.creditCardName }}</span>
+                }
                 @if (l.arquivada) {
                   <span class="nota">{{ '(arquivado)' | t }}</span>
                 }
@@ -81,6 +87,7 @@
                 [class.hoje]="c.month === mesDeHoje()"
                 [class.efetivado]="todosEfetivados(c)"
                 [class.lista]="naoEditavel(c)"
+                [class.inativa]="inativa(c)"
               >
                 @if (emEdicao(l, c.month)) {
                   <input
@@ -114,6 +121,9 @@
                     @if (todosEfetivados(c)) {
                       <app-icone nome="check_circle" class="selo-efetivado" />
                       <span class="so-leitor"> {{ '(efetivado)' | t }}</span>
+                    }
+                    @if (inativa(c)) {
+                      <span class="so-leitor">{{ '(fatura fechada: não conta)' | t }}</span>
                     }
                     @if (naoEditavel(c)) {
                       <span class="so-leitor">

@@ -1,6 +1,7 @@
 using FinMy.Application.Abstractions;
 using FinMy.Application.Cards;
 using FinMy.Application.Entries;
+using FinMy.Domain.Cards;
 using FinMy.Domain.Common;
 using FinMy.Domain.Entries;
 using FinMy.Domain.Monetary;
@@ -9,6 +10,7 @@ namespace FinMy.Application.Planning;
 
 /// <summary>
 /// <c>PUT /years/{yyyy}/planning/cells</c> (007 research R3, FR-003..FR-006): célula de fatura define/remove a estimativa;
+/// de crédito cria, altera ou exclui o item previsto no cartão;
 /// de Entrada/Saída com 0 itens cria uma Prevista, com 1 Prevista altera o valor (ou exclui, se vazio) e nos demais casos
 /// responde 409 <c>planning.cell_not_editable</c> com os lançamentos da célula. Devolve a linha e os totais já atualizados.
 /// </summary>
@@ -21,7 +23,10 @@ public sealed class SetPlanningCellHandler(
     ICreditCardStore cards,
     UpdateEntryHandler update,
     DeleteEntryHandler delete,
-    SetInvoiceEstimateHandler estimate)
+    SetInvoiceEstimateHandler estimate,
+    IInvoiceRepository invoices,
+    IPlannedCardItemStore plannedItems,
+    ICurrentContext context)
 {
     public async Task<SetPlanningCellResult> HandleAsync(SetPlanningCellCommand command, CancellationToken cancellationToken)
     {
@@ -36,6 +41,11 @@ public sealed class SetPlanningCellHandler(
             await estimate.HandleAsync(new SetInvoiceEstimateCommand(cardId, month.ToString(), command.Value), cancellationToken);
             return new SetPlanningCellResult(
                 await PlanningCellSupport.InvoiceOutcomeAsync(grid, cards, command.Year, cardId, cancellationToken), null);
+        }
+
+        if (PlanningCellSupport.IsCard(command.Kind))
+        {
+            return await SetCardAsync(command, before, month, cancellationToken);
         }
 
         var (kind, key) = PlanningCellSupport.RowKey(command.Kind, command.Description);
@@ -78,6 +88,63 @@ public sealed class SetPlanningCellHandler(
 
         return new SetPlanningCellResult(
             await PlanningCellSupport.EntryOutcomeAsync(grid, command.Year, kind, key, description, cancellationToken), batchId);
+    }
+
+    /// <summary>
+    /// Célula de crédito: sem itens, cria um na fatura do cartão que vence no mês (criando a linha da fatura se faltar); com
+    /// itens, altera o valor (sobrando mais de um, fica só o primeiro); vazio exclui os itens num lote que dá para desfazer.
+    /// </summary>
+    private async Task<SetPlanningCellResult> SetCardAsync(
+        SetPlanningCellCommand command, PlanningGridResult before, YearMonth month, CancellationToken cancellationToken)
+    {
+        var (cardId, normalized, key) = PlanningCellSupport.CardRowKey(command.CreditCardId, command.Description);
+        var empty = string.IsNullOrWhiteSpace(command.Value);
+        var card = await PlanningCellSupport.RequireCardAsync(cards, cardId, mustBeActive: !empty, cancellationToken);
+        var description = before.CardRows.FirstOrDefault(r => r.Key == key)?.Description ?? command.Description!.Trim();
+        Guid? batchId = null;
+
+        if (empty)
+        {
+            var invoice = await invoices.FindAsync(cardId, month, cancellationToken);
+            var items = invoice is null ? [] : await plannedItems.ListAsync(cardId, normalized, invoice.Id, cancellationToken);
+            if (items.Count > 0)
+            {
+                batchId = context.BeginDeletionBatch();
+                foreach (var item in items)
+                {
+                    plannedItems.Remove(item);
+                }
+
+                await plannedItems.SaveAsync(cancellationToken);
+            }
+        }
+        else
+        {
+            var amount = CardPurchaseInput.ParsePositiveAmount(command.Value);
+            var invoice = await invoices.GetOrCreateAsync(cardId, month, cancellationToken);
+            var items = await plannedItems.ListAsync(cardId, normalized, invoice.Id, cancellationToken);
+            if (items.Count == 0)
+            {
+                plannedItems.Add(PlannedCardItem.Create(cardId, invoice.Id, description, amount));
+            }
+            else
+            {
+                items[0].ChangeAmount(amount);
+                if (items.Count > 1)
+                {
+                    context.BeginDeletionBatch();
+                    foreach (var extra in items.Skip(1))
+                    {
+                        plannedItems.Remove(extra);
+                    }
+                }
+            }
+
+            await plannedItems.SaveAsync(cancellationToken);
+        }
+
+        return new SetPlanningCellResult(
+            await PlanningCellSupport.CardOutcomeAsync(grid, command.Year, card, key, description, cancellationToken), batchId);
     }
 
     private async Task<IReadOnlyList<PlanningCellItem>> ItemsAsync(

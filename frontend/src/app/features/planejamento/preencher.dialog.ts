@@ -17,6 +17,8 @@ export interface PreencherData {
   marcados?: string[];
   /** Linha de cartão: o valor é a estimativa da fatura. */
   ehCartao?: boolean;
+  /** Item de crédito: o valor é um gasto previsto na fatura de cada mês. */
+  ehCredito?: boolean;
 }
 
 export interface PreencherResultado {
@@ -44,7 +46,9 @@ export interface PreencherResultado {
         {{
           (data.ehCartao
             ? 'Define a mesma estimativa de gasto nas faturas dos meses marcados. Meses que já têm valor não mudam.'
-            : 'Cria o mesmo lançamento previsto em cada mês marcado. Meses que já têm valor não mudam.'
+            : data.ehCredito
+              ? 'Põe o mesmo gasto previsto no cartão nas faturas dos meses marcados. Meses que já têm valor não mudam.'
+              : 'Cria o mesmo lançamento previsto em cada mês marcado. Meses que já têm valor não mudam.'
           ) | t
         }}
       </p>

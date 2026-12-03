@@ -4,13 +4,14 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { monthShortLabel, parseTypedValue, valueExpressionMessage } from '../../core/money';
 import { AmountInput } from '../../shared/amount-input/amount-input';
 import { DESCRICAO_MAX } from '../lancamento/entry.models';
-import { PlanningKind } from './planning.models';
+import { NovoItemKind } from './planning.models';
 import { DADOS_DIALOGO, DialogoRef } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/components/dialog';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 import { TPipe, t } from '@/core/i18n';
+import { Icone } from '@/shared/ui/icone';
 
 export interface OpcaoCarteira {
   id: string;
@@ -19,6 +20,8 @@ export interface OpcaoCarteira {
 
 export interface NovaLinhaData {
   carteiras: OpcaoCarteira[];
+  /** Cartões ativos, para o tipo "Crédito" (sem cartões, a opção não aparece). */
+  cartoes?: OpcaoCarteira[];
   /** Carteira principal, escolhida de início. */
   carteiraPadrao: string;
   /** Meses `AAAA-MM` do ano mostrado. */
@@ -28,8 +31,10 @@ export interface NovaLinhaData {
 }
 
 export interface NovaLinhaResultado {
-  kind: PlanningKind;
+  kind: NovoItemKind;
   description: string;
+  /** Só no crédito: o cartão. */
+  creditCardId?: string;
   walletId: string;
   day: number;
   /** Valor planejado (`''` cria o item vazio). */
@@ -41,13 +46,15 @@ export interface NovaLinhaResultado {
 /**
  * Diálogo "Novo item" (antiga "Nova linha", US1.7; 011 RD-006): tipo, descrição, valor, meses,
  * carteira e dia. Com valor e meses, a página cria os previstos de uma vez; sem valor, o item vazio
- * só vive na tela até receber valores.
+ * só vive na tela até receber valores. No tipo "Crédito", o item é um gasto previsto num cartão:
+ * pede o cartão (no lugar de carteira e dia) e o valor conta na fatura que vence em cada mês marcado.
  */
 @Component({
   selector: 'app-nova-linha-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TPipe,
+    Icone,
     ZardButtonComponent,
     CampoDirective,
     ZardDialogFooterComponent,
@@ -62,7 +69,7 @@ export interface NovaLinhaResultado {
     <div class="dialogo-corpo">
       <p class="ajuda">
         {{
-          'Um item é algo que entra ou sai do seu dinheiro, como "Salário", "IPVA" ou "Academia". O valor vira um lançamento previsto em cada mês marcado.'
+          'Um item é algo que entra ou sai do seu dinheiro, como "Salário", "IPVA" ou "Academia". O valor vira um lançamento previsto em cada mês marcado (no crédito, um gasto previsto na fatura do cartão).'
             | t
         }}
       </p>
@@ -87,8 +94,39 @@ export interface NovaLinhaResultado {
           >
             {{ 'Entrada' | t }}
           </button>
+          @if (cartoes.length > 0) {
+            <button
+              type="button"
+              class="chip"
+              data-testid="nova-linha-credito"
+              [attr.aria-pressed]="kind() === 'card'"
+              (click)="kind.set('card')"
+            >
+              <app-icone nome="credit_card" />
+              {{ 'Crédito' | t }}
+            </button>
+          }
         </div>
       </div>
+      @if (kind() === 'card') {
+        <div class="campo">
+          <label for="nl-cartao">{{ 'Cartão' | t }}</label>
+          <select
+            z-native-select
+            id="nl-cartao"
+            data-testid="nova-linha-cartao"
+            (change)="cartao.set($any($event.target).value)"
+          >
+            @for (c of cartoes; track c.id) {
+              <option [value]="c.id" [selected]="c.id === cartao()">{{ c.name }}</option>
+            }
+          </select>
+          <span class="ajuda" data-testid="nova-linha-ajuda-credito">{{
+            'O valor entra na fatura do cartão que vence em cada mês marcado, sem criar compra nem saída da carteira. Conta no previsto até a fatura fechar.'
+              | t
+          }}</span>
+        </div>
+      }
       <div class="campo">
         <label for="nl-descricao">{{ 'Descrição' | t }}</label>
         <input
@@ -130,39 +168,41 @@ export interface NovaLinhaResultado {
       @if (erroValor(); as mensagem) {
         <p class="erro" role="alert" data-testid="nova-linha-erro">{{ mensagem | t }}</p>
       }
-      <details class="mais" data-testid="nova-linha-mais">
-        <summary>{{ 'Carteira e dia do mês' | t }}</summary>
-        <div class="campo">
-          <label for="nl-carteira">{{ 'Carteira' | t }}</label>
-          <select
-            z-native-select
-            id="nl-carteira"
-            data-testid="nova-linha-carteira"
-            (change)="carteira.set($any($event.target).value)"
-          >
-            @for (c of data.carteiras; track c.id) {
-              <option [value]="c.id" [selected]="c.id === carteira()">{{ c.name }}</option>
+      @if (kind() !== 'card') {
+        <details class="mais" data-testid="nova-linha-mais">
+          <summary>{{ 'Carteira e dia do mês' | t }}</summary>
+          <div class="campo">
+            <label for="nl-carteira">{{ 'Carteira' | t }}</label>
+            <select
+              z-native-select
+              id="nl-carteira"
+              data-testid="nova-linha-carteira"
+              (change)="carteira.set($any($event.target).value)"
+            >
+              @for (c of data.carteiras; track c.id) {
+                <option [value]="c.id" [selected]="c.id === carteira()">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="nl-dia">{{ 'Dia do mês' | t }}</label>
+            <input
+              appCampo
+              id="nl-dia"
+              type="number"
+              min="1"
+              max="31"
+              inputmode="numeric"
+              data-testid="nova-linha-dia"
+              [value]="dia()"
+              (input)="dia.set($any($event.target).value)"
+            />
+            @if (!diaValido()) {
+              <span class="erro">{{ 'Informe um dia de 1 a 31.' | t }}</span>
             }
-          </select>
-        </div>
-        <div class="campo">
-          <label for="nl-dia">{{ 'Dia do mês' | t }}</label>
-          <input
-            appCampo
-            id="nl-dia"
-            type="number"
-            min="1"
-            max="31"
-            inputmode="numeric"
-            data-testid="nova-linha-dia"
-            [value]="dia()"
-            (input)="dia.set($any($event.target).value)"
-          />
-          @if (!diaValido()) {
-            <span class="erro">{{ 'Informe um dia de 1 a 31.' | t }}</span>
-          }
-        </div>
-      </details>
+          </div>
+        </details>
+      }
     </div>
     <footer z-dialog-footer>
       <button
@@ -194,7 +234,9 @@ export class NovaLinhaDialog {
     inject<DialogoRef<NovaLinhaDialog, NovaLinhaResultado | null>>(DialogoRef);
   protected readonly descricaoMax = DESCRICAO_MAX;
 
-  protected readonly kind = signal<PlanningKind>('expense');
+  protected readonly cartoes = this.data.cartoes ?? [];
+  protected readonly kind = signal<NovoItemKind>('expense');
+  protected readonly cartao = signal(this.cartoes[0]?.id ?? '');
   protected readonly descricao = signal('');
   protected readonly carteira = signal(this.data.carteiraPadrao);
   protected readonly dia = signal('1');
@@ -219,9 +261,8 @@ export class NovaLinhaDialog {
   protected readonly valido = computed(
     () =>
       this.descricao().trim() !== '' &&
-      this.diaValido() &&
-      this.carteira() !== '' &&
-      this.erroValor() === null,
+      this.erroValor() === null &&
+      (this.kind() === 'card' ? this.cartao() !== '' : this.diaValido() && this.carteira() !== ''),
   );
 
   protected alternarMes(mes: string): void {
@@ -244,6 +285,7 @@ export class NovaLinhaDialog {
     this.ref.close({
       kind: this.kind(),
       description: this.descricao().trim(),
+      ...(this.kind() === 'card' ? { creditCardId: this.cartao() } : {}),
       walletId: this.carteira(),
       day: Number(this.dia()),
       amount,

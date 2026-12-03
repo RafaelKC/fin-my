@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinMy.Infrastructure.Planning;
 
-/// <summary>Consultas da grade do ano (007 research R2): lançamentos do ano, cartões e faturas com vencimento no ano.</summary>
+/// <summary>Consultas da grade do ano (007 research R2): lançamentos do ano, cartões, faturas e itens de crédito com vencimento no ano.</summary>
 public sealed class PlanningReader(FinMyDbContext db) : IPlanningReader
 {
     public async Task<PlanningData> ReadAsync(int year, DateOnly today, CancellationToken cancellationToken)
@@ -38,16 +38,41 @@ public sealed class PlanningReader(FinMyDbContext db) : IPlanningReader
             .Select(c => new { c.Id, c.Name, c.PaymentWalletId, c.ArchivedAt })
             .ToListAsync(cancellationToken);
 
+        var items = await ReadCardItemsAsync(first, last, today, cancellationToken);
+
         return new PlanningData(
             entries,
             active,
             cards.Select(c => new PlanningCard(c.Id, c.Name, c.ArchivedAt is not null)).ToList(),
-            await ReadInvoicesAsync(first, last, today, allWallets, cards.ToDictionary(c => c.Id, c => c.PaymentWalletId), cancellationToken));
+            await ReadInvoicesAsync(first, last, today, allWallets, cards.ToDictionary(c => c.Id, c => c.PaymentWalletId), items, cancellationToken),
+            items.Select(i => i.Item).ToList());
     }
 
-    /// <summary>Faturas do ano com total ≠ 0, pagamentos ou estimativa; o Previsto é o do painel (todas as Carteiras, com estimativa).</summary>
+    private sealed record CardItemRead(Guid InvoiceId, PlanningCardItem Item);
+
+    /// <summary>Itens de crédito das faturas que vencem no ano; o item conta enquanto a fatura não fechou (hoje &lt; fechamento).</summary>
+    private async Task<List<CardItemRead>> ReadCardItemsAsync(DateOnly first, DateOnly last, DateOnly today, CancellationToken cancellationToken)
+    {
+        var rows = await db.Set<PlannedCardItem>().AsNoTracking()
+            .Join(
+                db.Set<Invoice>().AsNoTracking().Where(i => i.DueMonth >= first && i.DueMonth <= last),
+                p => p.InvoiceId,
+                i => i.Id,
+                (p, i) => new { Item = p, i.DueMonth, i.ClosingDate })
+            .ToListAsync(cancellationToken);
+        return rows
+            .Select(r => new CardItemRead(
+                r.Item.InvoiceId,
+                new PlanningCardItem(
+                    r.Item.Id, r.Item.CreditCardId, r.Item.Description, r.Item.DescriptionNormalized, r.Item.AmountCents,
+                    YearMonth.From(r.DueMonth), today < r.ClosingDate, r.Item.CreatedAt)))
+            .ToList();
+    }
+
+    /// <summary>Faturas do ano com total ≠ 0, pagamentos, estimativa ou itens de crédito; o Previsto é o do painel (todas as Carteiras, com estimativa).</summary>
     private async Task<IReadOnlyList<PlanningInvoice>> ReadInvoicesAsync(
-        DateOnly first, DateOnly last, DateOnly today, IReadOnlySet<Guid> allWallets, Dictionary<Guid, Guid> paymentWallets, CancellationToken cancellationToken)
+        DateOnly first, DateOnly last, DateOnly today, IReadOnlySet<Guid> allWallets, Dictionary<Guid, Guid> paymentWallets,
+        List<CardItemRead> items, CancellationToken cancellationToken)
     {
         var inYear = db.Set<Invoice>().AsNoTracking().Where(i => i.DueMonth >= first && i.DueMonth <= last);
 
@@ -66,7 +91,9 @@ public sealed class PlanningReader(FinMyDbContext db) : IPlanningReader
             .ToDictionary(g => g.Key, g => (IReadOnlyDictionary<Guid, long>)g.ToDictionary(r => r.WalletId, r => r.Cents));
 
         var estimated = await inYear.Where(i => i.EstimateCents != null).Select(i => i.Id).ToListAsync(cancellationToken);
-        var ids = totals.Where(t => t.Value != 0).Select(t => t.Key).Concat(paid.Keys).Concat(estimated).Distinct().ToList();
+        var activeItems = items.Where(i => i.Item.Active).GroupBy(i => i.InvoiceId).ToDictionary(g => g.Key, g => g.Sum(i => i.Item.AmountCents));
+        var ids = totals.Where(t => t.Value != 0).Select(t => t.Key).Concat(paid.Keys).Concat(estimated)
+            .Concat(items.Select(i => i.InvoiceId)).Distinct().ToList();
         var invoices = await inYear.Where(i => ids.Contains(i.Id)).ToListAsync(cancellationToken);
 
         var none = new Dictionary<Guid, long>();
@@ -78,8 +105,10 @@ public sealed class PlanningReader(FinMyDbContext db) : IPlanningReader
                     totals.GetValueOrDefault(i.Id),
                     paymentWallets[i.CreditCardId],
                     paid.GetValueOrDefault(i.Id) ?? none,
-                    InvoiceForecast.EstimateActive(i.EstimateCents, today, i.ClosingDate) ? i.EstimateCents : null);
-                return new PlanningInvoice(i.CreditCardId, i.DueYearMonth, figure.Planned(allWallets), figure.TotalCents, i.EstimateCents);
+                    InvoiceForecast.EstimateActive(i.EstimateCents, today, i.ClosingDate) ? i.EstimateCents : null,
+                    activeItems.GetValueOrDefault(i.Id));
+                return new PlanningInvoice(
+                    i.CreditCardId, i.DueYearMonth, figure.Planned(allWallets), figure.TotalCents, i.EstimateCents, figure.ActivePlannedItemsCents);
             })
             .ToList();
     }

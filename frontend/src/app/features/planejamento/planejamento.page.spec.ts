@@ -8,7 +8,7 @@ import { carteira } from '../carteiras/testing';
 import { PlanejamentoPage } from './planejamento.page';
 import { YearPanel } from '../painel/panel.models';
 import { PlanningGrid } from './planning.models';
-import { faturaAzul, grade2027, linha, totais } from './testing';
+import { creditoAzul, faturaAzul, grade2027, linha, totais } from './testing';
 import { Dialogo } from '@/shared/ui/dialogo';
 import { Avisos } from '@/shared/ui/avisos';
 import { provideZard } from '@/shared/core/provider/providezard';
@@ -372,6 +372,41 @@ describe('PlanejamentoPage', () => {
       expect(texto).toContain('est.');
     });
 
+    it('crédito: a linha aparece sob a fatura do cartão e a edição envia kind card', async () => {
+      const grade = { ...grade2027(), cardRows: [creditoAzul('Streaming', { 3: 4990 }, [1])] };
+      const fixture = await abrir(grade, { query: { visao: 'planilha' } });
+      const { el, abrirCelula, digitar, celulaDe, limpo, atualizar, linhaDe } = fixture;
+      const linhas = Array.from(
+        el.querySelectorAll('[data-testid="bloco-faturas"] [data-testid="linha"]'),
+      ).map((l) => l.getAttribute('data-linha'));
+      expect(linhas).toEqual(['invoice:c-azul', 'card:c-azul:streaming']);
+      expect(
+        limpo(linhaDe('card:c-azul:streaming').querySelector('[data-testid="linha-cartao"]')),
+      ).toBe('Azul');
+      expect(celulaDe('card:c-azul:streaming', '2027-01').classList).not.toContain('inativa');
+      const campo = await abrirCelula('card:c-azul:streaming', '2027-03');
+      expect(campo.value).toBe('49,90');
+      digitar(campo, '55');
+      const req = http.expectOne('/api/v1/years/2027/planning/cells');
+      expect(req.request.body).toEqual({
+        kind: 'card',
+        creditCardId: 'c-azul',
+        description: 'Streaming',
+        month: '2027-03',
+        value: '55',
+      });
+      const fatura = faturaAzul();
+      fatura.cells[2] = { ...fatura.cells[2], plannedCents: 26053, plannedItemsCents: 5500 };
+      req.flush({
+        row: creditoAzul('Streaming', { 3: 5500 }),
+        invoiceRow: fatura,
+        totals: totais(),
+      });
+      await atualizar();
+      expect(limpo(celulaDe('card:c-azul:streaming', '2027-03'))).toContain('55,00');
+      expect(limpo(celulaDe('invoice:c-azul', '2027-03'))).toContain('260,53');
+    });
+
     it('US1.7: "Novo item" sem valor cria a linha vazia com carteira e dia, que vão na primeira edição', async () => {
       const { el, limpo, abrirCelula, digitar, celulaDe, atualizar, aguardarFechar } =
         await planilha();
@@ -717,6 +752,66 @@ describe('PlanejamentoPage', () => {
       expect(nomesDa(el, 'faturas')).toEqual(['Fatura Azul']);
       expect(limpo(item(el, 'invoice:c-azul')!.querySelector('[data-testid="item-valor"]'))).toBe(
         'R$ 800,00',
+      );
+    });
+
+    it('crédito: "Novo item" do tipo Crédito pede o cartão e cria os itens na fatura', async () => {
+      const { el, clicar, aguardarFechar, doc, atualizar, limpo } = await abrir(grade2027(), {
+        coarse: true,
+        query: { mes: '2027-03' },
+      });
+      await clicar(el.querySelector('[data-testid="novo-item-mes"]'));
+      expect(document.querySelector('[data-testid="nova-linha-cartao"]')).toBeNull();
+      await clicar(doc('nova-linha-credito'));
+      expect(doc('nova-linha-credito').getAttribute('aria-pressed')).toBe('true');
+      expect((doc('nova-linha-cartao') as HTMLSelectElement).value).toBe('c-azul');
+      expect(doc('nova-linha-ajuda-credito').textContent).toContain('sem criar compra');
+      expect(document.querySelector('[data-testid="nova-linha-mais"]')).toBeNull();
+      const descricao = doc('nova-linha-descricao') as HTMLInputElement;
+      descricao.value = 'Streaming';
+      descricao.dispatchEvent(new Event('input'));
+      const valor = document.querySelector(
+        'app-nova-linha-dialog app-amount-input input',
+      ) as HTMLInputElement;
+      valor.value = '49,90';
+      valor.dispatchEvent(new Event('input'));
+      await atualizar();
+      doc('nova-linha-criar').click();
+      await aguardarFechar();
+      const req = http.expectOne('/api/v1/years/2027/planning/fill');
+      expect(req.request.body).toEqual({
+        kind: 'card',
+        creditCardId: 'c-azul',
+        description: 'Streaming',
+        amount: '49,90',
+        months: ['2027-03'],
+      });
+      const fatura = faturaAzul();
+      fatura.cells[2] = { ...fatura.cells[2], plannedCents: 25543, plannedItemsCents: 4990 };
+      req.flush({
+        created: 1,
+        skipped: 0,
+        row: creditoAzul('Streaming', { 3: 4990 }),
+        invoiceRow: fatura,
+        totals: totais(),
+      });
+      await atualizar();
+      expect(nomesDa(el, 'faturas')).toEqual(['Fatura Azul', 'Streaming']);
+      const credito = item(el, 'card:c-azul:streaming')!;
+      expect(limpo(credito.querySelector('[data-testid="item-cartao"]'))).toContain('Azul');
+      expect(limpo(credito.querySelector('[data-testid="item-valor"]'))).toBe('R$ 49,90');
+      expect(
+        limpo(item(el, 'invoice:c-azul')!.querySelector('[data-testid="item-credito-planejado"]')),
+      ).toBe('crédito planejado R$ 49,90');
+      expect(nomesDa(el, 'saidas')).not.toContain('Streaming');
+    });
+
+    it('crédito: item de fatura fechada aparece marcado como fora do previsto', async () => {
+      const grade = { ...grade2027(), cardRows: [creditoAzul('Streaming', { 3: 4990 }, [3])] };
+      const { el, limpo } = await abrir(grade, { query: { mes: '2027-03' } });
+      const credito = item(el, 'card:c-azul:streaming')!;
+      expect(limpo(credito.querySelector('[data-testid="item-fora"]'))).toBe(
+        'fatura fechada: não conta',
       );
     });
 

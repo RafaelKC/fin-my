@@ -9,7 +9,18 @@
 }
 .opcoes {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  app-icone {
+    display: inline-flex;
+    font-size: 16px;
+  }
 }
 .legenda-meses {
   display: flex;
@@ -38,6 +49,11 @@
 }
 .ajuda {
   margin: 0 0 12px;
+}
+.campo .ajuda {
+  margin: 0;
+  color: var(--muted-foreground);
+  font: var(--fonte-rotulo);
 }
 .meses {
   display: grid;

@@ -194,6 +194,14 @@ erDiagram
         date due_date
         bigint estimate_cents
     }
+    PLANNED_CARD_ITEMS {
+        uuid id PK
+        uuid credit_card_id FK
+        uuid invoice_id FK
+        varchar description
+        varchar description_normalized
+        bigint amount_cents
+    }
     INSTALLMENT_PLANS {
         uuid id PK
         uuid credit_card_id FK
@@ -507,6 +515,23 @@ Regras extras: `CHECK (nature = 'debit' OR installment_plan_id IS NULL)` (crédi
 | wallet_id | uuid | não | FK → wallets |
 | amount_cents | bigint | não | > 0; ≤ Restante (validado na aplicação, com bloqueio da fatura na transação) |
 | payment_date | date | não | Mês de referência = `invoices.due_month` (RT-04), não é coluna |
+
+### `planned_card_items` — Item de crédito do planejamento (tipo "Crédito" do "Novo item")
+
+Gasto previsto num cartão, na fatura de um mês de **vencimento** (a mesma coluna da fatura na grade). Não é compra: não entra
+em Total, Restante, situação, limite, acertos nem saldos; só no Previsto da fatura, somado ao total **até o fechamento**
+(`InvoiceForecast`: `max(total + itens, pago, estimativa, 0)`). Por isso o mês conta o gasto uma vez só, como parte da fatura,
+e nunca como Saída de carteira.
+
+| Coluna | Tipo | Nulo | Regras |
+|---|---|---|---|
+| [padrão] | | | inclui exclusão lógica (`deletion_batch_id`: limpar a célula pode ser desfeito) |
+| credit_card_id | uuid | não | FK → credit_cards; criar ou alterar exige cartão ativo (o arquivado só aceita apagar) |
+| invoice_id | uuid | não | FK composta `(tenant_id, invoice_id, credit_card_id)` → `invoices (tenant_id, id, credit_card_id)`; a fatura é criada sob demanda, como na estimativa |
+| description / description_normalized | varchar(80) | não | com o cartão, identifica a linha da grade (`card:{cartão}:{descrição normalizada}`) |
+| amount_cents | bigint | não | `CHECK (amount_cents > 0 AND amount_cents <= 999999999)` |
+
+Índices: `(tenant_id, invoice_id)`, `(tenant_id, credit_card_id, description_normalized)`. Migração `PlannedCardItems`.
 
 ### `tags` — 004 FR-001
 

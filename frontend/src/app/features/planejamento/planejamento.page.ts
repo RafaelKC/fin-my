@@ -24,8 +24,13 @@ import { ResumoMeses } from './resumo-meses';
 import {
   LinhaTabela,
   anoVazio,
+  aplicarCredito,
   aplicarFatura,
   aplicarLinha,
+  blocoDeCartoes,
+  chaveDoCredito,
+  ehLinhaDeCredito,
+  linhaVaziaDeCredito,
   celulaPlanejada,
   linhaVazia,
   mesclar,
@@ -38,6 +43,7 @@ import {
 } from './planejamento-logic';
 import {
   CELULA_NAO_EDITAVEL,
+  CardRow,
   InvoiceRow,
   PlanningCell,
   PlanningCellInput,
@@ -100,6 +106,8 @@ export class PlanejamentoPage {
   /** Painel do ano, só para o Realizado de cada mês; `null` enquanto carrega ou se falhar. */
   protected readonly painel = signal<YearPanel | null>(null);
   protected readonly novas = signal<PlanningRow[]>([]);
+  /** Itens de crédito criados por "Novo item" ainda sem valor: só existem na tela. */
+  protected readonly novosCreditos = signal<CardRow[]>([]);
   protected readonly carteiras = signal<Wallet[]>([]);
   protected readonly erro = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
@@ -134,7 +142,9 @@ export class PlanejamentoPage {
   });
   protected readonly vazio = computed(() => {
     const g = this.grade();
-    return g !== null && anoVazio(g) && this.novas().length === 0;
+    return (
+      g !== null && anoVazio(g) && this.novas().length === 0 && this.novosCreditos().length === 0
+    );
   });
 
   protected readonly resumo = computed(() => {
@@ -151,17 +161,36 @@ export class PlanejamentoPage {
   protected readonly saidas = computed(() =>
     this.tabela('expense', mesclar(this.grade()?.expenseRows ?? [], this.novasDe('expense'))),
   );
+  /** Bloco "Cartões": cada fatura seguida dos itens de crédito do cartão. */
   protected readonly faturas = computed<LinhaTabela[]>(() =>
-    (this.grade()?.invoiceRows ?? []).map((f) => ({
-      id: `invoice:${f.creditCardId}`,
-      tipo: 'invoice',
-      rotulo: t('Fatura {cartao}', { cartao: f.creditCardName }),
-      arquivada: f.archived,
-      nova: false,
-      cells: f.cells,
-      fatura: f,
-    })),
+    blocoDeCartoes(
+      (this.grade()?.invoiceRows ?? []).map((f) => ({
+        id: `invoice:${f.creditCardId}`,
+        tipo: 'invoice',
+        rotulo: t('Fatura {cartao}', { cartao: f.creditCardName }),
+        arquivada: f.archived,
+        nova: false,
+        cells: f.cells,
+        fatura: f,
+      })),
+      this.creditos(),
+    ),
   );
+  /** Itens de crédito do servidor mais os novos ainda vazios. */
+  private readonly creditos = computed<LinhaTabela[]>(() => {
+    const servidor = this.grade()?.cardRows ?? [];
+    const chaves = new Set(servidor.map((c) => c.key));
+    const novos = this.novosCreditos().filter((n) => !chaves.has(n.key));
+    return [...servidor, ...novos].map((c) => ({
+      id: c.key,
+      tipo: 'card',
+      rotulo: c.description,
+      arquivada: c.archived,
+      nova: !chaves.has(c.key),
+      cells: c.cells,
+      cartao: c,
+    }));
+  });
 
   constructor() {
     this.consulta?.addEventListener?.('change', (e) => this.desktop.set(e.matches));
@@ -192,6 +221,7 @@ export class PlanejamentoPage {
           this.totais.set(null);
           this.painel.set(null);
           this.novas.set([]);
+          this.novosCreditos.set([]);
           this.erro.set(null);
           this.aviso.set(null);
           this.carregarRealizado(ano);
@@ -305,6 +335,15 @@ export class PlanejamentoPage {
   }
 
   private entradaDaCelula(linha: LinhaTabela, mes: string, texto: string): PlanningCellInput {
+    if (linha.cartao) {
+      return {
+        kind: 'card',
+        creditCardId: linha.cartao.creditCardId,
+        description: linha.cartao.description,
+        month: mes,
+        value: texto.trim(),
+      };
+    }
     if (linha.fatura) {
       return {
         kind: 'invoice',
@@ -331,7 +370,7 @@ export class PlanejamentoPage {
     this.ocupado.update((n) => n + 1);
     return this.service.setCell(this.ano(), this.entradaDaCelula(linha, mes, texto)).pipe(
       tap((resultado) => {
-        this.aplicar(resultado.row, resultado.totals);
+        this.aplicar(resultado.row, resultado.totals, resultado.invoiceRow);
         if (resultado.deletionBatchId) this.exclusao.oferecerDesfazer(resultado.deletionBatchId);
       }),
       catchError((error: unknown) => {
@@ -359,13 +398,13 @@ export class PlanejamentoPage {
    * que já está na célula, então nada muda (a célula continua não editável).
    */
   protected abrirItens(linha: LinhaTabela, cell: PlanningCell): void {
-    if (linha.fatura) return;
+    if (linha.fatura || linha.cartao) return;
     this.service
       .setCell(this.ano(), {
         ...this.entradaDaCelula(linha, cell.month, centavosParaCampo(cell.plannedCents)),
       })
       .subscribe({
-        next: (resultado) => this.aplicar(resultado.row, resultado.totals),
+        next: (resultado) => this.aplicar(resultado.row, resultado.totals, resultado.invoiceRow),
         error: (error: unknown) => this.tratarErroDeCelula(error, linha, cell.month),
       });
   }
@@ -399,6 +438,9 @@ export class PlanejamentoPage {
     const mes = this.mesAberto();
     const data: NovaLinhaData = {
       carteiras: ativas.map((w) => ({ id: w.id, name: w.name })),
+      cartoes: (this.grade()?.invoiceRows ?? [])
+        .filter((f) => !f.archived)
+        .map((f) => ({ id: f.creditCardId, name: f.creditCardName })),
       carteiraPadrao: (ativas.find((w) => w.isPrimary) ?? ativas[0])?.id ?? '',
       meses: this.meses(),
       mesesMarcados: mes === null ? [] : [mes],
@@ -413,7 +455,12 @@ export class PlanejamentoPage {
   }
 
   private criarItem(r: NovaLinhaResultado, chave: string): void {
-    const key = chaveDaLinha(r.kind, r.description);
+    const kind = r.kind;
+    if (kind === 'card') {
+      this.criarCredito(r, chave);
+      return;
+    }
+    const key = chaveDaLinha(kind, r.description);
     const existente = [...(this.grade()?.incomeRows ?? []), ...(this.grade()?.expenseRows ?? [])]
       .concat(this.novas())
       .find((l) => l.key === key);
@@ -426,7 +473,7 @@ export class PlanejamentoPage {
     if (!temValor) {
       this.novas.update((l) => [
         ...l,
-        linhaVazia(this.ano(), r.kind, r.description, r.walletId, r.day),
+        linhaVazia(this.ano(), kind, r.description, r.walletId, r.day),
       ]);
       return;
     }
@@ -444,6 +491,49 @@ export class PlanejamentoPage {
     );
   }
 
+  /** Item de crédito: sem valor, só na tela; com valor, cria os itens nas faturas dos meses. */
+  private criarCredito(r: NovaLinhaResultado, chave: string): void {
+    const cartao = this.grade()?.invoiceRows.find((f) => f.creditCardId === r.creditCardId);
+    if (!cartao) return;
+    const key = chaveDoCredito(cartao.creditCardId, r.description);
+    const existente = [...(this.grade()?.cardRows ?? []), ...this.novosCreditos()].find(
+      (l) => l.key === key,
+    );
+    const temValor = r.amount !== '' && r.months.length > 0;
+    if (existente && !temValor) {
+      this.erro.set(
+        t('Já existe um item "{nome}" no cartão {cartao}.', {
+          nome: existente.description,
+          cartao: cartao.creditCardName,
+        }),
+      );
+      return;
+    }
+    this.erro.set(null);
+    if (!temValor) {
+      this.novosCreditos.update((l) => [
+        ...l,
+        linhaVaziaDeCredito(
+          this.ano(),
+          { id: cartao.creditCardId, name: cartao.creditCardName },
+          r.description,
+        ),
+      ]);
+      return;
+    }
+    this.executarPreenchimento(
+      r.description,
+      {
+        kind: 'card',
+        creditCardId: cartao.creditCardId,
+        description: existente?.description ?? r.description,
+        amount: r.amount,
+        months: r.months,
+      },
+      chave,
+    );
+  }
+
   // ---- Repetir em vários meses (RD-007) e recorrência ----
 
   protected preencher(linha: LinhaTabela): void {
@@ -452,6 +542,7 @@ export class PlanejamentoPage {
     const data: PreencherData = {
       titulo: t('Repetir em vários meses — {item}', { item: linha.rotulo }),
       ehCartao: !!linha.fatura,
+      ehCredito: !!linha.cartao,
       meses,
       mesesComValor: linha.cells.filter((c) => celulaPlanejada(c)).map((c) => c.month),
       marcados: mes === null ? meses : meses.filter((m) => m >= mes),
@@ -467,6 +558,15 @@ export class PlanejamentoPage {
   }
 
   private entradaDoPreenchimento(linha: LinhaTabela, r: PreencherResultado): PlanningFillInput {
+    if (linha.cartao) {
+      return {
+        kind: 'card',
+        creditCardId: linha.cartao.creditCardId,
+        description: linha.cartao.description,
+        amount: r.amount,
+        months: r.months,
+      };
+    }
     if (linha.fatura) {
       return {
         kind: 'invoice',
@@ -494,7 +594,7 @@ export class PlanejamentoPage {
       .pipe(tap({ finalize: () => this.ocupado.update((n) => n - 1) }))
       .subscribe({
         next: (resultado) => {
-          this.aplicar(resultado.row, resultado.totals);
+          this.aplicar(resultado.row, resultado.totals, resultado.invoiceRow);
           this.aviso.set(textoDoPreenchimento(resultado.created, resultado.skipped));
         },
         error: (error: unknown) => this.erro.set(`${rotulo}: ${problemMessage(error)}`),
@@ -557,10 +657,24 @@ export class PlanejamentoPage {
     this.totais.set(grade.totals);
   }
 
-  /** Aplica a linha devolvida pela API e os totais dos 12 meses (FR-008). */
-  private aplicar(row: PlanningRow | InvoiceRow, totals: PlanningTotals): void {
+  /**
+   * Aplica a linha devolvida pela API e os totais dos 12 meses (FR-008). No crédito, também a
+   * fatura do cartão (`fatura`), cujo previsto mudou junto.
+   */
+  private aplicar(
+    row: PlanningRow | InvoiceRow | CardRow,
+    totals: PlanningTotals,
+    fatura?: InvoiceRow | null,
+  ): void {
     this.grade.update((g) => {
       if (g === null) return g;
+      if (ehLinhaDeCredito(row)) {
+        return {
+          ...g,
+          cardRows: aplicarCredito(g.cardRows ?? [], row),
+          invoiceRows: fatura ? aplicarFatura(g.invoiceRows, fatura) : g.invoiceRows,
+        };
+      }
       if ('creditCardId' in row) return { ...g, invoiceRows: aplicarFatura(g.invoiceRows, row) };
       return row.kind === 'income'
         ? { ...g, incomeRows: aplicarLinha(g.incomeRows, row) }
@@ -593,6 +707,12 @@ export class PlanejamentoPage {
 /** Texto do diálogo de valor: o que acontece ao salvar (011 RD-005). */
 function ajudaDaCelula(linha: LinhaTabela, mes: string, temValor: boolean): string {
   const nome = nomeDoMesNaFrase(mes);
+  if (linha.cartao) {
+    return t(
+      'Gasto previsto no cartão {cartao} na fatura que vence em {mes}. Não cria compra nem saída da carteira: até a fatura fechar, soma ao que já foi lançado nela. Deixe vazio para excluí-lo.',
+      { cartao: linha.cartao.creditCardName, mes: nome },
+    );
+  }
   if (linha.fatura) {
     return t(
       'Quanto você espera gastar no cartão {cartao} na fatura de {mes}. Não cria compra: até a fatura fechar, o previsto usa o maior valor entre a estimativa e o que já foi lançado. Deixe vazio para remover a estimativa.',

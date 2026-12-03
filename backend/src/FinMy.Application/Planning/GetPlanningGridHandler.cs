@@ -26,6 +26,7 @@ public sealed class GetPlanningGridHandler(GetYearPanelHandler panel, IPlanningR
             PlanningGridBuilder.Rows(EntryKind.Income, year.Year, data),
             PlanningGridBuilder.Rows(EntryKind.Expense, year.Year, data),
             PlanningGridBuilder.InvoiceRows(year.Year, data),
+            PlanningGridBuilder.CardRows(year.Year, data),
             totals);
     }
 }
