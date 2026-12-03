@@ -39,6 +39,10 @@ export class Dialogo {
     if (opcoes.telaCheia) classes.push('dialogo-tela-cheia');
     classes.push(opcoes.width ? 'sm:max-w-none' : 'sm:max-w-md');
     if (opcoes.classes) classes.push(opcoes.classes);
+    // Diálogo comum nunca passa da tela: limita a altura e rola por dentro (no celular, com teclado aberto).
+    if (!opcoes.telaCheia && !String(opcoes.classes ?? '').includes('dialogo-formulario')) {
+      classes.push('dialogo-rolavel');
+    }
     const ref = this.zard.create<C, D>({
       zContent: componente,
       zData: opcoes.data,

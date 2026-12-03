@@ -719,6 +719,29 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
     await expect(page.getByTestId('mes-plano-saidas')).toHaveText('R$ 44,99');
   });
 
+  test('Novo item Crédito em tela baixa: o diálogo cabe na tela e rola até o botão', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'mobile', 'tela de celular');
+    await page.setViewportSize({ width: 360, height: 640 });
+    await simular(page, []);
+    await page.goto('/planejamento/2027?mes=2027-05');
+    await page.getByTestId('novo-item-mes').click();
+    await page.getByTestId('nova-linha-credito').click();
+    const painel = page.locator('.dialogo-rolavel');
+    const caixa = (await painel.boundingBox())!;
+    expect(caixa.y).toBeGreaterThanOrEqual(0);
+    expect(caixa.y + caixa.height).toBeLessThanOrEqual(640);
+    await page.getByTestId('nova-linha-descricao').fill('Streaming');
+    await page.locator('app-nova-linha-dialog app-amount-input input').fill('49,90');
+    await page.getByTestId('nova-linha-criar').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('nova-linha-criar')).toBeInViewport();
+    await page.getByTestId('nova-linha-criar').click();
+    await expect(itemDoMes(page, 'card:c-azul:streaming').getByTestId('item-valor')).toHaveText(
+      'R$ 49,90',
+    );
+  });
+
   test('Planilha: item de crédito fica sob a fatura e soma uma vez no total', async ({
     page,
   }, info) => {
