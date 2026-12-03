@@ -12,13 +12,23 @@ public static class InvoiceForecast
 
     /// <summary>
     /// Com estimativa válida: <c>max(total, pago, estimativa, 0)</c>; sem ela, ou depois do fechamento: <c>max(total, pago, 0)</c>
-    /// (003 FR-022). O Realizado não muda.
+    /// (003 FR-022). Os itens de crédito do planejamento (<paramref name="plannedItemsCents"/>) somam-se ao total até o fechamento:
+    /// <c>max(total + itens, pago, estimativa, 0)</c>. O Realizado não muda.
     /// </summary>
-    public static long Planned(long totalCents, long paidCents, long? estimateCents, DateOnly today, DateOnly closingDate)
+    public static long Planned(
+        long totalCents, long paidCents, long? estimateCents, DateOnly today, DateOnly closingDate, long plannedItemsCents = 0)
     {
-        var withoutEstimate = Math.Max(Math.Max(totalCents, paidCents), 0);
-        return EstimateActive(estimateCents, today, closingDate)
-            ? Math.Max(withoutEstimate, estimateCents!.Value)
-            : withoutEstimate;
+        var withoutForecast = Math.Max(Math.Max(totalCents, paidCents), 0);
+        return today < closingDate
+            ? Math.Max(withoutForecast, Floor(totalCents, estimateCents, plannedItemsCents))
+            : withoutForecast;
     }
+
+    /// <summary>
+    /// Piso que a previsão (já filtrada por "ainda vale") dá à fatura: o maior entre a Estimativa e o total mais os itens de
+    /// crédito planejados. Os itens são gastos que ainda não viraram compra, por isso somam ao total; a Estimativa é a fatura
+    /// inteira, por isso compete com ele.
+    /// </summary>
+    public static long Floor(long totalCents, long? activeEstimateCents, long activePlannedItemsCents) =>
+        Math.Max(activeEstimateCents ?? long.MinValue, totalCents + activePlannedItemsCents);
 }

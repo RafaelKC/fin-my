@@ -671,6 +671,105 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FinMy.Domain.Cards.PlannedCardItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AmountCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_cents");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("CreatedVia")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_via");
+
+                    b.Property<Guid>("CreditCardId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("credit_card_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<Guid?>("DeletionBatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deletion_batch_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DescriptionNormalized")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("description_normalized");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("UpdatedVia")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("updated_via");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_planned_card_items");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_planned_card_items_tenant_id_id");
+
+                    b.HasIndex("TenantId", "InvoiceId")
+                        .HasDatabaseName("ix_planned_card_items_tenant_id_invoice_id");
+
+                    b.HasIndex("TenantId", "CreditCardId", "DescriptionNormalized")
+                        .HasDatabaseName("ix_planned_card_items_tenant_id_credit_card_id_description_nor");
+
+                    b.HasIndex("TenantId", "InvoiceId", "CreditCardId")
+                        .HasDatabaseName("ix_planned_card_items_tenant_id_invoice_id_credit_card_id");
+
+                    b.ToTable("planned_card_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_planned_card_items_amount_cents", "amount_cents > 0 AND amount_cents <= 999999999");
+                        });
+                });
+
             modelBuilder.Entity("FinMy.Domain.Categories.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2496,6 +2595,32 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_invoice_payments_wallet_tenant_id_wallet_id");
+                });
+
+            modelBuilder.Entity("FinMy.Domain.Cards.PlannedCardItem", b =>
+                {
+                    b.HasOne("FinMy.Domain.Identity.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_planned_card_items_tenant_tenant_id");
+
+                    b.HasOne("FinMy.Domain.Cards.CreditCard", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreditCardId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_planned_card_items_credit_cards_tenant_id_credit_card_id");
+
+                    b.HasOne("FinMy.Domain.Cards.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "InvoiceId", "CreditCardId")
+                        .HasPrincipalKey("TenantId", "Id", "CreditCardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_planned_card_items_invoices_tenant_id_invoice_id_credit_car");
                 });
 
             modelBuilder.Entity("FinMy.Domain.Categories.Category", b =>

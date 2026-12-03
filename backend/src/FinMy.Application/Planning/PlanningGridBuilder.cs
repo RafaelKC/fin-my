@@ -54,8 +54,43 @@ public static class PlanningGridBuilder
                 Enumerable.Range(1, 12)
                     .Select(m => YearMonth.Of(year, m))
                     .Select(month => data.Invoices.FirstOrDefault(i => i.CreditCardId == c.Id && i.DueMonth == month) is { } i
-                        ? new InvoiceCell(month, i.PlannedCents, i.TotalCents, i.EstimateCents)
-                        : new InvoiceCell(month, 0, 0, null))
+                        ? new InvoiceCell(month, i.PlannedCents, i.TotalCents, i.EstimateCents, i.PlannedItemsCents)
+                        : new InvoiceCell(month, 0, 0, null, 0))
                     .ToList()))
             .ToList();
+
+    /// <summary>Chave da linha de crédito: o cartão e a descrição normalizada.</summary>
+    public static string CardKey(Guid creditCardId, string descriptionNormalized) => $"{PlanningKinds.Card}:{creditCardId}:{descriptionNormalized}";
+
+    /// <summary>
+    /// Linhas de crédito: itens agrupados por cartão e descrição normalizada, na ordem do cartão e da descrição. A descrição
+    /// exibida é a do item mais recente; cada célula soma os itens da fatura que vence no mês.
+    /// </summary>
+    public static IReadOnlyList<CardRow> CardRows(int year, PlanningData data)
+    {
+        var cards = data.Cards.ToDictionary(c => c.Id);
+        return data.CardItems
+            .Where(i => cards.ContainsKey(i.CreditCardId))
+            .GroupBy(i => (i.CreditCardId, i.DescriptionNormalized))
+            .Select(g =>
+            {
+                var card = cards[g.Key.CreditCardId];
+                var latest = g.OrderByDescending(i => i.Month).ThenByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id).First();
+                return new CardRow(
+                    card.Id,
+                    card.Name,
+                    card.Archived,
+                    CardKey(card.Id, g.Key.DescriptionNormalized),
+                    latest.Description,
+                    Enumerable.Range(1, 12).Select(m => CardCellOf(YearMonth.Of(year, m), g)).ToList());
+            })
+            .OrderBy(r => r.CreditCardName, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.CreditCardId).ThenBy(r => r.Key, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    private static CardCell CardCellOf(YearMonth month, IEnumerable<PlanningCardItem> items)
+    {
+        var inMonth = items.Where(i => i.Month == month).ToList();
+        return new CardCell(month, inMonth.Sum(i => i.AmountCents), inMonth.Count, inMonth.Count == 0 || inMonth.All(i => i.Active));
+    }
 }

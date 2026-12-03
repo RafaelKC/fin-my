@@ -28,6 +28,28 @@ internal static class PlanningCellSupport
 
     public static bool IsInvoice(string? kind) => kind == PlanningKinds.Invoice;
 
+    public static bool IsCard(string? kind) => kind == PlanningKinds.Card;
+
+    /// <summary>Chave da linha de crédito: o cartão e a descrição normalizada.</summary>
+    public static (Guid CreditCardId, string Normalized, string Key) CardRowKey(Guid? creditCardId, string? description)
+    {
+        var cardId = RequireCard(creditCardId);
+        var normalized = TextNormalizer.Normalize(description ?? string.Empty);
+        if (normalized.Length == 0)
+        {
+            throw new DomainException(PlanningErrors.Field("description.required", "description", "Informe a descrição"));
+        }
+
+        return (cardId, normalized, PlanningGridBuilder.CardKey(cardId, normalized));
+    }
+
+    /// <summary>Cartão do Espaço (404 se não existe); criar ou alterar item pede cartão ativo (o arquivado só aceita apagar).</summary>
+    public static async Task<CreditCard> RequireCardAsync(ICreditCardStore cards, Guid cardId, bool mustBeActive, CancellationToken cancellationToken)
+    {
+        var card = await cards.FindAsync(cardId, cancellationToken) ?? throw new DomainException(CreditCardErrors.NotFound);
+        return mustBeActive && card.IsArchived ? throw new DomainException(CardPurchaseErrors.CardArchived) : card;
+    }
+
     /// <summary>Chave da linha: o tipo e a descrição normalizada (FR-002).</summary>
     public static (EntryKind Kind, string Key) RowKey(string? kind, string? description)
     {
@@ -53,7 +75,7 @@ internal static class PlanningCellSupport
 
     public static InvoiceRow EmptyInvoiceRow(int year, CreditCard card) => new(
         card.Id, card.Name, card.IsArchived,
-        Enumerable.Range(1, 12).Select(m => new InvoiceCell(YearMonth.Of(year, m), 0, 0, null)).ToList());
+        Enumerable.Range(1, 12).Select(m => new InvoiceCell(YearMonth.Of(year, m), 0, 0, null, 0)).ToList());
 
     public static async Task<PlanningNewEntryDefaults> DefaultsAsync(
         PlanningRow? row, Guid? requestedWalletId, int? requestedDay, IEntryStore entries, IWalletStore wallets, ITagStore tags, CancellationToken cancellationToken)
@@ -119,6 +141,23 @@ internal static class PlanningCellSupport
         var row = after.InvoiceRows.FirstOrDefault(r => r.CreditCardId == cardId)
             ?? EmptyInvoiceRow(after.Year, await cards.FindAsync(cardId, cancellationToken) ?? throw new DomainException(CreditCardErrors.NotFound));
         return new PlanningRowOutcome(null, row, after.Totals);
+    }
+
+    /// <summary>Linha de crédito vazia: some do ano ao perder o último item (o cliente a mantém enquanto a tela está aberta).</summary>
+    public static CardRow EmptyCardRow(int year, CreditCard card, string key, string description) => new(
+        card.Id, card.Name, card.IsArchived, key, description,
+        Enumerable.Range(1, 12).Select(m => new CardCell(YearMonth.Of(year, m), 0, 0, true)).ToList());
+
+    /// <summary>Lê a linha de crédito (ou uma vazia) e a fatura do cartão, cujo Previsto muda junto, com os totais após a edição.</summary>
+    public static async Task<PlanningRowOutcome> CardOutcomeAsync(
+        GetPlanningGridHandler grid, string? year, CreditCard card, string key, string description, CancellationToken cancellationToken)
+    {
+        var after = await grid.HandleAsync(year, cancellationToken);
+        return new PlanningRowOutcome(
+            null,
+            after.InvoiceRows.FirstOrDefault(r => r.CreditCardId == card.Id) ?? EmptyInvoiceRow(after.Year, card),
+            after.Totals,
+            after.CardRows.FirstOrDefault(r => r.Key == key) ?? EmptyCardRow(after.Year, card, key, description));
     }
 
     public static Guid RequireCard(Guid? cardId) =>

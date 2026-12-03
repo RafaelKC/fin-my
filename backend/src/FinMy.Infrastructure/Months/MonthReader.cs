@@ -240,7 +240,13 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
             .Where(i => i.DueMonth <= first && i.EstimateCents != null)
             .Select(i => i.Id)
             .ToListAsync(cancellationToken);
-        var ids = totals.Where(t => t.Value != 0).Select(t => t.Key).Concat(paid.Keys).Concat(estimated).Distinct().ToList();
+        // Itens de crédito do planejamento também (a fatura deles sempre existe): contam no Previsto até o fechamento.
+        var planned = await db.Set<PlannedCardItem>().AsNoTracking()
+            .Join(db.Set<Invoice>().AsNoTracking().Where(i => i.DueMonth <= first), p => p.InvoiceId, i => i.Id, (p, i) => p)
+            .GroupBy(p => p.InvoiceId)
+            .Select(g => new { InvoiceId = g.Key, Cents = g.Sum(p => p.AmountCents) })
+            .ToDictionaryAsync(r => r.InvoiceId, r => r.Cents, cancellationToken);
+        var ids = totals.Where(t => t.Value != 0).Select(t => t.Key).Concat(paid.Keys).Concat(estimated).Concat(planned.Keys).Distinct().ToList();
         var rows = await db.Set<Invoice>().AsNoTracking()
             .Where(i => ids.Contains(i.Id))
             .Join(db.Set<CreditCard>().AsNoTracking(), i => i.CreditCardId, c => c.Id, (i, c) => new { Invoice = i, c.Name, c.PaymentWalletId })
@@ -258,7 +264,8 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
                 totals.GetValueOrDefault(invoice.Id),
                 row.PaymentWalletId,
                 paid.GetValueOrDefault(invoice.Id) ?? none,
-                InvoiceForecast.EstimateActive(invoice.EstimateCents, today, invoice.ClosingDate) ? invoice.EstimateCents : null);
+                InvoiceForecast.EstimateActive(invoice.EstimateCents, today, invoice.ClosingDate) ? invoice.EstimateCents : null,
+                today < invoice.ClosingDate ? planned.GetValueOrDefault(invoice.Id) : 0);
             figures.Add(figure);
 
             var touchesSelection = !filtered || set.Contains(row.PaymentWalletId) || figure.Actual(set) != 0;

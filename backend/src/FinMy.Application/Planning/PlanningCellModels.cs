@@ -5,9 +5,9 @@ namespace FinMy.Application.Planning;
 /// <summary>Lançamento de uma célula não editável (extensão <c>items</c> do 409).</summary>
 public sealed record PlanningCellItem(Guid Id, string Description, long AmountCents, DateOnly Date, string Status, Guid WalletId);
 
-/// <param name="Kind"><c>income</c>, <c>expense</c> ou <c>invoice</c>.</param>
-/// <param name="Description">Entrada/Saída: descrição da linha (a chave é a descrição normalizada).</param>
-/// <param name="CreditCardId">Fatura: o cartão.</param>
+/// <param name="Kind"><c>income</c>, <c>expense</c>, <c>invoice</c> ou <c>card</c> (item de crédito).</param>
+/// <param name="Description">Entrada/Saída/Crédito: descrição da linha (a chave é a descrição normalizada, e o cartão no crédito).</param>
+/// <param name="CreditCardId">Fatura e Crédito: o cartão.</param>
 /// <param name="Month"><c>AAAA-MM</c> da coluna (de vencimento, na fatura).</param>
 /// <param name="Value">Expressão de valor (RT-05, <c>=</c> inicial aceito); vazio apaga.</param>
 /// <param name="WalletId">Só de "Nova linha": carteira de um lançamento novo (FR-005).</param>
@@ -19,8 +19,12 @@ public sealed record SetPlanningCellCommand(
 public sealed record FillPlanningMonthsCommand(
     string? Year, string? Kind, string? Description, Guid? CreditCardId, string? Amount, IReadOnlyList<string>? Months, Guid? WalletId, int? Day);
 
-/// <summary>Resposta de uma edição: a linha atualizada (de Entrada/Saída ou de fatura) e os totais dos 12 meses.</summary>
-public sealed record PlanningRowOutcome(PlanningRow? Row, InvoiceRow? InvoiceRow, IReadOnlyList<PlanningTotalsMonth> Totals);
+/// <summary>
+/// Resposta de uma edição: a linha atualizada (de Entrada/Saída, de fatura ou de crédito) e os totais dos 12 meses. No crédito,
+/// <c>InvoiceRow</c> traz também a fatura do cartão, cujo Previsto mudou junto.
+/// </summary>
+public sealed record PlanningRowOutcome(
+    PlanningRow? Row, InvoiceRow? InvoiceRow, IReadOnlyList<PlanningTotalsMonth> Totals, CardRow? CardRow = null);
 
 public sealed record SetPlanningCellResult(PlanningRowOutcome Outcome, Guid? DeletionBatchId);
 
@@ -29,6 +33,9 @@ public sealed record FillPlanningMonthsResult(int Created, int Skipped, Planning
 internal static class PlanningKinds
 {
     public const string Invoice = "invoice";
+
+    /// <summary>Item de crédito: gasto previsto num cartão, que conta na fatura (não na carteira).</summary>
+    public const string Card = "card";
 
     public static string Text(EntryKind kind) => kind == EntryKind.Income ? "income" : "expense";
 }
