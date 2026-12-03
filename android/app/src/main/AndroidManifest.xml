@@ -10,6 +10,8 @@
     <uses-permission
         android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
         tools:ignore="BatteryLife" />
+    <!-- Perfil › App Android › Atualizar: o app baixa o APK da Release e pede ao Android para instalar a versão nova. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!--
         Visibilidade de pacotes (Android 11+): apps com ícone na tela inicial, para achar os apps de banco instalados e a
@@ -89,6 +91,11 @@
         <!-- Botões da notificação da sugestão (Adicionar, Confirmar, Cancelar, Descartar); só o próprio app dispara. -->
         <receiver
             android:name="br.app.finmy.notifications.SuggestionActionReceiver"
+            android:exported="false" />
+
+        <!-- Resultado da instalação da atualização (PackageInstaller); só o próprio app dispara. -->
+        <receiver
+            android:name="br.app.finmy.update.UpdateInstallReceiver"
             android:exported="false" />
 
         <!-- Relógio (010): atende os pedidos do app do Wear OS (Data Layer, RPC). -->
