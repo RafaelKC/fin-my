@@ -22,6 +22,8 @@ class MainActivity : BridgeActivity() {
         registerPlugin(WidgetBridgePlugin::class.java)
         // Voltar do Android (botão/gesto): o front fecha o diálogo aberto e só sai do app na primeira tela.
         registerPlugin(AppPlugin::class.java)
+        // Perfil › App Android › Atualizar: baixa o APK da Release e pede para instalar.
+        registerPlugin(br.app.finmy.update.AppUpdatePlugin::class.java)
         super.onCreate(savedInstanceState)
         pedirPermissaoDeNotificacao()
         // Depois de uma atualização o Android pode não ter religado o leitor de notificações de banco.

@@ -42,6 +42,17 @@ Podem ficar em `~/.gradle/gradle.properties` para não repetir na linha de coman
 Os atalhos (segurar o ícone) abrem **Mês atual** e **Painel**. O APK debug do CI fica como artifact
 `fin-my-debug-apk` de cada execução do workflow.
 
+### Atualizar pelo próprio app
+
+A cada deploy, a Release `app-latest` recebe o `fin-my.apk` assinado e um `version.json` (versão e SHA-256 do APK),
+servido também em `GET /api/v1/app/android/latest`. Em **Perfil › App Android › Versão do app**, o app mostra a versão
+instalada e, havendo uma nova, **Atualizar para 1.0.N**: baixa o APK, confere o hash, a assinatura (a mesma do app
+instalado) e a versão e abre a confirmação do Android. Na primeira vez o Android pede para liberar **Instalar apps
+desconhecidos** para o Fin-My. Ao abrir o app, no máximo uma vez por dia, um aviso oferece a versão nova.
+
+Só funciona entre APKs com a mesma chave (o de release do deploy); um APK debug instalado à mão recusa
+("outra assinatura") e a seção oferece **Baixar pelo navegador**. O relógio continua por `adb` (seção 8).
+
 ## 4. Release assinado (local)
 
 A chave **nunca** vai para o repositório. Guarde-a fora dele, por exemplo em

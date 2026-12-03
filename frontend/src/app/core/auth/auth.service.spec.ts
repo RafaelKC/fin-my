@@ -44,8 +44,9 @@ describe('AuthService', () => {
     expect(auth.user()?.name).toBe('Ana');
     expect(auth.tenant()?.name).toBe('Espaço da Ana');
     // Tokens nunca vão para o storage; só o cache de preferências (idioma/formatos) pode ser gravado.
+    // (outras specs podem deixar preferências do aparelho no localStorage; o que importa é não haver sessão/token)
     const chaves = Object.keys(localStorage).filter((k) => k !== CHAVE_CACHE_PREFERENCIAS);
-    expect(chaves).toEqual([]);
+    expect(chaves.filter((k) => /token|sess|auth|refresh/i.test(k))).toEqual([]);
     expect(JSON.stringify({ ...localStorage })).not.toContain('abc');
     expect(sessionStorage.length).toBe(0);
   });

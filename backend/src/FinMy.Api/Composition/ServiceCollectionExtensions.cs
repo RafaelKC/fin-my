@@ -70,6 +70,11 @@ public static class ServiceCollectionExtensions
             options.KnownProxies.Clear();
         });
 
+        // Versão mais recente do APK (Perfil › App Android): lida da Release do GitHub e guardada por alguns minutos.
+        services.AddMemoryCache();
+        services.AddHttpClient(Endpoints.AppRelease.AndroidReleaseService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddSingleton<Endpoints.AppRelease.AndroidReleaseService>();
+
         services.AddEndpointModulesFrom(typeof(IEndpointModule).Assembly);
 
         return services;
