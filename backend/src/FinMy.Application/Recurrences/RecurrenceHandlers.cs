@@ -3,6 +3,7 @@ using FinMy.Application.Cards;
 using FinMy.Application.Entries;
 using FinMy.Application.Tags;
 using FinMy.Domain.Common;
+using FinMy.Domain.Monetary;
 using FinMy.Domain.Recurrences;
 
 namespace FinMy.Application.Recurrences;
@@ -39,11 +40,28 @@ public sealed class CreateRecurrenceHandler(
 {
     public async Task<RecurrenceView> HandleAsync(CreateRecurrenceCommand command, CancellationToken cancellationToken)
     {
+        var (recurrence, selection) = await PrepareAsync(command, null, cancellationToken);
+
+        await using (var transaction = await store.BeginTransactionAsync(cancellationToken))
+        {
+            await StageAsync(recurrence, selection, cancellationToken);
+            await store.SaveAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return (await views.BuildAsync([recurrence], cancellationToken))[0];
+    }
+
+    /// <summary>Valida o pedido e monta a recorrência, sem gravar nada.</summary>
+    /// <param name="startMonth">Mês inicial imposto por quem chama (ex.: converter); nulo = <c>command.StartMonth</c>.</param>
+    internal async Task<(Recurrence Recurrence, TagSelection Selection)> PrepareAsync(
+        CreateRecurrenceCommand command, YearMonth? startMonth, CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(command);
 
         var kind = RecurrenceInput.ParseKind(command.Kind);
         var amount = EntryInput.ParseAmount(command.Amount);
-        var startMonth = RecurrenceInput.ParseMonth(command.StartMonth, "startMonth");
+        var start = startMonth ?? RecurrenceInput.ParseMonth(command.StartMonth, "startMonth");
         var endType = RecurrenceInput.ParseEndType(command.EndType);
         var endMonth = RecurrenceInput.ParseOptionalMonth(command.EndMonth, "endMonth");
         var rule = RecurrenceInput.ParseReferenceMonthRule(command.ReferenceMonthRule);
@@ -59,7 +77,7 @@ public sealed class CreateRecurrenceHandler(
         var selection = await TagSelector.ResolveAsync(tags, command.TagIds, [], cancellationToken);
         var recurrence = Recurrence.Create(
             kind, command.Description!, amount, command.DayOfMonth ?? 0, walletId, cardId, selection.SettlementTagId,
-            startMonth, endType, endMonth, command.OccurrenceLimit, rule);
+            start, endType, endMonth, command.OccurrenceLimit, rule);
         if (categories is not null)
         {
             recurrence.ChangeCategory(await categories.ValidateAsync(
@@ -80,16 +98,15 @@ public sealed class CreateRecurrenceHandler(
             await CardPurchaseInput.RequireCardAsync(cards, card, mustBeActive: true, cancellationToken);
         }
 
-        var allTagIds = selection.SettlementTagId is { } settlement ? [settlement, .. selection.CommonTagIds] : selection.CommonTagIds;
-        await using (var transaction = await store.BeginTransactionAsync(cancellationToken))
-        {
-            store.Add(recurrence, selection.CommonTagIds);
-            await generator.StageAsync(recurrence, allTagIds, cancellationToken);
-            await store.SaveAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
+        return (recurrence, selection);
+    }
 
-        return (await views.BuildAsync([recurrence], cancellationToken))[0];
+    /// <summary>Adiciona a recorrência e prepara as ocorrências até o horizonte; quem chama grava (e abre a transação).</summary>
+    internal async Task StageAsync(Recurrence recurrence, TagSelection selection, CancellationToken cancellationToken)
+    {
+        var allTagIds = selection.SettlementTagId is { } settlement ? [settlement, .. selection.CommonTagIds] : selection.CommonTagIds;
+        store.Add(recurrence, selection.CommonTagIds);
+        await generator.StageAsync(recurrence, allTagIds, cancellationToken);
     }
 }
 

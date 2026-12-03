@@ -25,7 +25,9 @@ public sealed record RecurrenceRequest(
 
 /// <summary>
 /// Corpo de <c>PUT /recurrences/{id}</c>: o modelo completo + <c>fromMonth</c> (<c>AAAA-MM</c>, padrão o mês de hoje) + <c>version</c>.
-/// O tipo é conferido (não muda) e o mês inicial não é lido: ele nunca muda.
+/// O tipo pode trocar entre <c>income</c> e <c>expense</c> (vale das ocorrências elegíveis de <c>fromMonth</c> em diante); entre
+/// carteira e cartão é recusado (<c>recurrence.kind_immutable</c>: use <c>POST /recurrences/{id}/convert</c>). O mês inicial não é
+/// lido: ele nunca muda.
 /// </summary>
 public sealed record RecurrenceUpdateRequest(
     string? Kind,
@@ -52,6 +54,37 @@ public sealed record RecurrenceFromItemRequest(string? Type, Guid? Id, string? E
 {
     public CreateRecurrenceFromItemCommand ToCommand() => new(Type, Id, EndType, EndMonth, OccurrenceLimit);
 }
+
+/// <summary>
+/// Corpo de <c>POST /recurrences/{id}/convert</c>: o modelo da recorrência nova (como <c>POST /recurrences</c>, sem
+/// <c>startMonth</c>) + <c>fromMonth</c> (<c>AAAA-MM</c>, padrão o mês de hoje) + <c>version</c> da atual.
+/// </summary>
+public sealed record RecurrenceConvertRequest(
+    string? Kind,
+    string? Description,
+    string? Amount,
+    int? DayOfMonth,
+    Guid? WalletId,
+    Guid? CreditCardId,
+    IReadOnlyList<Guid>? TagIds,
+    string? EndType,
+    string? EndMonth,
+    int? OccurrenceLimit,
+    string? ReferenceMonthRule,
+    string? FromMonth,
+    long? Version,
+    Guid? CategoryId = null)
+{
+    public ConvertRecurrenceCommand ToCommand(Guid id) => new(
+        id,
+        new CreateRecurrenceCommand(
+            Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, FromMonth, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, CategoryId),
+        FromMonth,
+        Version);
+}
+
+/// <summary>Resposta de <c>POST /recurrences/{id}/convert</c>: a nova, a anterior encerrada (nula se foi excluída) e quantas ocorrências saíram.</summary>
+public sealed record RecurrenceConvertResponse(RecurrenceResponse Recurrence, RecurrenceResponse? Previous, int DeletedCount);
 
 /// <summary>Corpo de <c>POST /recurrences/{id}/end</c>.</summary>
 public sealed record RecurrenceEndRequest(string? FromMonth);

@@ -99,8 +99,8 @@ public sealed class Recurrence : TenantEntity
         new(kind, description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, startMonth, endType, endMonth, occurrenceLimit, referenceMonthRule);
 
     /// <summary>
-    /// Atualiza o modelo (005 FR-006). O tipo e o mês inicial não mudam; quem chama aplica as mudanças às
-    /// ocorrências elegíveis.
+    /// Atualiza o modelo (005 FR-006). O mês inicial não muda (o tipo muda à parte, em <see cref="ChangeKind"/>); quem chama
+    /// aplica as mudanças às ocorrências elegíveis.
     /// </summary>
     public void ChangeFrom(
         string description,
@@ -114,6 +114,26 @@ public sealed class Recurrence : TenantEntity
         int? occurrenceLimit,
         ReferenceMonthRule? referenceMonthRule) =>
         Configure(description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, endType, endMonth, occurrenceLimit, referenceMonthRule);
+
+    /// <summary>
+    /// Troca Entrada ↔ Saída. Entre lançamento na carteira e compra no cartão as ocorrências são de outra espécie: não muda no
+    /// lugar (<c>recurrence.kind_immutable</c>); quem chama encerra esta e cria outra.
+    /// </summary>
+    public void ChangeKind(RecurrenceKind kind)
+    {
+        if (kind == Kind)
+        {
+            return;
+        }
+
+        if (kind == RecurrenceKind.CardPurchase || Kind == RecurrenceKind.CardPurchase)
+        {
+            throw Rules.Invalid(
+                "recurrence.kind_immutable", "kind", "Entrada ou saída não vira compra no cartão (nem o contrário): encerre esta e crie outra");
+        }
+
+        Kind = kind;
+    }
 
     /// <summary>Encerra a recorrência: o último mês gerado passa a ser <c>fromMonth − 1</c> (005 FR-007).</summary>
     public void End(YearMonth fromMonth)

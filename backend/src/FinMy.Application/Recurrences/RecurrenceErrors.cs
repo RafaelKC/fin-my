@@ -10,8 +10,6 @@ public static class RecurrenceErrors
     public static readonly DomainError ConcurrencyConflict = new(
         "concurrency_conflict", "Esta recorrência foi alterada em outro aparelho. Recarregue.", DomainErrorKind.Conflict);
 
-    public static readonly DomainError KindImmutable = Field("recurrence.kind_immutable", "kind", "O tipo da recorrência não pode mudar");
-
     public static readonly DomainError FromMonthBeforeStart = Field(
         "recurrence.from_month_before_start", "fromMonth", "O mês não pode ser anterior ao mês inicial da recorrência");
 

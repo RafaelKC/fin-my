@@ -55,10 +55,11 @@ public sealed class UpdateRecurrenceHandler(
         ArgumentNullException.ThrowIfNull(command);
 
         var recurrence = await store.FindAsync(command.Id, cancellationToken) ?? throw new DomainException(RecurrenceErrors.NotFound);
-        if (RecurrenceInput.ParseKind(command.Kind) != recurrence.Kind)
-        {
-            throw new DomainException(RecurrenceErrors.KindImmutable);
-        }
+        var previousCategoryId = recurrence.CategoryId;
+        var previousKind = recurrence.Kind;
+
+        // Entrada ↔ Saída muda aqui, das ocorrências elegíveis de fromMonth em diante; carteira ↔ cartão é recusado (convert).
+        recurrence.ChangeKind(RecurrenceInput.ParseKind(command.Kind));
 
         var version = command.Version ?? throw new DomainException(RecurrenceErrors.Field("version.required", "version", "Informe a versão da recorrência"));
         if (store.VersionOf(recurrence) != version)
@@ -98,9 +99,12 @@ public sealed class UpdateRecurrenceHandler(
         if (categories is not null)
         {
             var recurrenceCategoryKind = recurrence.Kind == RecurrenceKind.Income ? Domain.Categories.CategoryKind.Income : Domain.Categories.CategoryKind.Expense;
-            recurrence.ChangeCategory(command.CategoryId is not null
-                ? await categories.ValidateAsync(command.CategoryId, recurrenceCategoryKind, cancellationToken)
-                : await categories.KeepAsync(recurrence.CategoryId, recurrenceCategoryKind, cancellationToken));
+
+            // Trocou o tipo e a categoria pedida é a de antes (do outro tipo): volta para a padrão do tipo novo.
+            var keepCurrent = command.CategoryId is null || (recurrence.Kind != previousKind && command.CategoryId == previousCategoryId);
+            recurrence.ChangeCategory(keepCurrent
+                ? await categories.KeepAsync(previousCategoryId, recurrenceCategoryKind, cancellationToken)
+                : await categories.ValidateAsync(command.CategoryId, recurrenceCategoryKind, cancellationToken));
         }
 
         // Como nas ocorrências comuns, carteira e cartão só precisam estar ativos quando são trocados.
@@ -168,6 +172,7 @@ public sealed class UpdateRecurrenceHandler(
     private async Task ApplyAsync(
         Entry entry, Recurrence recurrence, RecurrenceOccurrence occurrence, TagSelection selection, CancellationToken cancellationToken)
     {
+        entry.ChangeKind(recurrence.Kind == RecurrenceKind.Income ? EntryKind.Income : EntryKind.Expense);
         entry.ChangeDescription(recurrence.Description);
         entry.ChangeAmount(recurrence.Amount);
         entry.ChangeWallet(recurrence.WalletId!.Value);
@@ -304,5 +309,108 @@ public sealed class DeleteRecurrenceHandler(
         return new DeleteRecurrenceResult(
             set.EligibleEntries.Count + set.EligiblePurchases.Count,
             set.OtherEntries.Count + set.OtherPurchases.Count);
+    }
+}
+
+/// <param name="Recurrence">O modelo da recorrência nova (o <c>StartMonth</c> é ignorado: vale <paramref name="FromMonth"/>).</param>
+/// <param name="FromMonth"><c>AAAA-MM</c>; ausente = mês de hoje.</param>
+/// <param name="Version">Versão da recorrência atual; obrigatória.</param>
+public sealed record ConvertRecurrenceCommand(Guid Id, CreateRecurrenceCommand Recurrence, string? FromMonth, long? Version);
+
+/// <param name="Previous">A recorrência encerrada; nula quando <c>fromMonth</c> era o mês inicial e ela foi excluída.</param>
+/// <param name="DeletedCount">Ocorrências elegíveis da atual que foram excluídas (de <c>fromMonth</c> em diante).</param>
+public sealed record ConvertRecurrenceResult(RecurrenceView Recurrence, RecurrenceView? Previous, int DeletedCount);
+
+/// <summary>
+/// Troca Entrada/Saída ↔ compra no cartão, que geram ocorrências de espécies diferentes e por isso não mudam no lugar: encerra a
+/// recorrência a partir de <c>fromMonth</c> (como <see cref="EndRecurrenceHandler"/>) e cria a nova começando em
+/// <c>fromMonth</c>, tudo numa transação. Se <c>fromMonth</c> é o mês inicial, a atual é excluída (como
+/// <see cref="DeleteRecurrenceHandler"/>, mas a partir de <c>fromMonth</c>): pagas e alteradas viram lançamentos comuns.
+/// </summary>
+public sealed class ConvertRecurrenceHandler(
+    IRecurrenceStore store,
+    ICardPurchaseStore purchases,
+    ICurrentContext context,
+    RecurrenceOccurrenceLoader loader,
+    CreateRecurrenceHandler create,
+    RecurrenceViewBuilder views,
+    IClock clock)
+{
+    public async Task<ConvertRecurrenceResult> HandleAsync(ConvertRecurrenceCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(command.Recurrence);
+
+        var recurrence = await store.FindAsync(command.Id, cancellationToken) ?? throw new DomainException(RecurrenceErrors.NotFound);
+        var version = command.Version ?? throw new DomainException(RecurrenceErrors.Field("version.required", "version", "Informe a versão da recorrência"));
+        if (store.VersionOf(recurrence) != version)
+        {
+            throw new DomainException(RecurrenceErrors.ConcurrencyConflict);
+        }
+
+        store.ExpectVersion(recurrence, version);
+
+        var fromMonth = RecurrenceInput.ParseOptionalMonth(command.FromMonth, "fromMonth") ?? YearMonth.From(clock.Today);
+        if (fromMonth < recurrence.StartYearMonth)
+        {
+            throw new DomainException(RecurrenceErrors.FromMonthBeforeStart);
+        }
+
+        if (RecurrenceViewBuilder.StatusOf(recurrence, clock.Today) == RecurrenceViewBuilder.Ended
+            || recurrence.EndYearMonth is { } end && end < fromMonth)
+        {
+            throw new DomainException(RecurrenceErrors.AlreadyEnded);
+        }
+
+        var (created, selection) = await create.PrepareAsync(command.Recurrence, fromMonth, cancellationToken);
+        if ((created.Kind == RecurrenceKind.CardPurchase) == (recurrence.Kind == RecurrenceKind.CardPurchase))
+        {
+            throw new DomainException(RecurrenceErrors.Field(
+                "recurrence.convert_same_family", "kind", "Entrada ↔ Saída muda na própria recorrência; converter é só entre carteira e cartão"));
+        }
+
+        var removed = fromMonth == recurrence.StartYearMonth;
+        context.BeginDeletionBatch();
+        int deleted;
+        await using (var transaction = await store.BeginTransactionAsync(cancellationToken))
+        {
+            var set = await loader.LoadAsync(recurrence.Id, fromMonth, cancellationToken);
+            foreach (var entry in set.EligibleEntries)
+            {
+                store.Remove(entry);
+            }
+
+            foreach (var purchase in set.EligiblePurchases)
+            {
+                purchases.Remove(purchase);
+            }
+
+            deleted = set.EligibleEntries.Count + set.EligiblePurchases.Count;
+            if (removed)
+            {
+                foreach (var entry in set.OtherEntries)
+                {
+                    entry.UnlinkFromRecurrence();
+                }
+
+                foreach (var purchase in set.OtherPurchases)
+                {
+                    purchase.UnlinkFromRecurrence();
+                }
+
+                store.Remove(recurrence);
+            }
+            else
+            {
+                recurrence.End(fromMonth);
+            }
+
+            await create.StageAsync(created, selection, cancellationToken);
+            await store.SaveAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        var built = await views.BuildAsync(removed ? [created] : [created, recurrence], cancellationToken);
+        return new ConvertRecurrenceResult(built[0], removed ? null : built[1], deleted);
     }
 }
