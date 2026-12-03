@@ -44,7 +44,7 @@ export const SECOES_PERFIL: readonly SecaoPerfil[] = [
     id: 'android',
     rotulo: traduzivel('App Android'),
     descricao: traduzivel('Baixar o app do celular e do relógio'),
-    descricaoNativo: traduzivel('Notificações do banco e diagnóstico'),
+    descricaoNativo: traduzivel('Atualizar o app, notificações do banco e diagnóstico'),
     icone: 'smartphone',
   },
   {

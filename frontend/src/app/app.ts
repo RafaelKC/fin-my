@@ -8,6 +8,7 @@ import { ZardSonnerComponent } from '@/shared/components/sonner';
 import { ZardDarkMode } from '@/shared/services/dark-mode';
 import { Avisos } from '@/shared/ui/avisos';
 import { Icone } from '@/shared/ui/icone';
+import { AtualizacaoAppService } from './core/native/app-update.service';
 import { VoltarService } from './core/native/voltar.service';
 import { WidgetBridgeService } from './core/native/widget-bridge.service';
 import { AcentoService } from './core/tema/acento.service';
@@ -41,6 +42,8 @@ export class App {
     inject(VoltarService).iniciar();
     // Idioma, formato de data e separador decimal da pessoa (servidor + cache local).
     inject(PreferenciasService);
+    // App Android: avisa (no máximo uma vez por dia) quando há versão nova do APK.
+    void inject(AtualizacaoAppService).iniciar();
 
     effect(() => {
       const meta = this.documento.querySelector('meta[name="theme-color"]');

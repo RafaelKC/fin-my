@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../../core/auth/auth.service';
 import { sessao } from '../../core/auth/testing';
+import { APP_UPDATE, AppUpdatePlugin } from '../../core/native/app-update.service';
 import { WIDGET_BRIDGE, WidgetBridgePlugin } from '../../core/native/widget-bridge.service';
 import { secaoDaUrl } from './perfil.page';
 import { PERFIL_ROUTES } from './perfil.routes';
@@ -23,7 +24,10 @@ describe('PerfilPage (lista no celular, menu lateral no computador)', () => {
     })) as unknown as typeof matchMedia;
   }
 
-  async function abrir(url: string, opcoes: { desktop?: boolean; nativo?: boolean } = {}) {
+  async function abrir(
+    url: string,
+    opcoes: { desktop?: boolean; nativo?: boolean; semAtualizacao?: boolean } = {},
+  ) {
     simularTela(opcoes.desktop ?? false);
     TestBed.configureTestingModule({
       providers: [
@@ -37,6 +41,16 @@ describe('PerfilPage (lista no celular, menu lateral no computador)', () => {
                 useValue: {
                   notificationStatus: () => new Promise(() => undefined),
                 } as unknown as WidgetBridgePlugin,
+              },
+              {
+                provide: APP_UPDATE,
+                useValue: opcoes.semAtualizacao
+                  ? null
+                  : ({
+                      addListener: async () => ({ remove: async () => undefined }),
+                      getAppVersion: async () => ({ versionCode: 43, versionName: '1.0.43' }),
+                      checkUpdate: () => new Promise(() => undefined),
+                    } as unknown as AppUpdatePlugin),
               },
             ]
           : []),
@@ -170,12 +184,21 @@ describe('PerfilPage (lista no celular, menu lateral no computador)', () => {
     const harness = await abrir('/perfil', { nativo: true });
     expect(
       el(harness).querySelector('[data-testid="perfil-secao-android"]')!.textContent,
-    ).toContain('Notificações do banco e diagnóstico');
+    ).toContain('Atualizar o app, notificações do banco e diagnóstico');
 
     await harness.navigateByUrl('/perfil/android');
     const raiz = el(harness);
     expect(raiz.querySelector('#titulo-notificacoes')).not.toBeNull();
+    expect(raiz.querySelector('#titulo-atualizar-app')).not.toBeNull();
     expect(raiz.querySelector('[data-testid="baixar-apk"]')).toBeNull();
+  });
+
+  it('App Android antigo (sem atualização pelo app): links de download e notificações', async () => {
+    const harness = await abrir('/perfil/android', { nativo: true, semAtualizacao: true });
+    const raiz = el(harness);
+    expect(raiz.querySelector('[data-testid="baixar-apk"]')).not.toBeNull();
+    expect(raiz.querySelector('#titulo-atualizar-app')).toBeNull();
+    expect(raiz.querySelector('#titulo-notificacoes')).not.toBeNull();
   });
 
   it('Cadastros: atalhos para carteiras, cartões, categorias, tags e recorrências', async () => {
