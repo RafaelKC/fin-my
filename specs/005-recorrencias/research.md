@@ -40,7 +40,11 @@ ocorrências), US1.4, US1.5, US1.6, US2.1.
   anterior ao `start_month`). Atualiza o modelo e aplica descrição, valor, dia, carteira/cartão, tags e
   regra de mês às ocorrências elegíveis: `recurrence_month ≥ M`, não alteradas e (entrada/saída)
   `planned` ou (compra) em fatura com `closing_date > hoje`. Compra com dia novo recalcula a fatura.
-  `kind` não pode mudar (422 `recurrence.kind_immutable`). Mudar término: `end_type/end_month` novos;
+  `kind` troca entre `income` e `expense` do mesmo jeito (as elegíveis ganham o tipo novo; a categoria
+  do outro tipo volta para a padrão do tipo novo, salvo `categoryId` válido do tipo novo). Entre carteira
+  e cartão não muda no lugar (422 `recurrence.kind_immutable`): `POST /recurrences/{id}/convert` encerra a
+  atual a partir de M e cria a nova começando em M, numa transação (M = mês inicial → a atual é excluída
+  e as pagas/alteradas viram lançamentos comuns). Mudar término: `end_type/end_month` novos;
   se o novo fim encolher, as ocorrências elegíveis depois dele são excluídas (como encerrar).
 - `POST /recurrences/{id}/end { fromMonth }`: `end_type = until_month`, `end_month = M − 1`, exclui
   (soft delete, um lote) as elegíveis ≥ M. Devolve `deletionBatchId`, mas **não** há "Desfazer" na

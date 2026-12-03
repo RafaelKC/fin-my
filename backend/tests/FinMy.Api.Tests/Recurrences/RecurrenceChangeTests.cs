@@ -477,7 +477,7 @@ public class RecurrenceChangeTests(PostgresFixture postgres) : ApiTestBase(postg
         var id = await CreateSaidaAsync(s, "Tim", "44,99", 10, "2026-03");
         var cinza = await Factory.SeedWalletAsync(s.Account, "Cinza", archived: true);
 
-        (await CodeOfAsync(await PutRecurrenceAsync(s, id, new { kind = "income" }), HttpStatusCode.UnprocessableEntity)).ShouldBe("recurrence.kind_immutable");
+        (await CodeOfAsync(await PutRecurrenceAsync(s, id, new { kind = "card_purchase", walletId = (Guid?)null, creditCardId = s.CardId, referenceMonthRule = (string?)null }), HttpStatusCode.UnprocessableEntity)).ShouldBe("recurrence.kind_immutable");
         (await CodeOfAsync(await PutRecurrenceAsync(s, id, new { fromMonth = "2026-02" }), HttpStatusCode.UnprocessableEntity)).ShouldBe("recurrence.from_month_before_start");
         (await CodeOfAsync(await PutRecurrenceAsync(s, id, new { walletId = cinza }), HttpStatusCode.UnprocessableEntity)).ShouldBe("wallet.archived");
         (await CodeOfAsync(await PutRecurrenceAsync(s, id, new { dayOfMonth = 32 }), HttpStatusCode.UnprocessableEntity)).ShouldBe("recurrence.day_invalid");
@@ -486,6 +486,156 @@ public class RecurrenceChangeTests(PostgresFixture postgres) : ApiTestBase(postg
 
         // Nada mudou.
         (await EntriesAsync(s, id)).ShouldAllBe(e => e.AmountCents == 4499);
+    }
+
+    // ---- Trocar o tipo (Entrada ↔ Saída no lugar; carteira ↔ cartão por conversão) ----
+
+    private static async Task<Guid> CategoryAsync(Space s, string name, string kind)
+    {
+        var response = await s.Http.PostAsJsonAsync("/api/v1/categories", new { name, kind, icon = "tag", color = "#43A047" });
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        return (await response.JsonAsync()).GetProperty("id").GetGuid();
+    }
+
+    [Fact]
+    public async Task Saida_vira_entrada_a_partir_de_um_mes_so_nas_elegiveis_e_a_categoria_volta_para_a_padrao()
+    {
+        var s = await NewSpaceAsync();
+        var academia = await CategoryAsync(s, "Academia", "expense");
+        var lazer = await CategoryAsync(s, "Lazer", "expense");
+        var id = await CreateSaidaAsync(s, "Freela", "300,00", 10, "2026-03", new { categoryId = academia });
+        var inicio = await EntriesAsync(s, id);
+        await SettleAsync(s, InMonth(inicio, "2026-06").Id); // Paga: fica Saída
+        await OkAsync(await PutEntryAsync(s, InMonth(inicio, "2026-07").Id, new { amount = "320,00" })); // alterada: fica Saída
+
+        // A categoria enviada é a de antes (de saída): com o tipo novo, vale a padrão de entrada.
+        var body = await OkAsync(await PutRecurrenceAsync(s, id, new { kind = "income", categoryId = academia, fromMonth = "2026-05" }));
+
+        body.GetProperty("kind").GetString().ShouldBe("income");
+        body.GetProperty("categoryId").ValueKind.ShouldBe(JsonValueKind.Null);
+        body.GetProperty("affectedCount").GetInt32().ShouldBe(18); // 2026-05 a 2027-12 são 20 meses; menos a Paga e a alterada
+        var entries = await EntriesAsync(s, id);
+        InMonth(entries, "2026-03").Kind.ShouldBe(EntryKind.Expense);
+        InMonth(entries, "2026-04").Kind.ShouldBe(EntryKind.Expense);
+        InMonth(entries, "2026-04").CategoryId.ShouldBe(academia);
+        InMonth(entries, "2026-05").Kind.ShouldBe(EntryKind.Income);
+        InMonth(entries, "2026-05").CategoryId.ShouldBeNull();
+        InMonth(entries, "2026-06").Kind.ShouldBe(EntryKind.Expense);
+        InMonth(entries, "2026-07").Kind.ShouldBe(EntryKind.Expense);
+        InMonth(entries, "2027-12").Kind.ShouldBe(EntryKind.Income);
+        entries.Select(e => e.WalletId).Distinct().ShouldBe([s.WalletId]);
+
+        // Volta a ser Saída com uma categoria de saída válida.
+        var volta = await OkAsync(await PutRecurrenceAsync(s, id, new { kind = "expense", categoryId = lazer, fromMonth = "2026-09" }));
+
+        volta.GetProperty("categoryId").GetGuid().ShouldBe(lazer);
+        entries = await EntriesAsync(s, id);
+        InMonth(entries, "2026-08").Kind.ShouldBe(EntryKind.Income);
+        InMonth(entries, "2026-09").Kind.ShouldBe(EntryKind.Expense);
+        InMonth(entries, "2026-09").CategoryId.ShouldBe(lazer);
+
+        // Categoria do outro tipo, diferente da atual, é erro.
+        (await CodeOfAsync(await PutRecurrenceAsync(s, id, new { kind = "income", categoryId = academia }), HttpStatusCode.UnprocessableEntity))
+            .ShouldBe("category.kind_mismatch");
+    }
+
+    private static async Task<HttpResponseMessage> ConvertAsync(Space s, Guid id, object body) =>
+        await s.Http.PostAsJsonAsync($"{Url}/{id}/convert", body);
+
+    [Fact]
+    public async Task Converter_saida_em_compra_no_cartao_encerra_a_atual_e_cria_a_nova_a_partir_do_mes()
+    {
+        var s = await NewSpaceAsync();
+        var id = await CreateSaidaAsync(s, "Streaming", "44,90", 10, "2026-03");
+        var inicio = await EntriesAsync(s, id);
+        await SettleAsync(s, InMonth(inicio, "2026-06").Id); // Paga: fica, ligada à atual
+        var version = (await OkAsync(await s.Http.GetAsync($"{Url}/{id}"))).GetProperty("version").GetInt64();
+
+        var body = await OkAsync(
+            await ConvertAsync(s, id, new
+            {
+                kind = "card_purchase",
+                description = "Streaming",
+                amount = "44,90",
+                dayOfMonth = 10,
+                creditCardId = s.CardId,
+                endType = "none",
+                fromMonth = "2026-05",
+                version,
+            }),
+            HttpStatusCode.Created);
+
+        body.GetProperty("deletedCount").GetInt32().ShouldBe(19);
+        body.GetProperty("previous").GetProperty("endMonth").GetString().ShouldBe("2026-04");
+        var nova = body.GetProperty("recurrence");
+        nova.GetProperty("kind").GetString().ShouldBe("card_purchase");
+        nova.GetProperty("startMonth").GetString().ShouldBe("2026-05");
+        var novaId = nova.GetProperty("id").GetGuid();
+        (await EntriesAsync(s, id)).Select(e => Ym(e.RecurrenceMonth)).ShouldBe(["2026-03", "2026-04", "2026-06"]);
+        var compras = await PurchasesAsync(s, novaId);
+        compras.Count.ShouldBe(20);
+        Ym(compras[0].Purchase.RecurrenceMonth).ShouldBe("2026-05");
+
+        // Voltar a ser Saída a partir do mês inicial da compra: a recorrência do cartão some.
+        var versaoNova = nova.GetProperty("version").GetInt64();
+        var volta = await OkAsync(
+            await ConvertAsync(s, novaId, new
+            {
+                kind = "expense",
+                description = "Streaming",
+                amount = "44,90",
+                dayOfMonth = 10,
+                walletId = s.WalletId,
+                endType = "none",
+                fromMonth = "2026-05",
+                version = versaoNova,
+            }),
+            HttpStatusCode.Created);
+
+        volta.GetProperty("previous").ValueKind.ShouldBe(JsonValueKind.Null);
+        volta.GetProperty("deletedCount").GetInt32().ShouldBe(20);
+        (await s.Http.GetAsync($"{Url}/{novaId}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await PurchasesAsync(s, novaId)).ShouldBeEmpty();
+        var terceira = volta.GetProperty("recurrence").GetProperty("id").GetGuid();
+        (await EntriesAsync(s, terceira)).Count.ShouldBe(20);
+    }
+
+    [Fact]
+    public async Task Converter_recusa_o_que_nao_e_conversao_e_nao_deixa_meio_feito()
+    {
+        var s = await NewSpaceAsync();
+        var id = await CreateSaidaAsync(s, "Streaming", "44,90", 10, "2026-03");
+        var version = (await OkAsync(await s.Http.GetAsync($"{Url}/{id}"))).GetProperty("version").GetInt64();
+        object Body(object? changes = null)
+        {
+            var body = new Dictionary<string, object?>
+            {
+                ["kind"] = "card_purchase",
+                ["description"] = "Streaming",
+                ["amount"] = "44,90",
+                ["dayOfMonth"] = 10,
+                ["creditCardId"] = s.CardId,
+                ["endType"] = "none",
+                ["fromMonth"] = "2026-05",
+                ["version"] = version,
+            };
+            Apply(body, changes);
+            return body;
+        }
+
+        (await CodeOfAsync(await ConvertAsync(s, id, Body(new { kind = "income", creditCardId = (Guid?)null, walletId = s.WalletId })), HttpStatusCode.UnprocessableEntity))
+            .ShouldBe("recurrence.convert_same_family");
+        (await CodeOfAsync(await ConvertAsync(s, id, Body(new { fromMonth = "2026-02" })), HttpStatusCode.UnprocessableEntity))
+            .ShouldBe("recurrence.from_month_before_start");
+        (await CodeOfAsync(await ConvertAsync(s, id, Body(new { version = version + 1 })), HttpStatusCode.Conflict)).ShouldBe("concurrency_conflict");
+        (await CodeOfAsync(await ConvertAsync(s, id, Body(new { dayOfMonth = 32 })), HttpStatusCode.UnprocessableEntity)).ShouldBe("recurrence.day_invalid");
+        (await ConvertAsync(s, id, Body(new { creditCardId = Guid.CreateVersion7() }))).IsSuccessStatusCode.ShouldBeFalse();
+
+        // Nada mudou: a atual segue sem término e com as 22 ocorrências.
+        var atual = await OkAsync(await s.Http.GetAsync($"{Url}/{id}"));
+        atual.GetProperty("endType").GetString().ShouldBe("none");
+        (await EntriesAsync(s, id)).Count.ShouldBe(22);
+        (await OkAsync(await s.Http.GetAsync($"{Url}?status=all"))).GetProperty("items").GetArrayLength().ShouldBe(1);
     }
 
     [Fact]

@@ -279,15 +279,113 @@ describe('RecorrenciaFormPage', () => {
     expect(navegar).not.toHaveBeenCalled();
   });
 
-  it('edição: carrega os dados; tipo e mês inicial não mudam', () => {
+  it('edição: carrega os dados; o mês inicial fica fixo e cada trava explica o porquê', () => {
     aberta({ amountCents: 4499, version: 3 });
     expect(el.querySelector<HTMLInputElement>('#descricao')!.value).toBe('Tim');
     expect(el.querySelector<HTMLInputElement>('#amount-field')!.value).toBe('44,99');
     expect(el.querySelector<HTMLInputElement>('#dia')!.value).toBe('10');
     expect(el.querySelector<HTMLSelectElement>('#carteira')!.value).toBe('w-azul');
-    expect(el.querySelector<HTMLInputElement>('#mes-inicial')!.readOnly).toBe(true);
-    expect(el.querySelector<HTMLButtonElement>('[data-testid="tipo-income"]')!.disabled).toBe(true);
+    const mesInicial = el.querySelector<HTMLInputElement>('#mes-inicial')!;
+    expect(mesInicial.readOnly).toBe(true);
+    expect(mesInicial.getAttribute('aria-describedby')).toBe('ajuda-mes-inicial');
+    expect(el.querySelector('#ajuda-mes-inicial')!.textContent).toContain(
+      'encerre esta e crie uma nova',
+    );
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="tipo-income"]')!.disabled).toBe(
+      false,
+    );
+    expect(el.querySelector('[role="radiogroup"]')!.getAttribute('aria-describedby')).toBe(
+      'ajuda-tipo',
+    );
+    expect(el.querySelector('[data-testid="nota-edicao"]')!.textContent).toContain(
+      'alterados à mão não mudam',
+    );
+    expect(el.querySelector('[data-testid="salvar"]')!.getAttribute('aria-describedby')).toBe(
+      'nota-edicao',
+    );
     expect(el.querySelector('[data-testid="situacao"]')!.textContent).toBe('Ativa');
+  });
+
+  it('edição: Saída vira Entrada pelo PUT, a partir do mês escolhido', async () => {
+    aberta({ version: 3 });
+    clicarId('tipo-income');
+    expect(el.querySelector('[data-testid="ajuda-tipo"]')!.textContent).toContain(
+      'passam a ser Entrada',
+    );
+    salvar();
+    await mesNoDialogo('2026-09');
+
+    const req = http.expectOne('/api/v1/recurrences/r-tim');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toMatchObject({
+      kind: 'income',
+      walletId: 'w-azul',
+      fromMonth: '2026-09',
+      version: 3,
+    });
+    req.flush({ ...recorrencia({ kind: 'income', version: 4 }), affectedCount: 12 });
+    http.expectOne('/api/v1/recurrences/r-tim').flush(recorrencia({ kind: 'income', version: 4 }));
+    http.match('/api/v1/tags?archived=all').forEach((r) => r.flush([]));
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="info-recorrencia"]')!.textContent).toContain(
+      '12 lançamento(s) atualizado(s)',
+    );
+  });
+
+  it('edição: Saída → compra no cartão explica, confirma uma vez, converte e mostra a nova', async () => {
+    aberta({ version: 3, endType: 'after_count', occurrenceLimit: 12, endMonth: '2027-02' });
+    clicarId('tipo-card_purchase');
+    expect(el.querySelector('[data-testid="ajuda-tipo"]')!.textContent).toContain(
+      'não muda de tipo',
+    );
+    expect(el.querySelector<HTMLSelectElement>('#cartao')!.value).toBe('c-azul');
+    expect(el.querySelector('[data-testid="salvar"]')!.textContent?.trim()).toBe(
+      'Encerrar esta e criar uma nova',
+    );
+    salvar();
+    await estabilizar();
+    expect(dialogo().textContent).toContain('"Tim" termina no mês anterior ao escolhido');
+    await mesNoDialogo('2026-05');
+
+    const req = http.expectOne('/api/v1/recurrences/r-tim/convert');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
+    expect(req.request.body).toMatchObject({
+      kind: 'card_purchase',
+      description: 'Tim',
+      walletId: null,
+      creditCardId: 'c-azul',
+      referenceMonthRule: null,
+      endType: 'until_month',
+      endMonth: '2027-02',
+      occurrenceLimit: null,
+      fromMonth: '2026-05',
+      version: 3,
+    });
+    const nova = recorrencia({
+      id: 'r-nova',
+      kind: 'card_purchase',
+      walletId: null,
+      creditCardId: 'c-azul',
+      referenceMonthRule: null,
+      startMonth: '2026-05',
+      endType: 'until_month',
+      endMonth: '2027-02',
+    });
+    req.flush(
+      { recurrence: nova, previous: recorrencia({ endMonth: '2026-04' }), deletedCount: 9 },
+      { status: 201, statusText: 'Created' },
+    );
+    http.match('/api/v1/tags?archived=all').forEach((r) => r.flush([]));
+    fixture.detectChanges();
+    expect(navegar).toHaveBeenCalledWith('/recorrencias/r-nova', { replaceUrl: true });
+    expect(el.querySelector('[data-testid="info-recorrencia"]')!.textContent).toContain(
+      'encerrada em 2026-04 (9 lançamento(s) excluído(s))',
+    );
+    expect(el.querySelector<HTMLInputElement>('#mes-inicial')!.value).toBe('2026-05');
+    expect(el.querySelector('[data-testid="ajuda-tipo"]')!.textContent).not.toContain(
+      'não muda de tipo',
+    );
   });
 
   it('edição: salvar pergunta "a partir de qual mês" (padrão o mês de hoje) e envia fromMonth e version (US3.1)', async () => {

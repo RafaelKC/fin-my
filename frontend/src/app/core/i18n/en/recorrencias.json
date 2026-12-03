@@ -8,8 +8,6 @@
   "Escolha um cartão": "Choose a card",
   "Nova recorrência": "New recurring item",
   "Número de ocorrências": "Number of occurrences",
-  "O mês inicial não muda depois de criada.": "The start month can't change after it's created.",
-  "O tipo não muda depois de criada.": "The type can't change after it's created.",
   "Revise: cartão arquivado": "Review: archived card",
   "Revise: carteira arquivada": "Review: archived wallet",
   "Revise: tag arquivada": "Review: archived tag",
@@ -39,5 +37,17 @@
   "O mês final não pode ser antes do mês inicial.": "The end month can't be before the start month.",
   "Mesmo mês da data": "Same month as the date",
   "Mês seguinte à data": "Month after the date",
-  "Dia {n}": "Day {n}"
+  "Dia {n}": "Day {n}",
+  "Ao salvar, você escolhe a partir de qual mês as mudanças valem. Os meses anteriores, os lançamentos já pagos e os alterados à mão não mudam.": "When you save, you choose from which month the changes apply. Earlier months, already paid items and items edited by hand don't change.",
+  "Conta e cartão geram lançamentos diferentes, então esta recorrência não muda de tipo: ao salvar, ela é encerrada no mês anterior ao escolhido e uma nova de {tipo} começa nesse mês, com os mesmos dados. O que já foi pago ou alterado à mão continua na atual.": "Wallet and card create different kinds of items, so this recurring item can't change type: when you save, it ends the month before the one you choose and a new {tipo} one starts that month, with the same details. Anything already paid or edited by hand stays with the current one.",
+  "Os lançamentos previstos a partir do mês escolhido passam a ser {tipo}. Se a categoria for do outro tipo, volta para a padrão.": "Planned items from the chosen month on become {tipo}. If the category belongs to the other type, it goes back to the default one.",
+  "Entrada e Saída trocam entre si a partir do mês escolhido. Trocar entre carteira e cartão encerra esta e cria uma nova.": "Income and Expense can be swapped from the chosen month on. Switching between wallet and card ends this one and creates a new one.",
+  "O mês inicial fica fixo porque os meses já criados dependem dele. Para começar em outro mês, encerre esta e crie uma nova.": "The start month is fixed because the months already created depend on it. To start in another month, end this one and create a new one.",
+  "Encerrar esta e criar uma nova": "End this one and create a new one",
+  "Encerrar e criar nova": "End and create new",
+  "\"{nome}\" termina no mês anterior ao escolhido: os lançamentos previstos desse mês em diante são excluídos; os pagos e os alterados à mão ficam. Uma nova recorrência de {tipo} começa no mês escolhido, com a mesma descrição, valor, dia e tags.": "\"{nome}\" ends the month before the one you choose: planned items from that month on are deleted; paid items and items edited by hand stay. A new {tipo} recurring item starts in the chosen month, with the same description, amount, day and tags.",
+  "A anterior foi encerrada em {fim} ({n} lançamento(s) excluído(s)); esta é a nova, a partir de {mes}.": "The previous one ended in {fim} ({n} item(s) deleted); this is the new one, from {mes}.",
+  "A anterior foi excluída ({n} lançamento(s) previsto(s) removido(s)); esta é a nova, a partir de {mes}.": "The previous one was deleted ({n} planned item(s) removed); this is the new one, from {mes}.",
+  "Encerrar para de criar lançamentos a partir de um mês; os pagos e os alterados à mão ficam.": "Ending stops creating items from a given month; paid items and items edited by hand stay.",
+  "Excluir apaga os previstos a partir deste mês; os demais viram lançamentos comuns.": "Deleting removes planned items from this month on; the rest become regular items."
 }

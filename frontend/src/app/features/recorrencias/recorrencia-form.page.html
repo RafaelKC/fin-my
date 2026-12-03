@@ -35,9 +35,23 @@
     }
 
     <form class="form" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      @if (edicao) {
+        <p class="nota-edicao" id="nota-edicao" data-testid="nota-edicao">
+          {{
+            'Ao salvar, você escolhe a partir de qual mês as mudanças valem. Os meses anteriores, os lançamentos já pagos e os alterados à mão não mudam.'
+              | t
+          }}
+        </p>
+      }
+
       <fieldset class="campo">
         <legend>{{ 'Tipo' | t }}</legend>
-        <div class="opcoes" role="radiogroup" [attr.aria-label]="'Tipo' | t">
+        <div
+          class="opcoes"
+          role="radiogroup"
+          [attr.aria-label]="'Tipo' | t"
+          [attr.aria-describedby]="edicao ? 'ajuda-tipo' : null"
+        >
           @for (t of tipos; track t.value) {
             <button
               type="button"
@@ -45,7 +59,6 @@
               class="chip"
               [attr.data-testid]="'tipo-' + t.value"
               [attr.aria-checked]="kind() === t.value"
-              [disabled]="edicao"
               (click)="escolherTipo(t.value)"
             >
               {{ t.label | t }}
@@ -53,7 +66,28 @@
           }
         </div>
         @if (edicao) {
-          <span class="ajuda">{{ 'O tipo não muda depois de criada.' | t }}</span>
+          @if (converte()) {
+            <p class="ajuda conversao" id="ajuda-tipo" role="status" data-testid="ajuda-tipo">
+              {{
+                'Conta e cartão geram lançamentos diferentes, então esta recorrência não muda de tipo: ao salvar, ela é encerrada no mês anterior ao escolhido e uma nova de {tipo} começa nesse mês, com os mesmos dados. O que já foi pago ou alterado à mão continua na atual.'
+                  | t: { tipo: (rotuloTipo() | t) }
+              }}
+            </p>
+          } @else if (mudouTipo()) {
+            <p class="ajuda" id="ajuda-tipo" role="status" data-testid="ajuda-tipo">
+              {{
+                'Os lançamentos previstos a partir do mês escolhido passam a ser {tipo}. Se a categoria for do outro tipo, volta para a padrão.'
+                  | t: { tipo: (rotuloTipo() | t) }
+              }}
+            </p>
+          } @else {
+            <p class="ajuda" id="ajuda-tipo" data-testid="ajuda-tipo">
+              {{
+                'Entrada e Saída trocam entre si a partir do mês escolhido. Trocar entre carteira e cartão encerra esta e cria uma nova.'
+                  | t
+              }}
+            </p>
+          }
         }
       </fieldset>
 
@@ -151,10 +185,16 @@
           type="month"
           formControlName="startMonth"
           [attr.readonly]="edicao ? '' : null"
+          [attr.aria-describedby]="edicao ? 'ajuda-mes-inicial' : null"
           [attr.aria-invalid]="erros().startMonth ? 'true' : null"
         />
         @if (edicao) {
-          <span class="ajuda">{{ 'O mês inicial não muda depois de criada.' | t }}</span>
+          <p class="ajuda" id="ajuda-mes-inicial" data-testid="ajuda-mes-inicial">
+            {{
+              'O mês inicial fica fixo porque os meses já criados dependem dele. Para começar em outro mês, encerre esta e crie uma nova.'
+                | t
+            }}
+          </p>
         }
         @if (erros().startMonth; as mensagem) {
           <span class="erro" data-testid="erro-mes-inicial">{{ mensagem | t }}</span>
@@ -197,8 +237,21 @@
         }
       </fieldset>
 
-      <button z-button type="submit" class="enviar" [disabled]="ocupado()">
-        {{ ocupado() ? ('Salvando…' | t) : ('Salvar' | t) }}
+      <button
+        z-button
+        type="submit"
+        class="enviar"
+        data-testid="salvar"
+        [disabled]="ocupado()"
+        [attr.aria-describedby]="edicao ? (converte() ? 'ajuda-tipo' : 'nota-edicao') : null"
+      >
+        {{
+          ocupado()
+            ? ('Salvando…' | t)
+            : converte()
+              ? ('Encerrar esta e criar uma nova' | t)
+              : ('Salvar' | t)
+        }}
       </button>
       @if (!embutido()) {
         <a class="voltar" routerLink="/recorrencias">{{ 'Voltar' | t }}</a>
@@ -213,22 +266,35 @@
             zType="outline"
             type="button"
             class="acao"
+            aria-describedby="ajuda-encerrar"
             [disabled]="ocupado()"
             (click)="encerrar()"
           >
             {{ 'Encerrar' | t }}
           </button>
+          <p class="ajuda" id="ajuda-encerrar">
+            {{
+              'Encerrar para de criar lançamentos a partir de um mês; os pagos e os alterados à mão ficam.'
+                | t
+            }}
+          </p>
         }
         <button
           z-button
           zType="destructive"
           type="button"
           class="acao perigo"
+          aria-describedby="ajuda-excluir"
           [disabled]="ocupado()"
           (click)="excluir()"
         >
           {{ 'Excluir' | t }}
         </button>
+        <p class="ajuda" id="ajuda-excluir">
+          {{
+            'Excluir apaga os previstos a partir deste mês; os demais viram lançamentos comuns.' | t
+          }}
+        </p>
       </section>
     }
   }

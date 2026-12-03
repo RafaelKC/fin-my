@@ -73,6 +73,24 @@ describe('RecurrencesService', () => {
     del.flush({ deletedCount: 3, unlinkedCount: 2 });
   });
 
+  it('converte carteira ↔ cartão com a chave de idempotência', () => {
+    const corpo = {
+      ...input,
+      kind: 'card_purchase' as const,
+      walletId: null,
+      creditCardId: 'c-azul',
+      referenceMonthRule: null,
+      fromMonth: '2026-05',
+      version: 3,
+    };
+    service.convert('r-tim', corpo, 'chave-3').subscribe();
+    const req = http.expectOne('/api/v1/recurrences/r-tim/convert');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('Idempotency-Key')).toBe('chave-3');
+    expect(req.request.body).toEqual(corpo);
+    req.flush({ recurrence: recorrencia(), previous: recorrencia(), deletedCount: 7 });
+  });
+
   it('repete todo mês a partir de um lançamento, com a chave de idempotência', () => {
     service
       .fromItem({ type: 'entry', id: 'e1', endType: 'after_count', occurrenceLimit: 6 }, 'chave-2')

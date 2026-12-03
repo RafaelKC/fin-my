@@ -3,7 +3,7 @@ using FinMy.Application.Recurrences;
 
 namespace FinMy.Api.Endpoints.Recurrences;
 
-/// <summary>Recorrências (005 US1): <c>/recurrences</c>: listar, criar, criar a partir de um lançamento, obter, alterar a partir de um mês, encerrar e excluir (specs/005 contracts/api.md).</summary>
+/// <summary>Recorrências (005 US1): <c>/recurrences</c>: listar, criar, criar a partir de um lançamento, obter, alterar a partir de um mês, converter (carteira ↔ cartão), encerrar e excluir (specs/005 contracts/api.md).</summary>
 public sealed class RecurrenceEndpoints : IEndpointModule
 {
     public void MapEndpoints(IEndpointRouteBuilder app)
@@ -39,6 +39,15 @@ public sealed class RecurrenceEndpoints : IEndpointModule
             var result = await handler.HandleAsync(body.ToCommand(id), cancellationToken);
             return Results.Ok(RecurrenceResponse.From(result.Recurrence) with { AffectedCount = result.AffectedCount });
         });
+
+        group.MapPost("/{id:guid}/convert", async (Guid id, RecurrenceConvertRequest body, ConvertRecurrenceHandler handler, CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(body.ToCommand(id), cancellationToken);
+            var recurrence = RecurrenceResponse.From(result.Recurrence);
+            return Results.Created(
+                $"/api/v1/recurrences/{recurrence.Id}",
+                new RecurrenceConvertResponse(recurrence, result.Previous is { } previous ? RecurrenceResponse.From(previous) : null, result.DeletedCount));
+        }).WithIdempotency();
 
         group.MapPost("/{id:guid}/end", async (Guid id, RecurrenceEndRequest body, EndRecurrenceHandler handler, CancellationToken cancellationToken) =>
         {

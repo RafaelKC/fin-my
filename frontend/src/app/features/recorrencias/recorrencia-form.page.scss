@@ -72,3 +72,18 @@ h1 {
   padding-top: 24px;
   border-top: 1px solid var(--border);
 }
+
+.nota-edicao {
+  margin: 0;
+  padding: 12px 14px;
+  font: var(--fonte-corpo-p);
+  color: var(--muted-foreground);
+  background: color-mix(in oklch, var(--muted) 55%, transparent);
+  border-radius: var(--radius-lg);
+}
+.conversao {
+  padding: 10px 12px;
+  color: var(--previsto);
+  background: var(--previsto-suave);
+  border-radius: var(--radius-lg);
+}
