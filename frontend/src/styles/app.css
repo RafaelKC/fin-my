@@ -476,6 +476,12 @@
     flex-direction: column;
   }
 
+  .dialogo-rolavel {
+    max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   .dialogo-formulario {
     height: min(860px, 92dvh);
     max-height: 92dvh;
