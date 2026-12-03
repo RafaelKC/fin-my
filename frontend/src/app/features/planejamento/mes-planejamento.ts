@@ -12,8 +12,8 @@ import { Icone, NomeIcone } from '@/shared/ui/icone';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardDropdownImports } from '@/shared/components/dropdown';
 import { BrlPipe } from '../../core/money';
-import { LinhaTabela, ResumoMes, itensDoMes, nomeDoMes } from './planejamento-logic';
-import { InvoiceCell, PlanningCell } from './planning.models';
+import { CelulaTabela, LinhaTabela, ResumoMes, itensDoMes, nomeDoMes } from './planejamento-logic';
+import { CardCell, InvoiceCell, PlanningCell } from './planning.models';
 import { TPipe, nomeDoMesNaFrase, traduzivel } from '@/core/i18n';
 
 interface Secao {
@@ -97,7 +97,9 @@ export class MesPlanejamento {
         'faturas',
         traduzivel('Cartões'),
         'credit_card',
-        traduzivel('Quanto você espera gastar em cada cartão (estimativa da fatura).'),
+        traduzivel(
+          'Quanto você espera gastar em cada cartão: a estimativa da fatura e os itens de crédito, que somam na fatura (não como saída).',
+        ),
         this.faturas(),
       ),
     ];
@@ -106,13 +108,24 @@ export class MesPlanejamento {
     this.secoes().reduce((n, s) => n + s.semValor.length, 0),
   );
 
-  protected celula(linha: LinhaTabela): PlanningCell | InvoiceCell | undefined {
+  protected celula(linha: LinhaTabela): CelulaTabela | undefined {
     return linha.cells.find((c) => c.month === this.mes());
   }
 
   protected lancamento(linha: LinhaTabela): PlanningCell | null {
     const c = this.celula(linha);
-    return c && 'itemCount' in c ? c : null;
+    return c && 'allSettled' in c ? c : null;
+  }
+
+  protected credito(linha: LinhaTabela): CardCell | null {
+    const c = this.celula(linha);
+    return c && 'active' in c ? c : null;
+  }
+
+  /** Item de crédito numa fatura já fechada: aparece, mas não conta no previsto. */
+  protected creditoInativo(linha: LinhaTabela): boolean {
+    const c = this.credito(linha);
+    return c !== null && c.itemCount > 0 && !c.active;
   }
 
   protected fatura(linha: LinhaTabela): InvoiceCell | null {

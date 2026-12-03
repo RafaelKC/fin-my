@@ -1,8 +1,14 @@
 import { PlanningCell } from './planning.models';
-import { faturaAzul, grade2027, linha, totais } from './testing';
+import { creditoAzul, faturaAzul, grade2027, linha, totais } from './testing';
 import {
   LinhaTabela,
   anoVazio,
+  aplicarCredito,
+  blocoDeCartoes,
+  chaveDoCredito,
+  ehLinhaDeCredito,
+  ehLinhaDeFatura,
+  linhaVaziaDeCredito,
   itensDoMes,
   nomeDoMes,
   resumoDosMeses,
@@ -211,5 +217,95 @@ describe('planejamento-logic', () => {
       expect(textoInicial(semEst)).toBe('');
       expect(nomeDoMes('2027-12')).toBe('Dezembro');
     });
+  });
+});
+
+describe('itens de crédito', () => {
+  const linhaDeCredito = (description: string, cartao = 'c-azul'): LinhaTabela => {
+    const row = { ...creditoAzul(description), creditCardId: cartao };
+    return {
+      id: row.key,
+      tipo: 'card',
+      rotulo: description,
+      arquivada: false,
+      nova: false,
+      cells: row.cells,
+      cartao: row,
+    };
+  };
+  const fatura = (id: string): LinhaTabela => {
+    const f = { ...faturaAzul(), creditCardId: id };
+    return {
+      id: `invoice:${id}`,
+      tipo: 'invoice',
+      rotulo: id,
+      arquivada: false,
+      nova: false,
+      cells: f.cells,
+      fatura: f,
+    };
+  };
+
+  it('chave: cartão e descrição normalizada', () => {
+    expect(chaveDoCredito('c-azul', '  Streaming Música ')).toBe('card:c-azul:streaming musica');
+    const vazia = linhaVaziaDeCredito(2027, { id: 'c-azul', name: 'Azul' }, ' Streaming ');
+    expect(vazia.key).toBe('card:c-azul:streaming');
+    expect(vazia.description).toBe('Streaming');
+    expect(vazia.cells).toHaveLength(12);
+    expect(vazia.cells.every((c) => c.itemCount === 0 && c.active)).toBe(true);
+  });
+
+  it('linha de crédito não é confundida com fatura (as duas têm creditCardId)', () => {
+    expect(ehLinhaDeCredito(creditoAzul('Streaming'))).toBe(true);
+    expect(ehLinhaDeFatura(creditoAzul('Streaming'))).toBe(false);
+    expect(ehLinhaDeFatura(faturaAzul())).toBe(true);
+    expect(ehLinhaDeCredito(linha('expense', 'Tim'))).toBe(false);
+  });
+
+  it('aplicarCredito troca a linha e tira a que ficou sem itens', () => {
+    const antes = [creditoAzul('Streaming', { 3: 4990 }), creditoAzul('Jornal', { 1: 1000 })];
+    const trocada = aplicarCredito(antes, creditoAzul('Streaming', { 3: 5500 }));
+    expect(trocada.find((l) => l.description === 'Streaming')!.cells[2].plannedCents).toBe(5500);
+    expect(aplicarCredito(antes, creditoAzul('Jornal')).map((l) => l.description)).toEqual([
+      'Streaming',
+    ]);
+  });
+
+  it('blocoDeCartoes põe os itens logo abaixo da fatura do cartão, em ordem alfabética', () => {
+    const bloco = blocoDeCartoes(
+      [fatura('c-azul'), fatura('c-verde')],
+      [
+        linhaDeCredito('Streaming'),
+        linhaDeCredito('Jornal', 'c-verde'),
+        linhaDeCredito('Academia'),
+        linhaDeCredito('Sem fatura', 'c-x'),
+      ],
+    );
+    expect(bloco.map((l) => l.rotulo)).toEqual([
+      'c-azul',
+      'Academia',
+      'Streaming',
+      'c-verde',
+      'Jornal',
+      'Sem fatura',
+    ]);
+  });
+
+  it('valor e texto da célula de crédito seguem os de um lançamento', () => {
+    const cells = creditoAzul('Streaming', { 3: 4990 }).cells;
+    expect(valorDaCelula(cells[2])).toBe(4990);
+    expect(valorDaCelula(cells[3])).toBeNull();
+    expect(textoInicial(cells[2])).toBe('49,90');
+  });
+
+  it('ano com só um item de crédito não é vazio', () => {
+    const grade = {
+      ...grade2027(),
+      incomeRows: [],
+      expenseRows: [],
+      invoiceRows: [faturaAzul()],
+    };
+    expect(anoVazio(grade)).toBe(true);
+    expect(anoVazio({ ...grade, cardRows: [creditoAzul('Streaming', { 3: 4990 })] })).toBe(false);
   });
 });

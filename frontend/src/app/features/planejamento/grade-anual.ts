@@ -12,7 +12,14 @@ import {
 import { Icone } from '@/shared/ui/icone';
 import { ZardDropdownImports } from '@/shared/components/dropdown';
 import { BrlPipe, monthShortLabel } from '../../core/money';
-import { CelulaRef, LinhaTabela, textoInicial, valorDaCelula, vizinha } from './planejamento-logic';
+import {
+  CelulaRef,
+  CelulaTabela,
+  LinhaTabela,
+  textoInicial,
+  valorDaCelula,
+  vizinha,
+} from './planejamento-logic';
 import { InvoiceCell, PlanningCell, PlanningTotals } from './planning.models';
 import { TPipe } from '@/core/i18n';
 import { FiltroValor } from '@/shared/amount-input/filtro-valor.directive';
@@ -83,15 +90,20 @@ export class GradeAnual {
     });
   }
 
-  protected temEstimativa(c: PlanningCell | InvoiceCell): c is InvoiceCell {
+  protected temEstimativa(c: CelulaTabela): c is InvoiceCell {
     return 'estimateCents' in c && c.estimateCents !== null && c.estimateCents !== undefined;
   }
 
-  protected todosEfetivados(c: PlanningCell | InvoiceCell): boolean {
+  protected todosEfetivados(c: CelulaTabela): boolean {
     return 'allSettled' in c && c.itemCount > 0 && c.allSettled;
   }
 
-  protected naoEditavel(c: PlanningCell | InvoiceCell): boolean {
+  /** Crédito numa fatura já fechada: o item continua visível, mas não conta no previsto. */
+  protected inativa(c: CelulaTabela): boolean {
+    return 'active' in c && c.itemCount > 0 && !c.active;
+  }
+
+  protected naoEditavel(c: CelulaTabela): boolean {
     return !c.editable;
   }
 
@@ -104,7 +116,7 @@ export class GradeAnual {
     return `${linha.rotulo}, ${monthShortLabel(mes).slice(0, 3)}`;
   }
 
-  protected clicarCelula(linha: LinhaTabela, cell: PlanningCell | InvoiceCell): void {
+  protected clicarCelula(linha: LinhaTabela, cell: CelulaTabela): void {
     if (!cell.editable) {
       this.abrirItens.emit({ linha, cell: cell as PlanningCell });
       return;
@@ -160,9 +172,7 @@ export class GradeAnual {
     this.salvar.emit({ linha, mes, texto: atual.texto });
   }
 
-  private celulaDe(
-    ref: CelulaRef,
-  ): { linha: LinhaTabela; cell: PlanningCell | InvoiceCell } | null {
+  private celulaDe(ref: CelulaRef): { linha: LinhaTabela; cell: CelulaTabela } | null {
     const linha = this.todasAsLinhas().find((l) => l.id === ref.linha);
     const cell = linha?.cells.find((c) => c.month === ref.mes);
     return linha && cell ? { linha, cell } : null;

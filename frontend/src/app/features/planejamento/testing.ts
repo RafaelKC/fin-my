@@ -1,5 +1,6 @@
 import { normalizeText } from '../../core/money';
 import {
+  CardRow,
   InvoiceRow,
   PlanningCell,
   PlanningGrid,
@@ -58,6 +59,29 @@ export function faturaAzul(estimativas: Record<number, number> = {}): InvoiceRow
       plannedCents: estimativas[i + 1] ?? 20553,
       totalCents: 20553,
       estimateCents: estimativas[i + 1] ?? null,
+      editable: true,
+    })),
+  };
+}
+
+/** Item de crédito no cartão Azul; `valores` é `{ mês: centavos }`; `inativos` são meses de fatura fechada. */
+export function creditoAzul(
+  description: string,
+  valores: Record<number, number> = {},
+  inativos: number[] = [],
+): CardRow {
+  return {
+    kind: 'card',
+    key: `card:c-azul:${normalizeText(description)}`,
+    creditCardId: 'c-azul',
+    creditCardName: 'Azul',
+    archived: false,
+    description,
+    cells: MESES.map((month, i) => ({
+      month,
+      plannedCents: valores[i + 1] ?? 0,
+      itemCount: valores[i + 1] ? 1 : 0,
+      active: !inativos.includes(i + 1),
       editable: true,
     })),
   };

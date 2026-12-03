@@ -104,6 +104,22 @@
 .efetivado .valor {
   color: var(--muted-foreground);
 }
+/* Crédito numa fatura fechada: visível, mas não conta no previsto. */
+.inativa .valor {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+/* Itens de crédito ficam logo abaixo da fatura do cartão, com recuo. */
+.credito th.rotulo {
+  padding-left: 20px;
+}
+.icone-credito {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+  vertical-align: middle;
+  color: var(--muted-foreground);
+}
 .selo-efetivado {
   width: 14px;
   height: 14px;
