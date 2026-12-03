@@ -3,6 +3,8 @@ import { Observable } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
 import {
   Recurrence,
+  RecurrenceConvert,
+  RecurrenceConverted,
   RecurrenceDeleted,
   RecurrenceEnded,
   RecurrenceFromItem,
@@ -40,6 +42,17 @@ export class RecurrencesService {
 
   update(id: string, input: RecurrenceUpdate): Observable<RecurrenceUpdated> {
     return this.api.put<RecurrenceUpdated>(`/recurrences/${id}`, input);
+  }
+
+  /** Carteira ↔ cartão: encerra a atual e cria a nova numa só operação; uma `idempotencyKey` por tentativa. */
+  convert(
+    id: string,
+    input: RecurrenceConvert,
+    idempotencyKey: string,
+  ): Observable<RecurrenceConverted> {
+    return this.api.post<RecurrenceConverted>(`/recurrences/${id}/convert`, input, {
+      'Idempotency-Key': idempotencyKey,
+    });
   }
 
   end(id: string, fromMonth: string): Observable<RecurrenceEnded> {

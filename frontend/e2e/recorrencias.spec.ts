@@ -42,6 +42,20 @@ function mesDaquiA(n: number): string {
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
 }
 
+const cartaoAzul = {
+  id: 'c-azul',
+  name: 'Cartão Azul',
+  closingDay: 18,
+  dueDay: 25,
+  paymentWalletId: 'w-azul',
+  color: '#1E88E5',
+  limitCents: null,
+  archived: false,
+  hasPurchases: false,
+  version: 1,
+  currentInvoice: null,
+};
+
 /** API de recorrências em memória (regras do contrato: alterar a partir de, encerrar, excluir). */
 async function simularApi(page: Page) {
   let seq = 0;
@@ -49,7 +63,7 @@ async function simularApi(page: Page) {
 
   await page.route('**/api/v1/auth/refresh', (route) => route.fulfill({ json: sessao }));
   await page.route('**/api/v1/wallets**', (route) => route.fulfill({ json: [carteiraAzul] }));
-  await page.route('**/api/v1/credit-cards**', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/credit-cards**', (route) => route.fulfill({ json: [cartaoAzul] }));
   await page.route('**/api/v1/tags**', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/recurrences**', async (route) => {
     const req = route.request();
@@ -100,6 +114,34 @@ async function simularApi(page: Page) {
         version: alvo.version + 1,
       });
       return route.fulfill({ json: { ...alvo, affectedCount: 4 } });
+    }
+    if (acao === 'convert') {
+      if (corpo.version !== alvo.version)
+        return route.fulfill(
+          problema(409, 'concurrency_conflict', 'Esta recorrência foi alterada em outro lugar.'),
+        );
+      Object.assign(alvo, {
+        endType: 'until_month',
+        endMonth: mesAnterior(corpo.fromMonth),
+        version: alvo.version + 1,
+      });
+      const nova: Recorrencia = {
+        ...corpo,
+        id: `r${++seq}`,
+        startMonth: corpo.fromMonth,
+        amountCents: centavos(corpo.amount),
+        generatedUntilMonth: '2027-12',
+        status: 'active',
+        nextOccurrenceDate: `${corpo.fromMonth}-${String(corpo.dayOfMonth).padStart(2, '0')}`,
+        needsReview: false,
+        reviewReason: null,
+        version: 1,
+      };
+      lista.push(nova);
+      return route.fulfill({
+        status: 201,
+        json: { recurrence: nova, previous: alvo, deletedCount: 6 },
+      });
     }
     if (acao === 'end') {
       if (alvo.status === 'ended')
@@ -193,6 +235,48 @@ test.describe('recorrências (005 US1, US3) — API simulada', () => {
     await expect(page).toHaveURL(/\/recorrencias$/);
     await page.getByTestId('filtro-encerradas').click();
     await expect(page.getByTestId('lista-vazia')).toBeVisible();
+  });
+
+  test('troca Saída → Entrada no lugar e Entrada → compra no cartão encerrando e criando outra', async ({
+    page,
+  }) => {
+    const lista = await simularApi(page);
+    await page.goto('/recorrencias/nova');
+    await preencherTim(page, '2026-03');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page).toHaveURL(/\/recorrencias$/);
+    await page.getByTestId('recorrencia').filter({ hasText: 'Tim' }).click();
+    await expect(page).toHaveURL(/\/recorrencias\/r1$/);
+
+    // as travas explicam o porquê
+    await expect(page.getByTestId('nota-edicao')).toContainText('alterados à mão não mudam');
+    await expect(page.getByTestId('ajuda-mes-inicial')).toContainText(
+      'encerre esta e crie uma nova',
+    );
+
+    // Saída → Entrada: PUT a partir de um mês
+    await page.getByTestId('tipo-income').click();
+    await expect(page.getByTestId('ajuda-tipo')).toContainText('passam a ser Entrada');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await informarMes(page, '2026-09');
+    await expect(page.getByTestId('info-recorrencia')).toContainText('a partir de 2026-09');
+    expect(lista[0].kind).toBe('income');
+
+    // Entrada → compra no cartão: explica, confirma uma vez e abre a nova
+    await page.getByTestId('tipo-card_purchase').click();
+    await expect(page.getByTestId('ajuda-tipo')).toContainText('não muda de tipo');
+    await expect(page.getByLabel('Cartão')).toHaveValue('c-azul');
+    await page.getByRole('button', { name: 'Encerrar esta e criar uma nova' }).click();
+    await expect(page.getByRole('dialog')).toContainText('"Tim" termina no mês anterior');
+    await informarMes(page, '2026-10');
+    await expect(page).toHaveURL(/\/recorrencias\/r2$/);
+    await expect(page.getByTestId('info-recorrencia')).toContainText('encerrada em 2026-09');
+    await expect(page.getByLabel('Mês inicial')).toHaveValue('2026-10');
+    await expect(page.getByTestId('tipo-card_purchase')).toHaveAttribute('aria-checked', 'true');
+    expect(lista.map((r) => [r.kind, r.endMonth])).toEqual([
+      ['income', '2026-09'],
+      ['card_purchase', null],
+    ]);
   });
 
   test('valida o formulário antes de enviar e mostra o erro do servidor', async ({ page }) => {

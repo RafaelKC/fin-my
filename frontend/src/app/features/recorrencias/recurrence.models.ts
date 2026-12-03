@@ -26,6 +26,8 @@ export interface Recurrence {
   needsReview: boolean;
   reviewReason: RecurrenceReviewReason | null;
   version: number;
+  /** Categoria; nula = a padrão do tipo. */
+  categoryId?: string | null;
 }
 
 /** `RecurrenceInput` do contrato; `amount` é a expressão (RT-05) enviada como digitada. */
@@ -61,6 +63,21 @@ export interface RecurrenceUpdate extends RecurrenceInput {
 }
 
 /** Resposta de `GET /recurrences`: itens e o total mensal previsto das ativas (FR-009). */
+/**
+ * Corpo de `POST /recurrences/{id}/convert`: carteira ↔ cartão não muda no lugar; encerra a atual a partir de
+ * `fromMonth` e cria esta, começando em `fromMonth` (`startMonth` é ignorado).
+ */
+export interface RecurrenceConvert extends RecurrenceUpdate {
+  categoryId?: string | null;
+}
+
+/** Resposta de `POST /recurrences/{id}/convert`; `previous` é nula quando a atual foi excluída. */
+export interface RecurrenceConverted {
+  recurrence: Recurrence;
+  previous: Recurrence | null;
+  deletedCount: number;
+}
+
 export interface RecurrenceList {
   items: Recurrence[];
   monthlyIncomeCents: number;
