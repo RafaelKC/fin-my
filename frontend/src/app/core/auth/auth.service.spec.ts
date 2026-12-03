@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService } from './auth.service';
+import { CHAVE_CACHE_PREFERENCIAS } from '../i18n/preferencias';
 import { problema, sessao } from './testing';
 
 describe('AuthService', () => {
@@ -42,7 +43,10 @@ describe('AuthService', () => {
     expect(auth.accessToken).toBe('abc');
     expect(auth.user()?.name).toBe('Ana');
     expect(auth.tenant()?.name).toBe('Espaço da Ana');
-    expect(localStorage.length).toBe(0);
+    // Tokens nunca vão para o storage; só o cache de preferências (idioma/formatos) pode ser gravado.
+    const chaves = Object.keys(localStorage).filter((k) => k !== CHAVE_CACHE_PREFERENCIAS);
+    expect(chaves).toEqual([]);
+    expect(JSON.stringify({ ...localStorage })).not.toContain('abc');
     expect(sessionStorage.length).toBe(0);
   });
 
