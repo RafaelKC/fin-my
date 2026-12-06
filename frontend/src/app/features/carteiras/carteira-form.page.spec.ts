@@ -130,7 +130,7 @@ describe('CarteiraFormPage', () => {
     abrir(null);
     const vr = el.querySelector<HTMLButtonElement>('[data-banco="ben:vr"]')!;
     expect(vr.textContent).toContain('VR');
-    expect(vr.querySelector('.sigla')!.textContent).toContain('VR');
+    expect(vr.querySelector('img')!.getAttribute('src')).toBe('bancos/ben-vr.svg');
     vr.click();
     fixture.detectChanges();
     expect(el.querySelector<HTMLInputElement>('#nome')!.value).toBe('VR');
