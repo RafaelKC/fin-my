@@ -5,7 +5,7 @@ using FinMy.Domain.Monetary;
 
 namespace FinMy.Application.Catalog;
 
-public sealed record CatalogWallet(Guid Id, string Name, bool IsPrimary);
+public sealed record CatalogWallet(Guid Id, string Name, bool IsPrimary, bool ExcludeFromTotal = false);
 
 public sealed record CatalogCreditCard(Guid Id, string Name, int ClosingDay, int DueDay);
 
@@ -46,7 +46,7 @@ public sealed class CatalogResolver(IWalletStore wallets, ICreditCardStore cards
 
         return new CatalogView(
             clock.Today,
-            activeWallets.Select(w => new CatalogWallet(w.Id, w.Name, w.IsPrimary)).ToList(),
+            activeWallets.Select(w => new CatalogWallet(w.Id, w.Name, w.IsPrimary, w.ExcludeFromTotal)).ToList(),
             activeCards.Select(c => new CatalogCreditCard(c.Card.Id, c.Card.Name, c.Card.ClosingDay, c.Card.DueDay)).ToList(),
             activeTags.Select(t => new CatalogTag(t.Id, t.Name, t.IsSettlement)).ToList());
     }

@@ -33,13 +33,18 @@ public sealed class SetupTools(
         ("033", "Santander", "#EC0000"), ("336", "C6 Bank", "#242424"), ("323", "Mercado Pago", "#00B1EA"), ("290", "PagBank", "#1BB99A"),
         ("756", "Sicoob", "#003641"), ("208", "BTG Pactual", "#0B2A4A"), ("212", "Original", "#00A857"), ("041", "Banrisul", "#0047BB"),
         ("102", "XP", "#111111"), ("403", "Cora", "#FE3E6D"), ("422", "Safra", "#1C2A4A"),
+
+        // Emissores de benefício (VR/VA), fora da COMPE.
+        ("ben:alelo", "Alelo", "#00A859"), ("ben:ifood", "iFood Benefícios", "#EA1D2C"), ("ben:pluxee", "Pluxee", "#221C46"),
+        ("ben:ticket", "Ticket", "#E4032E"), ("ben:vr", "VR", "#00953B"), ("ben:caju", "Caju", "#FF5F3F"), ("ben:flash", "Flash", "#FE2C7E"),
     ];
 
     private static readonly string[] Palette = ["#2E7D6B", "#3A6EA5", "#8E5BB5", "#C2185B", "#E07A1F", "#5D7A2E", "#00897B", "#6D4C41"];
 
     private const string BankHelp =
         "Banco por nome ou código COMPE (Inter, PicPay, Sicredi, Nubank, Itaú, Bradesco, Banco do Brasil, Caixa, Santander, C6 Bank, "
-        + "Mercado Pago, PagBank, Sicoob, BTG Pactual, Original, Banrisul, XP, Cora, Safra). Dá logo e cor. Opcional.";
+        + "Mercado Pago, PagBank, Sicoob, BTG Pactual, Original, Banrisul, XP, Cora, Safra) ou emissor de benefício (Alelo, iFood Benefícios, "
+        + "Pluxee, Ticket, VR, Caju, Flash). Dá logo e cor. Opcional.";
 
     [McpServerTool(Name = "create_wallet", Title = "Criar carteira", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Cria uma carteira (conta corrente, conta digital, poupança, dinheiro, vale-refeição). Use para montar o Espaço ou migrar de outro app. O saldo inicial vale a partir de `initialBalanceDate`: lançamentos depois dessa data somam a ele. Nome repetido devolve erro.")]
@@ -47,12 +52,13 @@ public sealed class SetupTools(
         [Description("Nome da carteira.")] string name,
         [Description("Saldo inicial em reais como texto, ex.: \"1.250,30\" ou \"-80,00\". Padrão: \"0\".")] string? initialBalance = null,
         [Description("Data do saldo inicial AAAA-MM-DD. Padrão: hoje.")] string? initialBalanceDate = null,
-        [Description("`checking`, `digital`, `savings`, `cash`, `meal_voucher` ou `other`. Padrão: `digital` com banco, senão `other`.")] string? type = null,
+        [Description("`checking`, `digital`, `savings`, `cash`, `meal_voucher` ou `other`. Padrão: `meal_voucher` com emissor de benefício, `digital` com banco, senão `other`.")] string? type = null,
         [Description(BankHelp)] string? bank = null,
         [Description("Cor #RRGGBB. Padrão: a do banco, senão uma da paleta.")] string? color = null,
         [Description("UUID opcional; repetir o mesmo requestId com os mesmos dados não cria de novo.")] string? requestId = null,
+        [Description("Fora do saldo total (ex.: VR/VA): a carteira mantém saldo e lançamentos, mas não soma no total do painel, do widget e do resumo do mês. Padrão: true para emissor de benefício, senão false.")] bool? excludeFromTotal = null,
         CancellationToken cancellationToken = default) =>
-        idempotency.RunAsync(requestId, "create_wallet", new { name, initialBalance, initialBalanceDate, type, bank, color }, async () =>
+        idempotency.RunAsync(requestId, "create_wallet", new { name, initialBalance, initialBalanceDate, type, bank, color, excludeFromTotal }, async () =>
         {
             var found = ResolveBank(bank);
             var day = McpArgs.Date(initialBalanceDate, "initialBalanceDate") ?? clock.Today;
@@ -60,11 +66,12 @@ public sealed class SetupTools(
             var wallet = await createWallet.HandleAsync(
                 new WalletInput(
                     name,
-                    McpArgs.NullIfBlank(type) ?? (found is null ? "other" : "digital"),
+                    McpArgs.NullIfBlank(type) ?? (found is null ? "other" : BankCode.IsBenefit(found.Value.Code) ? "meal_voucher" : "digital"),
                     McpArgs.NullIfBlank(color) ?? found?.Color ?? Palette[count % Palette.Length],
                     McpArgs.NullIfBlank(initialBalance) ?? "0",
                     day,
-                    found?.Code),
+                    found?.Code,
+                    excludeFromTotal ?? BankCode.IsBenefit(found?.Code)),
                 cancellationToken);
 
             return new McpObject()
@@ -76,6 +83,7 @@ public sealed class SetupTools(
                     .Set("bank", BankName(wallet.Bank))
                     .Set("color", wallet.Color)
                     .Set("isPrimary", wallet.IsPrimary)
+                    .Set("excludeFromTotal", wallet.ExcludeFromTotal)
                     .Set("initialBalanceDate", wallet.InitialBalanceDate)
                     .Money("initialBalance", wallet.InitialBalanceCents)
                     .Money("currentBalance", wallet.CurrentBalanceCents));

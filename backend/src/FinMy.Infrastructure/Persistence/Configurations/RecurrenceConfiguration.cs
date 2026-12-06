@@ -1,3 +1,4 @@
+using FinMy.Domain.Calendar;
 using FinMy.Domain.Cards;
 using FinMy.Domain.Categories;
 using FinMy.Domain.Identity;
@@ -22,6 +23,7 @@ internal sealed class RecurrenceConfiguration : IEntityTypeConfiguration<Recurre
                 $"reference_month_rule IS NULL OR reference_month_rule IN ({SnakeCaseEnumConverter<ReferenceMonthRule>.SqlList})");
             t.HasCheckConstraint("ck_recurrences_amount_cents", "amount_cents > 0 AND amount_cents <= 999999999");
             t.HasCheckConstraint("ck_recurrences_day_of_month", "day_of_month BETWEEN 1 AND 31");
+            t.HasCheckConstraint("ck_recurrences_day_rule", $"day_rule IN ({SnakeCaseEnumConverter<DayRule>.SqlList})");
             t.HasCheckConstraint(
                 "ck_recurrences_start_month",
                 "extract(day from start_month) = 1 AND start_month BETWEEN DATE '2000-01-01' AND DATE '2100-12-31'");
@@ -53,6 +55,11 @@ internal sealed class RecurrenceConfiguration : IEntityTypeConfiguration<Recurre
         builder.Property(r => r.DescriptionNormalized).HasMaxLength(80).IsRequired();
         builder.Property(r => r.AmountCents).IsRequired();
         builder.Property(r => r.DayOfMonth).HasColumnType("smallint").IsRequired();
+        builder.Property(r => r.DayRule)
+            .HasColumnType("text")
+            .HasConversion(new SnakeCaseEnumConverter<DayRule>())
+            .IsRequired();
+        builder.Ignore(r => r.Day);
         builder.Property(r => r.StartMonth).IsRequired();
         builder.Property(r => r.EndType)
             .HasColumnType("text")

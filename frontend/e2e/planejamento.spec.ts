@@ -577,7 +577,7 @@ test.describe('planejamento do ano (US1) — API simulada', () => {
     await expect(page).toHaveURL(/\/recorrencias\/nova\?/);
     await expect(page.locator('#descricao')).toHaveValue('Tim');
     await expect(page.locator('#amount-field')).toHaveValue('44,99');
-    await expect(page.locator('#dia')).toHaveValue('10');
+    await expect(page.locator('#dia-numero')).toHaveValue('10');
     await expect(page.locator('#mes-inicial')).toHaveValue('2027-01');
   });
 

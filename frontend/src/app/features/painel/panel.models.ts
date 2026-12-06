@@ -20,9 +20,19 @@ export interface YearPanel {
 /** `GET /now` (006 contracts/api.md). */
 export interface NowView {
   today: string;
-  wallets: { id: string; name: string; color: string; currentBalanceCents: number }[];
+  wallets: {
+    id: string;
+    name: string;
+    color: string;
+    currentBalanceCents: number;
+    /** Fora do saldo total (ex.: VR/VA). */
+    excludeFromTotal?: boolean;
+  }[];
   archivedWalletsBalanceCents: number;
+  /** Sem as carteiras fora do total. */
   totalBalanceCents: number;
+  /** Saldo das carteiras fora do total (ex.: VR/VA), mostrado à parte. */
+  excludedBalanceCents?: number;
   invoices: {
     creditCardId: string;
     creditCardName: string;

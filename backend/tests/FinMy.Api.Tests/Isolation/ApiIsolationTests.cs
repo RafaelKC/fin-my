@@ -225,6 +225,7 @@ public class ApiIsolationTests(PostgresFixture postgres) : ApiTestBase(postgres)
             "DELETE /api/v1/recurrences/{id}",
             "GET /api/v1/years/{year}/panel",
             "GET /api/v1/now",
+            "GET /api/v1/analysis/categories",
             "GET /api/v1/onboarding",
             "PUT /api/v1/onboarding/steps/{step}",
             "POST /api/v1/onboarding/dismiss",
@@ -391,6 +392,10 @@ public class ApiIsolationTests(PostgresFixture postgres) : ApiTestBase(postgres)
         agora.GetProperty("settlements").GetArrayLength().ShouldBe(0);
         agora.GetProperty("pending").GetProperty("count").GetInt32().ShouldBe(0);
         agora.GetProperty("totalBalanceCents").GetInt64().ShouldBe(0);
+
+        var analise = await b.Http.GetFromJsonAsync<JsonElement>("/api/v1/analysis/categories?from=2026-01&to=2026-12");
+        analise.GetProperty("items").GetArrayLength().ShouldBe(0);
+        analise.GetProperty("categories").EnumerateArray().ShouldAllBe(c => c.GetProperty("isDefault").GetBoolean());
 
         // O progresso do guia é por Espaço: o passo concluído por A não aparece para B, e dispensar em B não toca A.
         var guia = await b.Http.GetFromJsonAsync<JsonElement>("/api/v1/onboarding");

@@ -48,7 +48,7 @@ public sealed class FillPlanningMonthsHandler(
 
         if (targets.Count > 0)
         {
-            var defaults = await PlanningCellSupport.DefaultsAsync(row, command.WalletId, command.Day, entries, wallets, tags, cancellationToken);
+            var defaults = await PlanningCellSupport.DefaultsAsync(row, command.WalletId, command.Day, command.DayRule, entries, wallets, tags, cancellationToken);
             await entries.AddManyAsync(
                 targets.Select(m => (PlanningCellSupport.NewPlanned(kind, description, amount, m, defaults, before.Today), (IReadOnlyCollection<Guid>)defaults.Tags.CommonTagIds)).ToList(),
                 cancellationToken);

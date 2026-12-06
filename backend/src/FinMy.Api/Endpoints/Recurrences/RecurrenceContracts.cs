@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using FinMy.Application.Calendar;
 using FinMy.Application.Recurrences;
 
 namespace FinMy.Api.Endpoints.Recurrences;
@@ -17,10 +18,11 @@ public sealed record RecurrenceRequest(
     string? EndMonth,
     int? OccurrenceLimit,
     string? ReferenceMonthRule,
-    Guid? CategoryId = null)
+    Guid? CategoryId = null,
+    string? DayRule = null)
 {
     public CreateRecurrenceCommand ToCreateCommand() => new(
-        Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, StartMonth, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, CategoryId);
+        Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, StartMonth, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, CategoryId, DayRule);
 }
 
 /// <summary>
@@ -43,10 +45,11 @@ public sealed record RecurrenceUpdateRequest(
     string? ReferenceMonthRule,
     string? FromMonth,
     long? Version,
-    Guid? CategoryId = null)
+    Guid? CategoryId = null,
+    string? DayRule = null)
 {
     public UpdateRecurrenceCommand ToCommand(Guid id) => new(
-        id, Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, FromMonth, Version, CategoryId);
+        id, Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, FromMonth, Version, CategoryId, DayRule);
 }
 
 /// <summary>Corpo de <c>POST /recurrences/from-item</c>: o lançamento a repetir (<c>type</c> <c>entry</c> ou <c>card_purchase</c>) e o término.</summary>
@@ -73,12 +76,13 @@ public sealed record RecurrenceConvertRequest(
     string? ReferenceMonthRule,
     string? FromMonth,
     long? Version,
-    Guid? CategoryId = null)
+    Guid? CategoryId = null,
+    string? DayRule = null)
 {
     public ConvertRecurrenceCommand ToCommand(Guid id) => new(
         id,
         new CreateRecurrenceCommand(
-            Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, FromMonth, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, CategoryId),
+            Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, FromMonth, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, CategoryId, DayRule),
         FromMonth,
         Version);
 }
@@ -116,7 +120,8 @@ public sealed record RecurrenceResponse(
     bool NeedsReview,
     string? ReviewReason,
     long Version,
-    Guid? CategoryId)
+    Guid? CategoryId,
+    string DayRule)
 {
     /// <summary>Quantas ocorrências a alteração alcançou; só vem na resposta de <c>PUT /recurrences/{id}</c>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -142,7 +147,8 @@ public sealed record RecurrenceResponse(
         r.NeedsReview,
         r.ReviewReason,
         r.Version,
-        r.CategoryId);
+        r.CategoryId,
+        DayRuleInput.ToText(r.DayRule));
 }
 
 /// <summary>Resposta de <c>GET /recurrences</c>: itens e o total mensal previsto das ativas.</summary>

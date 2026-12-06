@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { BancoLogo } from './banco-logo';
-import { BANCOS, Banco } from './bancos';
+import { BANCOS, Banco, EMISSORES_BENEFICIO } from './bancos';
 import { TPipe } from '@/core/i18n';
 
 /** Escolha do banco da carteira/cartão: grade de logos com "Nenhum". Escolher um banco também sugere nome e cor. */
@@ -90,5 +90,5 @@ import { TPipe } from '@/core/i18n';
 export class BancoPicker {
   readonly valor = input<string | null>(null);
   readonly escolher = output<Banco | null>();
-  protected readonly bancos = BANCOS;
+  protected readonly bancos: readonly Banco[] = [...BANCOS, ...EMISSORES_BENEFICIO];
 }

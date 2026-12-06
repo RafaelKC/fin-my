@@ -71,7 +71,7 @@
             </span>
             <span class="valor">{{ r.amountCents | brl }}</span>
             <span class="meta">
-              {{ 'Dia {n}' | t: { n: r.dayOfMonth } }} · {{ origem(r) }}
+              {{ dia(r) }} · {{ origem(r) }}
               @if (r.nextOccurrenceDate; as proxima) {
                 {{ '· próxima em' | t }} <span data-testid="proxima">{{ data(proxima) }}</span>
               }

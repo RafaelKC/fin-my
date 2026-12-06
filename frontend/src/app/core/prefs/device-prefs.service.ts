@@ -6,8 +6,11 @@ export type LancamentoKind = 'card' | 'expense' | 'income' | 'transfer';
 /** Tela inicial do aparelho (006 FR-006, research R6). */
 export type HomeScreen = 'mes' | 'painel';
 
-/** Como a visão do mês mostra os itens (issue #247): extrato em ordem de data ou listas por tipo. */
-export type MonthLayout = 'extrato' | 'tipo';
+/**
+ * Como a visão do mês mostra os itens: extrato em ordem de data, listas por tipo (issue #247) ou a
+ * visão avançada com gráficos e categorias (issue #274).
+ */
+export type MonthLayout = 'extrato' | 'tipo' | 'analise';
 
 /** Leitura do saldo acumulado do extrato: Previsto ou Realizado. */
 export type MonthReading = 'planned' | 'actual';
@@ -84,7 +87,8 @@ export class DevicePrefsService {
 
   /** Visão do mês deste aparelho; sem escolha, o extrato (issue #247). */
   monthLayout(): MonthLayout {
-    return this.readPrefs().monthLayout === 'tipo' ? 'tipo' : 'extrato';
+    const layout = this.readPrefs().monthLayout;
+    return layout === 'tipo' || layout === 'analise' ? layout : 'extrato';
   }
 
   setMonthLayout(monthLayout: MonthLayout): void {

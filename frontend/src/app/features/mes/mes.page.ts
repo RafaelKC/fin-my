@@ -61,6 +61,7 @@ import { MonthsService } from './months.service';
 import { PendenciasComponent } from './pendencias/pendencias.component';
 import { PendenciasService } from './pendencias/pendencias.service';
 import { ExtratoComponent } from './extrato/extrato.component';
+import { MesAnaliseComponent } from './analise/mes-analise.component';
 import { FiltrosMesComponent } from './filtros/filtros-mes.component';
 import { FiltrosMes } from './filtros/filtros-mes-logic';
 import {
@@ -119,6 +120,7 @@ interface LinhaResumo {
     Icone,
     PendenciasComponent,
     ExtratoComponent,
+    MesAnaliseComponent,
     FiltrosMesComponent,
     SeloViaClaude,
     SeloRecorrencia,

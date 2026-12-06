@@ -1,0 +1,88 @@
+<div class="mes-analise" data-testid="mes-analise">
+  <section class="bloco" aria-labelledby="analise-realizacao">
+    <h2 id="analise-realizacao">{{ 'Previsto × realizado' | t }}</h2>
+    <ul class="realizacao">
+      @for (r of realizacao(); track r.id) {
+        <li [attr.data-testid]="'realizacao-' + r.id">
+          <span class="nome">{{ r.rotulo }}</span>
+          <span class="valores">
+            {{
+              'Realizado {real} de {previsto}'
+                | t: { real: (r.realizado | brl), previsto: (r.previsto | brl) }
+            }}
+          </span>
+          <span class="barra" aria-hidden="true">
+            <span [class]="r.id" [style.width.%]="r.pct"></span>
+          </span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  @if (saldo().length > 0) {
+    <section class="bloco" aria-labelledby="analise-saldo" data-testid="analise-saldo">
+      <h2 id="analise-saldo">{{ 'Saldo dia a dia' | t }}</h2>
+      @if (menorSaldo(); as menor) {
+        <p class="nota" data-testid="analise-menor-saldo">
+          {{
+            'Menor saldo: {valor} no dia {dia}'
+              | t
+                : {
+                    valor:
+                      ((leitura() === 'planned' ? menor.previstoCents : menor.realizadoCents)
+                      | brl),
+                    dia: menor.dia,
+                  }
+          }}
+        </p>
+      }
+      @if (comGrafico) {
+        <figure class="grafico" aria-hidden="true">
+          <z-chart
+            class="h-56 aspect-auto"
+            zType="line"
+            zXAxisKey="dia"
+            [zData]="dadosSaldo()"
+            [zConfig]="configSaldo"
+            [zSeries]="seriesSaldo"
+            [zYAxis]="true"
+            [zYAxisFormatter]="dica"
+            [zAccessibility]="false"
+          >
+            <z-chart-tooltip [zValueFormatter]="dica" />
+            <z-chart-legend />
+          </z-chart>
+        </figure>
+      }
+    </section>
+  }
+
+  @if (erro(); as mensagem) {
+    <p class="erro" role="alert" data-testid="erro-analise">{{ mensagem | t }}</p>
+  } @else {
+    <app-analise-categorias
+      [dados]="categorias()"
+      [meses]="meses()"
+      [leitura]="leitura()"
+      [comparar]="true"
+    />
+  }
+
+  @if (maiores().length > 0) {
+    <section class="bloco" aria-labelledby="analise-maiores" data-testid="analise-maiores">
+      <h2 id="analise-maiores">{{ 'Maiores saídas' | t }}</h2>
+      <ol class="maiores">
+        @for (g of maiores(); track g.id) {
+          <li data-testid="analise-maior">
+            <span class="nome">
+              {{
+                g.tipo === 'fatura' ? ('Fatura {cartao}' | t: { cartao: g.descricao }) : g.descricao
+              }}
+            </span>
+            <strong>{{ g.cents | brl }}</strong>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+</div>

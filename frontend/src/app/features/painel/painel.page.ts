@@ -6,6 +6,9 @@ import { catchError, of, switchMap } from 'rxjs';
 import { problemMessage } from '../../core/errors/problem-details';
 import { BrlPipe, today } from '../../core/money';
 import { ChartAnual } from '../../shared/chart-anual/chart-anual';
+import { AnaliseCategoriasComponent } from '../../shared/analise/analise-categorias';
+import { AnaliseCategorias } from '../../shared/analise/analise.models';
+import { AnaliseService } from '../../shared/analise/analise.service';
 import { formatarData } from '../mes/mes-logic';
 import { etapaInicial, rotaDaEtapa, temGuiaPendente } from '../primeiros-passos/onboarding-logic';
 import { OnboardingState } from '../primeiros-passos/onboarding.models';
@@ -33,7 +36,7 @@ import { TPipe, t } from '@/core/i18n';
 @Component({
   selector: 'app-painel-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, BrlPipe, ChartAnual, Icone, RouterLink],
+  imports: [TPipe, BrlPipe, ChartAnual, AnaliseCategoriasComponent, Icone, RouterLink],
   templateUrl: './painel.page.html',
   styleUrl: './painel.page.scss',
 })
@@ -42,6 +45,7 @@ export class PainelPage {
   private readonly router = inject(Router);
   private readonly service = inject(PanelService);
   private readonly onboarding = inject(OnboardingService);
+  private readonly analise = inject(AnaliseService);
 
   protected readonly ano = signal(0);
   protected readonly leitura = signal<Leitura>('planned');
@@ -49,6 +53,19 @@ export class PainelPage {
   protected readonly erro = signal<string | null>(null);
   protected readonly agora = signal<NowView | null>(null);
   protected readonly erroAgora = signal<string | null>(null);
+  /** Gastos e recebidos por categoria do ano (#275); `null` enquanto carrega. */
+  protected readonly categorias = signal<AnaliseCategorias | null>(null);
+  protected readonly erroCategorias = signal<string | null>(null);
+  protected readonly mesesDoAno = computed(() =>
+    Array.from({ length: 12 }, (_, i) => `${this.ano()}-${String(i + 1).padStart(2, '0')}`),
+  );
+  /** Carteiras na lista do "Agora": as do total; as fora do total (ex.: VR/VA) vão à parte. */
+  protected readonly carteirasDoTotal = computed(
+    () => this.agora()?.wallets.filter((w) => !w.excludeFromTotal) ?? [],
+  );
+  protected readonly carteirasForaDoTotal = computed(
+    () => this.agora()?.wallets.filter((w) => w.excludeFromTotal) ?? [],
+  );
   private readonly guia = signal<OnboardingState | null>(null);
   /** Rota do cartão "Continuar configuração" (006 US3.3); `null` sem guia pendente. */
   protected readonly rotaDoGuia = computed(() => {
@@ -105,6 +122,7 @@ export class PainelPage {
           this.ano.set(ano);
           this.painel.set(null);
           this.erro.set(null);
+          this.carregarCategorias(ano);
           return this.service.year(ano).pipe(
             catchError((error: unknown) => {
               this.erro.set(problemMessage(error));
@@ -117,6 +135,17 @@ export class PainelPage {
       .subscribe((painel) => {
         if (painel !== null) this.painel.set(painel);
       });
+  }
+
+  private carregarCategorias(ano: number): void {
+    this.categorias.set(null);
+    this.erroCategorias.set(null);
+    this.analise.categorias(`${ano}-01`, `${ano}-12`).subscribe({
+      next: (dados) => {
+        if (this.ano() === ano) this.categorias.set(dados);
+      },
+      error: (error: unknown) => this.erroCategorias.set(problemMessage(error)),
+    });
   }
 
   protected ir(delta: -1 | 1): void {

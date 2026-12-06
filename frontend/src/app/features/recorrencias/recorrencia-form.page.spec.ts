@@ -128,7 +128,7 @@ describe('RecorrenciaFormPage', () => {
 
     preencher('#descricao', ' Tim ');
     preencher('#amount-field', '40+4,99');
-    preencher('#dia', '10');
+    preencher('#dia-numero', '10');
     preencher('#mes-inicial', '2026-03');
     salvar();
 
@@ -140,6 +140,7 @@ describe('RecorrenciaFormPage', () => {
       description: 'Tim',
       amount: '40+4,99',
       dayOfMonth: 10,
+      dayRule: 'fixed',
       walletId: 'w-azul',
       creditCardId: null,
       tagIds: [],
@@ -164,7 +165,7 @@ describe('RecorrenciaFormPage', () => {
     });
     expect(el.querySelector<HTMLInputElement>('#descricao')!.value).toBe('Tim');
     expect(el.querySelector<HTMLInputElement>('#amount-field')!.value).toBe('44,99');
-    expect(el.querySelector<HTMLInputElement>('#dia')!.value).toBe('10');
+    expect(el.querySelector<HTMLInputElement>('#dia-numero')!.value).toBe('10');
     expect(el.querySelector<HTMLInputElement>('#mes-inicial')!.value).toBe('2027-01');
     salvar();
 
@@ -185,7 +186,7 @@ describe('RecorrenciaFormPage', () => {
     clicarId('tipo-income');
     preencher('#descricao', 'Salário');
     preencher('#amount-field', '1200');
-    preencher('#dia', '25');
+    preencher('#dia-numero', '25');
     escolher('#regra', 'next_month');
     salvar();
     const req = http.expectOne('/api/v1/recurrences');
@@ -206,7 +207,7 @@ describe('RecorrenciaFormPage', () => {
     expect(el.querySelector<HTMLSelectElement>('#cartao')!.value).toBe('c-azul');
     preencher('#descricao', 'Prime Video');
     preencher('#amount-field', '19,90');
-    preencher('#dia', '2');
+    preencher('#dia-numero', '2');
     salvar();
     const req = http.expectOne('/api/v1/recurrences');
     expect(req.request.body).toMatchObject({
@@ -254,7 +255,7 @@ describe('RecorrenciaFormPage', () => {
   it('campos inválidos não chamam a API e mostram as mensagens', () => {
     abrir(null);
     preencher('#amount-field', 'abc');
-    preencher('#dia', '32');
+    preencher('#dia-numero', '32');
     salvar();
     fixture.detectChanges();
     http.expectNone('/api/v1/recurrences');
@@ -283,7 +284,7 @@ describe('RecorrenciaFormPage', () => {
     aberta({ amountCents: 4499, version: 3 });
     expect(el.querySelector<HTMLInputElement>('#descricao')!.value).toBe('Tim');
     expect(el.querySelector<HTMLInputElement>('#amount-field')!.value).toBe('44,99');
-    expect(el.querySelector<HTMLInputElement>('#dia')!.value).toBe('10');
+    expect(el.querySelector<HTMLInputElement>('#dia-numero')!.value).toBe('10');
     expect(el.querySelector<HTMLSelectElement>('#carteira')!.value).toBe('w-azul');
     const mesInicial = el.querySelector<HTMLInputElement>('#mes-inicial')!;
     expect(mesInicial.readOnly).toBe(true);
@@ -501,5 +502,33 @@ describe('RecorrenciaFormPage', () => {
     expect(el.querySelector('[data-testid="erro-recorrencia"]')!.textContent).toContain(
       'Recorrência não encontrada.',
     );
+  });
+
+  it('#273: Nº dia útil manda a regra e o N; último dia útil dispensa o número', () => {
+    abrir(null);
+    preencher('#descricao', 'Salário');
+    preencher('#amount-field', '5000');
+    const regra = el.querySelector<HTMLSelectElement>('[data-testid="dia-regra"]')!;
+    regra.value = 'business_day';
+    regra.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    preencher('#dia-numero', '5');
+    preencher('#mes-inicial', '2027-01');
+    salvar();
+
+    const req = http.expectOne('/api/v1/recurrences');
+    expect(req.request.body).toMatchObject({ dayOfMonth: 5, dayRule: 'business_day' });
+    req.flush({}, { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+
+    regra.value = 'last_business_day';
+    regra.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(el.querySelector('#dia-numero')).toBeNull();
+    salvar();
+    expect(http.expectOne('/api/v1/recurrences').request.body).toMatchObject({
+      dayOfMonth: 31,
+      dayRule: 'last_business_day',
+    });
   });
 });

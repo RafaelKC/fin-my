@@ -1,4 +1,5 @@
 using FinMy.Application.Abstractions;
+using FinMy.Domain.Calendar;
 using FinMy.Domain.Monetary;
 using FinMy.Domain.Recurrences;
 
@@ -25,7 +26,8 @@ public sealed record RecurrenceView(
     bool NeedsReview,
     string? ReviewReason,
     long Version,
-    Guid? CategoryId = null);
+    Guid? CategoryId = null,
+    DayRule DayRule = DayRule.Fixed);
 
 /// <summary>Lista de recorrências com o total mensal previsto das ativas (005 FR-009).</summary>
 public sealed record RecurrenceListView(IReadOnlyList<RecurrenceView> Items, long MonthlyIncomeCents, long MonthlyExpenseCents);
@@ -73,7 +75,8 @@ public sealed class RecurrenceViewBuilder(IRecurrenceStore store, RecurrenceRevi
                 reason is not null,
                 reason,
                 store.VersionOf(r),
-                r.CategoryId));
+                r.CategoryId,
+                r.DayRule));
         }
 
         return views;

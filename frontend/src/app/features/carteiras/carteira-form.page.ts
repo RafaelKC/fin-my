@@ -1,5 +1,5 @@
 import { CampoData } from '../../shared/campo-data/campo-data';
-import { Banco } from '../../shared/bancos/bancos';
+import { Banco, ehBeneficio } from '../../shared/bancos/bancos';
 import { BancoPicker } from '../../shared/bancos/banco-picker';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -81,6 +81,7 @@ export class CarteiraFormPage {
     bank: [null as string | null],
     initialBalance: ['0', [Validators.required]],
     initialBalanceDate: [today(), [Validators.required]],
+    excludeFromTotal: [false],
   });
 
   protected readonly carteira = signal<Wallet | null>(null);
@@ -121,6 +122,7 @@ export class CarteiraFormPage {
               bank: w.bank ?? null,
               initialBalance: centavosParaCampo(w.initialBalanceCents),
               initialBalanceDate: w.initialBalanceDate,
+              excludeFromTotal: w.excludeFromTotal ?? false,
             });
             this.carregando.set(false);
           },
@@ -152,6 +154,11 @@ export class CarteiraFormPage {
     if (!banco) return;
     this.form.controls.color.setValue(banco.cor);
     if (!this.form.controls.name.value.trim()) this.form.controls.name.setValue(banco.nome);
+    // VR/VA (#272): numa carteira nova, já sugere o tipo e deixa fora do saldo total.
+    if (ehBeneficio(banco.codigo) && !this.edicao) {
+      this.form.controls.type.setValue('meal_voucher');
+      this.form.controls.excludeFromTotal.setValue(true);
+    }
   }
 
   protected escolherCor(cor: string): void {

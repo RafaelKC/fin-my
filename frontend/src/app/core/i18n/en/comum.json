@@ -134,5 +134,15 @@
   "Tags ({n})": "Tags ({n})",
   "Entradas e saídas por mês e saldo final": "Income and expenses per month and ending balance",
   "Abrir calendário": "Open calendar",
-  "Data inválida. Use {formato}.": "Invalid date. Use {formato}."
+  "Data inválida. Use {formato}.": "Invalid date. Use {formato}.",
+  "Dia fixo": "Fixed day",
+  "Dia útil: segunda a sexta, fora os feriados nacionais.": "Business day: Monday to Friday, excluding national holidays.",
+  "Em {mes}: {data}": "In {mes}: {data}",
+  "Informe um dia útil de 1 a {n}.": "Enter a business day from 1 to {n}.",
+  "Muda conforme o mês (28, 30 ou 31).": "Changes with the month (28, 30 or 31).",
+  "Nº dia útil": "Nth business day",
+  "Qual dia útil": "Which business day",
+  "{n}º dia útil": "Business day {n}",
+  "Último dia do mês": "Last day of the month",
+  "Último dia útil": "Last business day"
 }

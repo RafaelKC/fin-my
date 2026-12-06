@@ -21,6 +21,8 @@ interface Carteira {
   currentBalanceCents: number;
   hasEntries: boolean;
   version: number;
+  bank?: string | null;
+  excludeFromTotal?: boolean;
 }
 
 const problema = (status: number, code: string, detail: string) => ({
@@ -172,6 +174,41 @@ test.describe('carteiras (US1) — API simulada', () => {
     await page.getByRole('button', { name: 'Salvar' }).click();
     await expect(page.getByText('Já existe uma carteira com esse nome.')).toBeVisible();
     await expect(page).toHaveURL(/\/carteiras\/nova$/);
+  });
+
+  test('#272: carteira de VR fica fora do saldo total e dá para trazer de volta', async ({
+    page,
+  }) => {
+    const lista = await simularApi(page, [
+      { name: 'Azul', isPrimary: true, initialBalanceCents: 50000, currentBalanceCents: 50000 },
+    ]);
+    await page.goto('/carteiras/nova');
+    await page.locator('[data-banco="ben:vr"]').click();
+    await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('VR');
+    await expect(page.getByLabel('Tipo')).toHaveValue('meal_voucher');
+    await expect(page.getByLabel('Fora do saldo total')).toBeChecked();
+    await page.getByLabel('Saldo inicial', { exact: true }).fill('800');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+
+    await expect(page).toHaveURL(/\/carteiras$/);
+    const vr = page.getByTestId('carteira').filter({ hasText: 'VR' });
+    await expect(vr.getByTestId('fora-do-total-selo')).toHaveText('Fora do total');
+    await expect(vr).toContainText('R$ 800,00');
+    expect(lista.find((w) => w.name === 'VR')).toMatchObject({
+      bank: 'ben:vr',
+      excludeFromTotal: true,
+    });
+    await expect(
+      page.getByTestId('carteira').filter({ hasText: 'Azul' }).getByTestId('fora-do-total-selo'),
+    ).toHaveCount(0);
+
+    await vr.click();
+    await page.getByLabel('Fora do saldo total').uncheck();
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page).toHaveURL(/\/carteiras$/);
+    await expect(
+      page.getByTestId('carteira').filter({ hasText: 'VR' }).getByTestId('fora-do-total-selo'),
+    ).toHaveCount(0);
   });
 
   test('arquivar a principal pede a nova principal; filtro Arquivadas (US1.4)', async ({

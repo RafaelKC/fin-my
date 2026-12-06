@@ -86,12 +86,93 @@ const agora = {
   ],
 };
 
+/** Gastos por categoria (#275): mercado no débito e no cartão; o pagamento da fatura não vem. */
+const analise2026 = {
+  from: '2026-01',
+  to: '2026-12',
+  today: '2026-03-20',
+  categories: [
+    {
+      id: 'c-mercado',
+      name: 'Mercado',
+      kind: 'expense',
+      icon: 'shopping_cart',
+      color: '#43A047',
+      isDefault: false,
+      archived: false,
+    },
+    {
+      id: 'c-lazer',
+      name: 'Lazer',
+      kind: 'expense',
+      icon: 'celebration',
+      color: '#8E24AA',
+      isDefault: false,
+      archived: false,
+    },
+    {
+      id: 'c-salario',
+      name: 'Salário',
+      kind: 'income',
+      icon: 'payments',
+      color: '#1E88E5',
+      isDefault: false,
+      archived: false,
+    },
+  ],
+  items: [
+    {
+      month: '2026-03',
+      kind: 'expense',
+      categoryId: 'c-mercado',
+      source: 'wallet',
+      walletId: 'w-azul',
+      creditCardId: null,
+      cents: 60000,
+      settledCents: 60000,
+    },
+    {
+      month: '2026-03',
+      kind: 'expense',
+      categoryId: 'c-mercado',
+      source: 'card',
+      walletId: null,
+      creditCardId: 'c-azul',
+      cents: 20000,
+      settledCents: 20000,
+    },
+    {
+      month: '2026-03',
+      kind: 'expense',
+      categoryId: 'c-lazer',
+      source: 'card',
+      walletId: null,
+      creditCardId: 'c-azul',
+      cents: 10000,
+      settledCents: 10000,
+    },
+    {
+      month: '2026-03',
+      kind: 'income',
+      categoryId: 'c-salario',
+      source: 'wallet',
+      walletId: 'w-azul',
+      creditCardId: null,
+      cents: 500000,
+      settledCents: 500000,
+    },
+  ],
+};
+
 async function simular(page: Page): Promise<void> {
   await page.clock.setFixedTime(HOJE);
   await page.route('**/api/v1/auth/refresh', (route) => route.fulfill({ json: sessao }));
   await page.route('**/api/v1/now', (route) => route.fulfill({ json: agora }));
   await page.route('**/api/v1/years/2026/panel', (route) => route.fulfill({ json: painel2026() }));
   await page.route('**/api/v1/me/connected-apps', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/analysis/categories**', (route) =>
+    route.fulfill({ json: analise2026 }),
+  );
 }
 
 const linha = (page: Page, mes: string) =>
@@ -183,6 +264,43 @@ test.describe('painel (US1, US2, FR-006) — API simulada', () => {
     await expect(carteiras.nth(0)).toContainText('1.800,00');
     await expect(carteiras.nth(1)).toContainText('150,00');
     await expect(page.getByTestId('agora-total')).toContainText('1.950,00');
+  });
+
+  test('#275: gastos por categoria somam cartão e débito; filtro Cartão', async ({ page }) => {
+    await page.goto('/painel/2026');
+    await expect(page.getByTestId('analise-total')).toContainText('900,00');
+    const mercado = page.locator('[data-testid="analise-categoria"][data-categoria="Mercado"]');
+    await expect(mercado).toContainText('800,00');
+    await page.getByTestId('analise-cartao').click();
+    await expect(page.getByTestId('analise-total')).toContainText('300,00');
+    await expect(mercado).toContainText('200,00');
+    await page.getByTestId('analise-recebidos').click();
+    await expect(page.getByTestId('analise-total')).toContainText('5.000,00');
+  });
+
+  test('#272: carteira de benefício aparece fora do total', async ({ page }) => {
+    await page.route('**/api/v1/now', (route) =>
+      route.fulfill({
+        json: {
+          ...agora,
+          wallets: [
+            ...agora.wallets,
+            {
+              id: 'w-vr',
+              name: 'VR',
+              color: '#00953B',
+              currentBalanceCents: 80000,
+              excludeFromTotal: true,
+            },
+          ],
+          excludedBalanceCents: 80000,
+        },
+      }),
+    );
+    await page.goto('/painel/2026');
+    await expect(page.getByTestId('agora-total')).toContainText('1.950,00');
+    await expect(page.getByTestId('agora-beneficios')).toContainText('800,00');
+    await expect(page.getByTestId('agora-carteira-fora')).toContainText('VR');
   });
 
   test('US2.2: faturas próximas com vencimento, situação e Restante', async ({ page }) => {

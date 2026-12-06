@@ -1,0 +1,88 @@
+.mes-analise {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--sombra-cartao);
+
+  h2 {
+    margin: 0;
+    font: var(--fonte-titulo);
+  }
+}
+.nota {
+  margin: 0;
+  color: var(--muted-foreground);
+  font: var(--fonte-rotulo);
+}
+.erro {
+  color: var(--destructive);
+}
+.grafico {
+  margin: 0;
+}
+.realizacao,
+.maiores {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.realizacao li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: baseline;
+
+  .nome {
+    font-weight: 600;
+  }
+  .valores {
+    text-align: right;
+    color: var(--muted-foreground);
+    font: var(--fonte-rotulo);
+  }
+  .barra {
+    grid-column: 1 / -1;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--muted);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 4px;
+    }
+    .entradas {
+      background: var(--entrada);
+    }
+    .saidas {
+      background: var(--destructive);
+    }
+  }
+}
+.maiores li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+
+  .nome {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

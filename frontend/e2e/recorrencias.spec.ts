@@ -169,7 +169,7 @@ async function simularApi(page: Page) {
 async function preencherTim(page: Page, mesInicial: string, valor = '44,99') {
   await page.getByLabel('Descrição').fill('Tim');
   await page.getByLabel('Valor', { exact: true }).fill(valor);
-  await page.getByLabel('Dia do mês').fill('10');
+  await page.locator('#dia-numero').fill('10');
   await page.getByLabel('Mês inicial').fill(mesInicial);
 }
 

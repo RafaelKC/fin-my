@@ -60,6 +60,16 @@
     border-top: 1px solid var(--border);
     font-weight: 700;
   }
+  .fora {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    color: var(--muted-foreground);
+  }
+  .fora-item {
+    color: var(--muted-foreground);
+    font: var(--fonte-rotulo);
+  }
 }
 .cor {
   width: 12px;

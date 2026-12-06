@@ -20,6 +20,7 @@ import {
   Transfer,
 } from './month.models';
 import { MesPage } from './mes.page';
+import { analiseExemplo } from '../../shared/analise/testing';
 import { Avisos } from '@/shared/ui/avisos';
 
 const col = (p: Partial<SummaryColumn>): SummaryColumn => ({
@@ -1052,6 +1053,27 @@ describe('MesPage', () => {
       expect(el.querySelectorAll('[data-testid="lancamento"]').length).toBeGreaterThan(0);
       expect(el.querySelector('[data-testid="filtro-tipo"]')).toBeNull();
       expect(JSON.parse(localStorage.getItem('finmy.prefs.v1')!)).toEqual({ monthLayout: 'tipo' });
+    });
+
+    it('#274: "Análise" mostra previsto × realizado, saldo dia a dia, categorias e as maiores saídas', async () => {
+      await abrir('/mes/2026-03', comExtrato());
+      el.querySelector<HTMLButtonElement>('[data-testid="layout-analise"]')!.click();
+      harness.detectChanges();
+      expect(JSON.parse(localStorage.getItem('finmy.prefs.v1')!)).toEqual({
+        monthLayout: 'analise',
+      });
+      // Busca o mês e os 3 anteriores, para comparar com a média.
+      http.expectOne('/api/v1/analysis/categories?from=2025-12&to=2026-03').flush(analiseExemplo());
+      harness.detectChanges();
+      expect(el.querySelector('[data-testid="extrato"]')).toBeNull();
+      expect(el.querySelector('[data-testid="mes-analise"]')).not.toBeNull();
+      expect(txt('realizacao-saidas')).toContain('Realizado R$ 44,99 de R$ 815,02');
+      expect(el.querySelector('[data-testid="analise-saldo"]')).not.toBeNull();
+      expect(el.querySelectorAll('[data-testid="analise-categoria"]').length).toBeGreaterThan(0);
+      const maiores = [...el.querySelectorAll('[data-testid="analise-maior"]')].map((m) =>
+        m.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+      expect(maiores[0]).toContain('Léo Casa');
     });
 
     it('com filtro de tags mostra as compras e não mostra saldo', async () => {

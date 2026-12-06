@@ -57,5 +57,11 @@
   "Marcar como recebida/paga": "Mark as received/paid",
   "A pagar": "To pay",
   "Exclusão desfeita.": "Deletion undone.",
-  "Previsto e realizado de {mes}": "Planned and actual for {mes}"
+  "Previsto e realizado de {mes}": "Planned and actual for {mes}",
+  "Análise": "Analysis",
+  "Maiores saídas": "Largest expenses",
+  "Menor saldo: {valor} no dia {dia}": "Lowest balance: {valor} on day {dia}",
+  "Previsto × realizado": "Planned × actual",
+  "Realizado {real} de {previsto}": "Actual {real} of {previsto}",
+  "Saldo dia a dia": "Day-by-day balance"
 }

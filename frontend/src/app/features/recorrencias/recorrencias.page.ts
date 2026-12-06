@@ -1,3 +1,4 @@
+import { descreverRegra } from '../../shared/dia-regra/dia-regra-logic';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -52,6 +53,10 @@ export class RecorrenciasPage {
 
   protected tipo(r: Recurrence): string {
     return RECURRENCE_KINDS.find((k) => k.value === r.kind)?.label ?? r.kind;
+  }
+
+  protected dia(r: Recurrence): string {
+    return descreverRegra(r.dayRule, r.dayOfMonth);
   }
 
   protected origem(r: Recurrence): string {

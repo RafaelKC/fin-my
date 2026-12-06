@@ -133,8 +133,9 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
     private async Task<Aggregates> ReadAggregatesAsync(
         YearMonth month, IReadOnlyCollection<Guid>? walletIds, DateOnly today, CancellationToken cancellationToken)
     {
+        // Sem filtro valem as carteiras do saldo total: as marcadas "fora do total" (ex.: VR/VA) só entram quando escolhidas.
         var wallets = await db.Set<Wallet>().AsNoTracking()
-            .Where(w => walletIds == null || walletIds.Contains(w.Id))
+            .Where(w => walletIds == null ? !w.ExcludeFromTotal : walletIds.Contains(w.Id))
             .Select(w => new WalletOpening(w.Id, w.InitialBalanceCents, w.InitialBalanceDate))
             .ToListAsync(cancellationToken);
         var selected = wallets.Select(w => w.WalletId).ToList();

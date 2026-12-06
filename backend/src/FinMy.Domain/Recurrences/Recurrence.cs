@@ -1,3 +1,4 @@
+using FinMy.Domain.Calendar;
 using FinMy.Domain.Common;
 using FinMy.Domain.Monetary;
 
@@ -28,11 +29,12 @@ public sealed class Recurrence : TenantEntity
         RecurrenceEndType endType,
         YearMonth? endMonth,
         int? occurrenceLimit,
-        ReferenceMonthRule? referenceMonthRule)
+        ReferenceMonthRule? referenceMonthRule,
+        DayRule dayRule)
     {
         Kind = kind;
         StartMonth = Rules.Date(startMonth.FirstDay, "startMonth");
-        Configure(description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, endType, endMonth, occurrenceLimit, referenceMonthRule);
+        Configure(description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, endType, endMonth, occurrenceLimit, referenceMonthRule, dayRule);
     }
 
     public RecurrenceKind Kind { get; private set; }
@@ -43,8 +45,16 @@ public sealed class Recurrence : TenantEntity
 
     public long AmountCents { get; private set; }
 
-    /// <summary>Dia do mês de 1 a 31; mês mais curto usa o último dia (RT-03).</summary>
+    /// <summary>
+    /// Número da regra de dia: o dia de 1 a 31 (dia fixo; mês mais curto usa o último dia, RT-03), o N do N-ésimo dia útil, ou 31
+    /// nas regras de último dia.
+    /// </summary>
     public int DayOfMonth { get; private set; }
+
+    /// <summary>Como achar o dia em cada mês (dia fixo, último dia, último dia útil ou N-ésimo dia útil).</summary>
+    public DayRule DayRule { get; private set; }
+
+    public MonthDay Day => new(DayRule, DayOfMonth);
 
     /// <summary>Carteira das entradas/saídas; nula para compra no cartão.</summary>
     public Guid? WalletId { get; private set; }
@@ -95,8 +105,9 @@ public sealed class Recurrence : TenantEntity
         RecurrenceEndType endType,
         YearMonth? endMonth,
         int? occurrenceLimit,
-        ReferenceMonthRule? referenceMonthRule) =>
-        new(kind, description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, startMonth, endType, endMonth, occurrenceLimit, referenceMonthRule);
+        ReferenceMonthRule? referenceMonthRule,
+        DayRule dayRule = DayRule.Fixed) =>
+        new(kind, description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, startMonth, endType, endMonth, occurrenceLimit, referenceMonthRule, dayRule);
 
     /// <summary>
     /// Atualiza o modelo (005 FR-006). O mês inicial não muda (o tipo muda à parte, em <see cref="ChangeKind"/>); quem chama
@@ -112,8 +123,9 @@ public sealed class Recurrence : TenantEntity
         RecurrenceEndType endType,
         YearMonth? endMonth,
         int? occurrenceLimit,
-        ReferenceMonthRule? referenceMonthRule) =>
-        Configure(description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, endType, endMonth, occurrenceLimit, referenceMonthRule);
+        ReferenceMonthRule? referenceMonthRule,
+        DayRule dayRule = DayRule.Fixed) =>
+        Configure(description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, endType, endMonth, occurrenceLimit, referenceMonthRule, dayRule);
 
     /// <summary>
     /// Troca Entrada ↔ Saída. Entre lançamento na carteira e compra no cartão as ocorrências são de outra espécie: não muda no
@@ -169,15 +181,13 @@ public sealed class Recurrence : TenantEntity
         RecurrenceEndType endType,
         YearMonth? endMonth,
         int? occurrenceLimit,
-        ReferenceMonthRule? referenceMonthRule)
+        ReferenceMonthRule? referenceMonthRule,
+        DayRule dayRule)
     {
         var text = Rules.RequiredText(description, Rules.DescriptionMaxLength, "description", "description", "a descrição");
         var cents = Rules.EntryAmount(amount);
 
-        if (dayOfMonth is < 1 or > 31)
-        {
-            throw Rules.Invalid("recurrence.day_invalid", "dayOfMonth", "O dia do mês deve ficar entre 1 e 31");
-        }
+        var day = MonthDay.Create(dayRule, dayOfMonth, "recurrence.day_invalid", "dayOfMonth");
 
         var isCard = Kind == RecurrenceKind.CardPurchase;
         if (isCard)
@@ -220,7 +230,8 @@ public sealed class Recurrence : TenantEntity
         Description = text;
         DescriptionNormalized = TextNormalizer.Normalize(text);
         AmountCents = cents;
-        DayOfMonth = dayOfMonth;
+        DayOfMonth = day.Day;
+        DayRule = day.Rule;
         WalletId = walletId;
         CreditCardId = creditCardId;
         SettlementTagId = settlementTagId;

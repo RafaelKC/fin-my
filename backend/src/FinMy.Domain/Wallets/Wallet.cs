@@ -41,6 +41,14 @@ public sealed partial class Wallet : TenantEntity, IArchivable
 
     public void ChangeBank(string? bank) => Bank = BankCode.Normalize(bank);
 
+    /// <summary>
+    /// Fora do saldo total (ex.: VR/VA): a carteira mantém saldo e lançamentos, mas não entra no total do painel, do widget e
+    /// do resumo do mês sem filtro de carteiras.
+    /// </summary>
+    public bool ExcludeFromTotal { get; private set; }
+
+    public void ChangeExcludeFromTotal(bool exclude) => ExcludeFromTotal = exclude;
+
     /// <summary>Saldo inicial em centavos, de qualquer sinal (exceção à RT-02), no máximo R$ 9.999.999,99 em módulo.</summary>
     public long InitialBalanceCents { get; private set; }
 

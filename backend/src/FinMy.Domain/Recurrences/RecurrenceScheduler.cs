@@ -5,7 +5,7 @@ namespace FinMy.Domain.Recurrences;
 
 /// <summary>Uma ocorrência a gerar: mês, data do lançamento e, conforme o tipo, Mês de referência ou fatura.</summary>
 /// <param name="Month">Mês da ocorrência (<c>recurrence_month</c>).</param>
-/// <param name="Date">Data do lançamento (dia da regra, limitado ao último dia do mês — RT-03).</param>
+/// <param name="Date">Data do lançamento, pela regra de dia (dia fixo limitado ao último dia do mês — RT-03).</param>
 /// <param name="ReferenceMonth">Mês de referência (entrada/saída); nulo para compra no cartão.</param>
 /// <param name="InvoiceDueMonth">Mês de vencimento da fatura (compra no cartão); nulo para entrada/saída.</param>
 public readonly record struct RecurrenceOccurrence(YearMonth Month, DateOnly Date, YearMonth? ReferenceMonth, YearMonth? InvoiceDueMonth);
@@ -47,7 +47,7 @@ public static class RecurrenceScheduler
         var result = new List<RecurrenceOccurrence>();
         for (var month = first; month <= last; month = month.Next())
         {
-            var date = new DateOnly(month.Year, month.Month, Math.Min(rule.DayOfMonth, month.LastDay.Day));
+            var date = rule.Day.Resolve(month);
             if (isCard)
             {
                 var (closing, due) = card!.Value;

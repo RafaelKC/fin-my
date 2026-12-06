@@ -6,6 +6,11 @@ export interface Banco {
   codigo: string;
   nome: string;
   cor: string;
+  /**
+   * Emissor de benefício (VR/VA), fora da COMPE (código `ben:<emissor>`): sem SVG de logo, aparece como
+   * um selo com a sigla na cor da marca.
+   */
+  sigla?: string;
 }
 
 export const BANCOS: readonly Banco[] = [
@@ -30,8 +35,27 @@ export const BANCOS: readonly Banco[] = [
   { codigo: '422', nome: 'Safra', cor: '#1C2A4A' },
 ];
 
+/** Emissores de benefício (VR/VA), que não têm código COMPE (#272). Mesma lista da API (`BankCode`). */
+export const EMISSORES_BENEFICIO: readonly Banco[] = [
+  { codigo: 'ben:alelo', nome: 'Alelo', cor: '#00A859', sigla: 'AL' },
+  { codigo: 'ben:ifood', nome: 'iFood Benefícios', cor: '#EA1D2C', sigla: 'iF' },
+  { codigo: 'ben:pluxee', nome: 'Pluxee', cor: '#221C46', sigla: 'PX' },
+  { codigo: 'ben:ticket', nome: 'Ticket', cor: '#E4032E', sigla: 'TK' },
+  { codigo: 'ben:vr', nome: 'VR', cor: '#00953B', sigla: 'VR' },
+  { codigo: 'ben:caju', nome: 'Caju', cor: '#FF5F3F', sigla: 'CJ' },
+  { codigo: 'ben:flash', nome: 'Flash', cor: '#FE2C7E', sigla: 'FL' },
+];
+
+export function ehBeneficio(codigo: string | null | undefined): boolean {
+  return codigo?.startsWith('ben:') ?? false;
+}
+
 export function bancoPorCodigo(codigo: string | null | undefined): Banco | null {
-  return BANCOS.find((b) => b.codigo === codigo) ?? null;
+  return (
+    BANCOS.find((b) => b.codigo === codigo) ??
+    EMISSORES_BENEFICIO.find((b) => b.codigo === codigo) ??
+    null
+  );
 }
 
 export function logoDoBanco(codigo: string): string {

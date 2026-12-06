@@ -60,7 +60,7 @@ public sealed class SetPlanningCellHandler(
             if (!empty)
             {
                 var amount = EntryInput.ParseAmount(command.Value);
-                var defaults = await PlanningCellSupport.DefaultsAsync(row, command.WalletId, command.Day, entries, wallets, tags, cancellationToken);
+                var defaults = await PlanningCellSupport.DefaultsAsync(row, command.WalletId, command.Day, command.DayRule, entries, wallets, tags, cancellationToken);
                 await entries.AddAsync(
                     PlanningCellSupport.NewPlanned(kind, description, amount, month, defaults, before.Today), defaults.Tags.CommonTagIds, cancellationToken);
             }

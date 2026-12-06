@@ -28,6 +28,11 @@ public sealed class UpdateWalletHandler(IWalletStore wallets)
         wallet.ChangeType(parsed.Type);
         wallet.ChangeColor(parsed.Color);
         wallet.ChangeBank(input.Bank);
+        if (input.ExcludeFromTotal is { } exclude)
+        {
+            wallet.ChangeExcludeFromTotal(exclude);
+        }
+
         wallet.ChangeInitialBalance(parsed.InitialBalance, parsed.InitialBalanceDate);
         await wallets.SaveAsync(cancellationToken);
 

@@ -18,7 +18,7 @@
         <section class="bloco" aria-labelledby="agora-carteiras" data-testid="agora-carteiras">
           <h3 id="agora-carteiras">{{ 'Carteiras' | t }}</h3>
           <ul class="lista">
-            @for (w of a.wallets; track w.id) {
+            @for (w of carteirasDoTotal(); track w.id) {
               <li data-testid="agora-carteira">
                 <span class="cor" [style.background]="w.color" aria-hidden="true"></span>
                 <span class="nome">{{ w.name }}</span>
@@ -41,6 +41,21 @@
                 a.totalBalanceCents | brl
               }}</strong>
             </li>
+            @if (carteirasForaDoTotal().length > 0) {
+              <li class="fora" data-testid="agora-beneficios">
+                <span class="nome">{{ 'Benefícios (fora do total)' | t }}</span>
+                <strong>{{ a.excludedBalanceCents ?? 0 | brl }}</strong>
+              </li>
+              @for (w of carteirasForaDoTotal(); track w.id) {
+                <li class="fora-item" data-testid="agora-carteira-fora">
+                  <span class="cor" [style.background]="w.color" aria-hidden="true"></span>
+                  <span class="nome">{{ w.name }}</span>
+                  <span [class.negativo]="w.currentBalanceCents < 0">{{
+                    w.currentBalanceCents | brl
+                  }}</span>
+                </li>
+              }
+            }
           </ul>
         </section>
 
@@ -234,6 +249,12 @@
 
       <app-chart-anual [pontos]="pontos()" [descricao]="descricaoGrafico()" />
     </div>
+
+    @if (erroCategorias(); as mensagem) {
+      <p class="erro" role="alert" data-testid="erro-categorias">{{ mensagem | t }}</p>
+    } @else {
+      <app-analise-categorias [dados]="categorias()" [meses]="mesesDoAno()" [leitura]="leitura()" />
+    }
   } @else {
     <p role="status">{{ 'Carregando…' | t }}</p>
   }

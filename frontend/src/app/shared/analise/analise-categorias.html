@@ -1,0 +1,187 @@
+<section class="analise" aria-labelledby="analise-titulo" data-testid="analise-categorias">
+  <header class="topo">
+    <h2 id="analise-titulo">{{ 'Por categoria' | t }}</h2>
+    <div class="opcoes" role="group" [attr.aria-label]="'Tipo' | t">
+      <button
+        type="button"
+        class="chip"
+        data-testid="analise-gastos"
+        [attr.aria-pressed]="tipo() === 'expense'"
+        (click)="escolherTipo('expense')"
+      >
+        {{ 'Gastos' | t }}
+      </button>
+      <button
+        type="button"
+        class="chip"
+        data-testid="analise-recebidos"
+        [attr.aria-pressed]="tipo() === 'income'"
+        (click)="escolherTipo('income')"
+      >
+        {{ 'Recebidos' | t }}
+      </button>
+    </div>
+    @if (tipo() === 'expense') {
+      <div class="opcoes" role="group" [attr.aria-label]="'Origem do gasto' | t">
+        <button
+          type="button"
+          class="chip"
+          data-testid="analise-todas"
+          [attr.aria-pressed]="origem() === 'todas'"
+          (click)="escolherOrigem('todas')"
+        >
+          {{ 'Tudo' | t }}
+        </button>
+        <button
+          type="button"
+          class="chip"
+          data-testid="analise-cartao"
+          [attr.aria-pressed]="origem() === 'cartao'"
+          (click)="escolherOrigem('cartao')"
+        >
+          {{ 'Cartão' | t }}
+        </button>
+        <button
+          type="button"
+          class="chip"
+          data-testid="analise-debito"
+          [attr.aria-pressed]="origem() === 'debito'"
+          (click)="escolherOrigem('debito')"
+        >
+          {{ 'Débito' | t }}
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (dados() === null) {
+    <p role="status">{{ 'Carregando…' | t }}</p>
+  } @else {
+    <p class="resumo" data-testid="analise-total">
+      <strong>{{ total() | brl }}</strong>
+      @if (tipo() === 'expense') {
+        <span class="nota">
+          {{
+            'Cartão {cartao} · Débito {debito}'
+              | t: { cartao: (origens().cartaoCents | brl), debito: (origens().debitoCents | brl) }
+          }}
+        </span>
+        <span class="nota">{{
+          'O pagamento da fatura não conta como gasto: o cartão entra pelas compras.' | t
+        }}</span>
+      }
+    </p>
+
+    @if (fatias().length === 0) {
+      <p class="vazio" data-testid="analise-vazia">{{ 'Nada neste período.' | t }}</p>
+    } @else {
+      <div class="corpo">
+        @if (comGrafico && dadosRosca().length > 1) {
+          <figure class="rosca" aria-hidden="true">
+            <z-chart
+              class="h-56 aspect-auto"
+              zType="pie"
+              zNameKey="categoria"
+              [zInnerRadius]="'55%'"
+              [zData]="dadosRosca()"
+              [zConfig]="configRosca"
+              [zSeries]="seriesRosca"
+              [zAccessibility]="false"
+            >
+              <z-chart-tooltip [zValueFormatter]="dica" />
+            </z-chart>
+          </figure>
+        }
+        <ol class="ranking" data-testid="analise-ranking">
+          @for (f of fatias(); track f.categoria.id) {
+            <li data-testid="analise-categoria" [attr.data-categoria]="f.categoria.name">
+              <span class="icone" [style.--cor]="f.categoria.color" aria-hidden="true">
+                <app-icone-categoria [icone]="f.categoria.icon" [tamanho]="16" />
+              </span>
+              <span class="nome">{{ f.categoria.name }}</span>
+              <span class="valor" [class.negativo]="f.cents < 0">{{ f.cents | brl }}</span>
+              <span class="pct">{{ f.pct.toFixed(0) }}%</span>
+              <span class="barra" aria-hidden="true">
+                <span
+                  [style.width.%]="(f.cents > 0 ? f.cents / maiorFatia() : 0) * 100"
+                  [style.background]="f.categoria.color"
+                ></span>
+              </span>
+            </li>
+          }
+        </ol>
+      </div>
+
+      @if (comGrafico && dadosMeses().length > 1 && seriesMeses().length > 0) {
+        <figure class="grafico" aria-hidden="true">
+          <figcaption>{{ 'Por mês (5 maiores categorias)' | t }}</figcaption>
+          <z-chart
+            class="h-64 aspect-auto"
+            zType="bar"
+            zXAxisKey="mes"
+            [zStacked]="true"
+            [zData]="dadosMeses()"
+            [zConfig]="configMeses()"
+            [zSeries]="seriesMeses()"
+            [zYAxis]="true"
+            [zYAxisFormatter]="dica"
+            [zAccessibility]="false"
+          >
+            <z-chart-tooltip [zValueFormatter]="dica" />
+            <z-chart-legend />
+          </z-chart>
+        </figure>
+      }
+      @if (comGrafico && tipo() === 'expense' && dadosOrigem().length > 1) {
+        <figure class="grafico" aria-hidden="true">
+          <figcaption>{{ 'Cartão × débito por mês' | t }}</figcaption>
+          <z-chart
+            class="h-56 aspect-auto"
+            zType="bar"
+            zXAxisKey="mes"
+            [zStacked]="true"
+            [zData]="dadosOrigem()"
+            [zConfig]="configOrigem"
+            [zSeries]="seriesOrigem"
+            [zYAxis]="true"
+            [zYAxisFormatter]="dica"
+            [zAccessibility]="false"
+          >
+            <z-chart-tooltip [zValueFormatter]="dica" />
+            <z-chart-legend />
+          </z-chart>
+        </figure>
+      }
+    }
+
+    @if (comparacao().length > 0) {
+      <section
+        class="comparacao"
+        aria-labelledby="analise-comparacao"
+        data-testid="analise-comparacao"
+      >
+        <h3 id="analise-comparacao">{{ 'Comparado à média dos 3 meses anteriores' | t }}</h3>
+        <ul>
+          @for (c of comparacao(); track c.categoria.id) {
+            <li data-testid="analise-comparacao-item" [attr.data-categoria]="c.categoria.name">
+              <span class="nome">{{ c.categoria.name }}</span>
+              <span class="valor">{{ c.atualCents | brl }}</span>
+              <span class="nota">{{ 'média {valor}' | t: { valor: (c.mediaCents | brl) } }}</span>
+              <span
+                class="variacao"
+                [class.ruim]="tipo() === 'expense' ? c.diferencaCents > 0 : c.diferencaCents < 0"
+                [class.bom]="tipo() === 'expense' ? c.diferencaCents < 0 : c.diferencaCents > 0"
+              >
+                {{ c.diferencaCents > 0 ? '▲' : c.diferencaCents < 0 ? '▼' : '=' }}
+                {{ abs(c.diferencaCents) | brl }}
+                @if (c.variacaoPct !== null) {
+                  ({{ abs(c.variacaoPct).toFixed(0) }}%)
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</section>

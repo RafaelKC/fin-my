@@ -6,7 +6,8 @@ using FinMy.Domain.Settlements;
 namespace FinMy.Application.Panel;
 
 /// <summary>Carteira ativa do Resumo de agora, com o saldo atual (002 FR-003).</summary>
-public sealed record NowWallet(Guid Id, string Name, string Color, long CurrentBalanceCents);
+/// <param name="ExcludeFromTotal">Carteira fora do saldo total (ex.: VR/VA): o saldo dela vai em <see cref="NowResult.ExcludedBalanceCents"/>.</param>
+public sealed record NowWallet(Guid Id, string Name, string Color, long CurrentBalanceCents, bool ExcludeFromTotal = false);
 
 /// <summary>Saldo acumulado de uma Tag de acerto até o mês de hoje (004 FR-008); negativo é crédito da pessoa.</summary>
 public sealed record NowSettlement(Guid TagId, string TagName, long AccumulatedCents);
@@ -19,7 +20,8 @@ public sealed record NowResult(
     long TotalBalanceCents,
     IReadOnlyList<MonthInvoiceItem> Invoices,
     PendingSummary Pending,
-    IReadOnlyList<NowSettlement> Settlements);
+    IReadOnlyList<NowSettlement> Settlements,
+    long ExcludedBalanceCents = 0);
 
 /// <summary>
 /// <c>GET /now</c> (006 US2, research R2): saldos atuais, faturas de hoje − 30 a hoje + 30 dias com Restante &gt; 0, pendências e
@@ -46,13 +48,18 @@ public sealed class GetNowHandler(IWalletStore wallets, INowReader now, ISettlem
             .ThenBy(s => s.TagId)
             .ToList();
 
+        // Carteiras "fora do total" (ex.: VR/VA) ficam fora do saldo total e somam à parte.
+        var counted = all.Where(w => !w.ExcludeFromTotal).ToList();
         return new NowResult(
             today,
-            all.Where(w => !w.Archived).Select(w => new NowWallet(w.Id, w.Name, w.Color, w.CurrentBalanceCents)).ToList(),
-            all.Where(w => w.Archived).Sum(w => w.CurrentBalanceCents),
-            all.Sum(w => w.CurrentBalanceCents),
+            all.Where(w => !w.Archived)
+                .Select(w => new NowWallet(w.Id, w.Name, w.Color, w.CurrentBalanceCents, w.ExcludeFromTotal))
+                .ToList(),
+            counted.Where(w => w.Archived).Sum(w => w.CurrentBalanceCents),
+            counted.Sum(w => w.CurrentBalanceCents),
             invoices,
             pending,
-            settlementRows);
+            settlementRows,
+            all.Where(w => w.ExcludeFromTotal).Sum(w => w.CurrentBalanceCents));
     }
 }
