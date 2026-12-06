@@ -99,7 +99,7 @@ Claude criou; depois disso oriente a excluir pelo app ou use `delete_entry` com 
 
 Para começar do zero ou trazer dados de outro app (Organizze, planilha):
 
-1. Carteiras: `create_wallet` (`name`, `initialBalance`, `initialBalanceDate`, `bank` por nome, ex.: "Inter").
+1. Carteiras: `create_wallet` (`name`, `initialBalance`, `initialBalanceDate`, `bank` por nome, ex.: "Inter"). VR/VA: `bank` com o emissor (Alelo, iFood Benefícios, Pluxee, Ticket, VR, Caju, Flash); a carteira fica fora do saldo total (`excludeFromTotal`), e `get_wallet_balances` mostra o saldo dela em `excludedTotal`.
 2. Cartões: `create_credit_card` (`name`, `closingDay`, `dueDay`, `paymentWallet`, `limit`, `bank`).
 3. Categorias: `create_category` (`name`, `kind` income/expense, `icon`, `color`); todo lançamento tem uma, padrão "Entrada"/"Saída". Use `category` em `create_entry` e `create_card_purchase`.
 4. Tags: `create_tag`; pessoas com quem há contas a acertar usam `isSettlement: true`. Use tags para marcações livres, não como categoria.
