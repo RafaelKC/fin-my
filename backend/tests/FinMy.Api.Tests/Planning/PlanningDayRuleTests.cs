@@ -53,8 +53,13 @@ public class PlanningDayRuleTests(PostgresFixture postgres) : ApiTestBase(postgr
 
         var outcome = await OkAsync(await http.PostAsJsonAsync(Fill, new
         {
-            kind = "income", description = "Salário", amount = "5000", months = JanToMar, walletId,
-            day = 5, dayRule = "business_day",
+            kind = "income",
+            description = "Salário",
+            amount = "5000",
+            months = JanToMar,
+            walletId,
+            day = 5,
+            dayRule = "business_day",
         }));
 
         var row = outcome.GetProperty("row");
@@ -74,7 +79,11 @@ public class PlanningDayRuleTests(PostgresFixture postgres) : ApiTestBase(postgr
 
         await OkAsync(await http.PostAsJsonAsync(Fill, new
         {
-            kind = "expense", description = "Fatura do condomínio", amount = "800", months = JanFeb, walletId,
+            kind = "expense",
+            description = "Fatura do condomínio",
+            amount = "800",
+            months = JanFeb,
+            walletId,
             dayRule = "last_business_day",
         }));
 
@@ -90,7 +99,12 @@ public class PlanningDayRuleTests(PostgresFixture postgres) : ApiTestBase(postgr
 
         await OkAsync(await http.PostAsJsonAsync(Fill, new
         {
-            kind = "expense", description = "Academia", amount = "100", months = JanFeb, walletId, day = 31,
+            kind = "expense",
+            description = "Academia",
+            amount = "100",
+            months = JanFeb,
+            walletId,
+            day = 31,
         }));
 
         (await DatesAsync(http, "2027-01", "2027-02")).ShouldBe(["2027-01-31", "2027-02-28"]);

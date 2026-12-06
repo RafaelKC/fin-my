@@ -27,8 +27,13 @@ public class WalletBenefitTests(PostgresFixture postgres) : ApiTestBase(postgres
         var azul = await CreateAsync(http, new { name = "Azul", type = "checking", color = "#1E88E5", initialBalance = "1000", initialBalanceDate = "2026-01-01" });
         var vr = await CreateAsync(http, new
         {
-            name = "VR", type = "meal_voucher", color = "#E4002B", initialBalance = "600", initialBalanceDate = "2026-01-01",
-            bank = "ben:alelo", excludeFromTotal = true,
+            name = "VR",
+            type = "meal_voucher",
+            color = "#E4002B",
+            initialBalance = "600",
+            initialBalanceDate = "2026-01-01",
+            bank = "ben:alelo",
+            excludeFromTotal = true,
         });
         return (http, azul, vr);
     }
@@ -98,8 +103,13 @@ public class WalletBenefitTests(PostgresFixture postgres) : ApiTestBase(postgres
 
         var keep = await http.PutAsJsonAsync($"/api/v1/wallets/{id}", new
         {
-            name = "VR Alelo", type = "meal_voucher", color = "#E4002B", initialBalance = "600", initialBalanceDate = "2026-01-01",
-            version = vr.GetProperty("version").GetInt64(), bank = "ben:alelo",
+            name = "VR Alelo",
+            type = "meal_voucher",
+            color = "#E4002B",
+            initialBalance = "600",
+            initialBalanceDate = "2026-01-01",
+            version = vr.GetProperty("version").GetInt64(),
+            bank = "ben:alelo",
         });
         keep.StatusCode.ShouldBe(HttpStatusCode.OK, await keep.Content.ReadAsStringAsync());
         var kept = await keep.JsonAsync();
@@ -107,8 +117,14 @@ public class WalletBenefitTests(PostgresFixture postgres) : ApiTestBase(postgres
 
         var change = await http.PutAsJsonAsync($"/api/v1/wallets/{id}", new
         {
-            name = "VR Alelo", type = "meal_voucher", color = "#E4002B", initialBalance = "600", initialBalanceDate = "2026-01-01",
-            version = kept.GetProperty("version").GetInt64(), bank = "ben:alelo", excludeFromTotal = false,
+            name = "VR Alelo",
+            type = "meal_voucher",
+            color = "#E4002B",
+            initialBalance = "600",
+            initialBalanceDate = "2026-01-01",
+            version = kept.GetProperty("version").GetInt64(),
+            bank = "ben:alelo",
+            excludeFromTotal = false,
         });
         (await change.JsonAsync()).GetProperty("excludeFromTotal").GetBoolean().ShouldBeFalse();
         (await http.GetFromJsonAsync<JsonElement>("/api/v1/now")).GetProperty("totalBalanceCents").GetInt64().ShouldBe(160000);

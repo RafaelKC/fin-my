@@ -83,8 +83,14 @@ public class RecurrenceDayRuleTests(PostgresFixture postgres) : ApiTestBase(post
 
         var response = await http.PostAsJsonAsync(Url, new
         {
-            kind = "expense", description = "Aluguel", amount = "1500", dayOfMonth = 31, walletId, startMonth = "2027-02",
-            endType = "after_count", occurrenceLimit = 1,
+            kind = "expense",
+            description = "Aluguel",
+            amount = "1500",
+            dayOfMonth = 31,
+            walletId,
+            startMonth = "2027-02",
+            endType = "after_count",
+            occurrenceLimit = 1,
         });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
@@ -114,8 +120,16 @@ public class RecurrenceDayRuleTests(PostgresFixture postgres) : ApiTestBase(post
 
         var response = await http.PutAsJsonAsync($"{Url}/{created.GetProperty("id").GetGuid()}", new
         {
-            kind = "income", description = "Salário", amount = "5000", dayOfMonth = 5, dayRule = "business_day", walletId,
-            endType = "after_count", occurrenceLimit = 3, fromMonth = "2027-01", version = created.GetProperty("version").GetInt64(),
+            kind = "income",
+            description = "Salário",
+            amount = "5000",
+            dayOfMonth = 5,
+            dayRule = "business_day",
+            walletId,
+            endType = "after_count",
+            occurrenceLimit = 3,
+            fromMonth = "2027-01",
+            version = created.GetProperty("version").GetInt64(),
         });
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
