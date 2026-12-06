@@ -1,3 +1,4 @@
+import type { DayRule } from '../../shared/dia-regra/dia-regra-logic';
 import { centavosParaCampo } from '../carteiras/carteira-form.page';
 import { normalizeText } from '../../core/money';
 import {
@@ -51,6 +52,7 @@ export function linhaVazia(
   description: string,
   walletId: string | null,
   day: number,
+  dayRule: DayRule = 'fixed',
 ): PlanningRow {
   return {
     kind,
@@ -58,6 +60,7 @@ export function linhaVazia(
     description: description.trim(),
     latestWalletId: walletId,
     latestDay: day,
+    latestDayRule: dayRule,
     latestTagIds: [],
     cells: mesesDoAno(ano).map((month) => ({
       month,

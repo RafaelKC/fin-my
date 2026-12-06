@@ -57,6 +57,17 @@
         (escolher)="escolherBanco($event)"
       />
 
+      <div class="campo">
+        <label class="opcao-fora">
+          <input type="checkbox" formControlName="excludeFromTotal" data-testid="fora-do-total" />
+          <span>{{ 'Fora do saldo total' | t }}</span>
+        </label>
+        <span class="ajuda">{{
+          'Para VR/VA: a carteira tem saldo e lançamentos normais, mas não soma no total do painel, do widget e do resumo do mês (escolha ela no filtro de carteiras para vê-la).'
+            | t
+        }}</span>
+      </div>
+
       <fieldset class="campo cores">
         <legend>{{ 'Cor' | t }}</legend>
         <div class="paleta" role="radiogroup" [attr.aria-label]="'Cor' | t">

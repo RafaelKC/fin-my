@@ -32,6 +32,7 @@ internal sealed class WalletConfiguration : IEntityTypeConfiguration<Wallet>
         builder.Property(w => w.InitialBalanceCents).IsRequired();
         builder.Property(w => w.InitialBalanceDate).IsRequired();
         builder.Property(w => w.IsPrimary).IsRequired();
+        builder.Property(w => w.ExcludeFromTotal).IsRequired();
         builder.Property(w => w.ArchivedAt);
         builder.Ignore(w => w.IsArchived);
         builder.Ignore(w => w.InitialBalance);

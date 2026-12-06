@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { analiseExemplo } from '../../shared/analise/testing';
 import { BehaviorSubject } from 'rxjs';
 import { PainelPage } from './painel.page';
 import { agora, painel2026 } from './testing';
@@ -12,12 +13,13 @@ describe('PainelPage', () => {
   let http: HttpTestingController;
   const params = new BehaviorSubject(convertToParamMap({ ano: '2026' }));
 
-  async function abrir(now = agora(), guia: object = ESTADO_COMPLETO) {
+  async function abrir(now = agora(), guia: object = ESTADO_COMPLETO, analise = analiseExemplo()) {
     const fixture = TestBed.createComponent(PainelPage);
     fixture.detectChanges();
     http.expectOne('/api/v1/onboarding').flush(guia);
     http.expectOne('/api/v1/now').flush(now);
     http.expectOne('/api/v1/years/2026/panel').flush(painel2026());
+    http.expectOne('/api/v1/analysis/categories?from=2026-01&to=2026-12').flush(analise);
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -197,6 +199,7 @@ describe('PainelPage', () => {
         { title: 'Falha', detail: 'Não foi possível carregar.' },
         { status: 500, statusText: 'x' },
       );
+    http.expectOne('/api/v1/analysis/categories?from=2026-01&to=2026-12').flush(analiseExemplo());
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -218,5 +221,54 @@ describe('PainelPage', () => {
   it('US3.3: guia dispensado ou sem pendência não mostra o cartão', async () => {
     const { el } = await abrir();
     expect(el.querySelector('[data-testid="continuar-configuracao"]')).toBeNull();
+  });
+
+  it('#275: gastos por categoria somam cartão e débito; o filtro Cartão deixa só as compras', async () => {
+    const { fixture, el, limpo } = await abrir();
+    const ranking = () =>
+      [...el.querySelectorAll('[data-testid="analise-categoria"]')].map((li) =>
+        li.getAttribute('data-categoria'),
+      );
+    expect(ranking()).toEqual(['Mercado', 'Lazer']);
+    expect(limpo(el.querySelector('[data-testid="analise-total"]'))).toContain('2.100,00');
+
+    el.querySelector<HTMLElement>('[data-testid="analise-cartao"]')!.click();
+    fixture.detectChanges();
+    expect(ranking()).toEqual(['Mercado']);
+    expect(limpo(el.querySelector('[data-testid="analise-total"]'))).toContain('1.500,00');
+
+    el.querySelector<HTMLElement>('[data-testid="analise-recebidos"]')!.click();
+    fixture.detectChanges();
+    expect(ranking()).toEqual(['Salário']);
+  });
+
+  it('#275: no Realizado a análise usa só o efetivado', async () => {
+    const { fixture, el, limpo } = await abrir();
+    el.querySelector<HTMLElement>('[data-testid="leitura-realizado"]')!.click();
+    fixture.detectChanges();
+    expect(limpo(el.querySelector('[data-testid="analise-total"]'))).toContain('1.900,00');
+  });
+
+  it('#272: carteira fora do total aparece à parte, abaixo do total', async () => {
+    const base = agora();
+    const { el, limpo } = await abrir({
+      ...base,
+      wallets: [
+        ...base.wallets,
+        {
+          id: 'w-vr',
+          name: 'VR',
+          color: '#E4002B',
+          currentBalanceCents: 45000,
+          excludeFromTotal: true,
+        },
+      ],
+      excludedBalanceCents: 45000,
+    });
+    expect(
+      [...el.querySelectorAll('[data-testid="agora-carteira"]')].map((e) => limpo(e)),
+    ).not.toContain(expect.stringContaining('VR'));
+    expect(limpo(el.querySelector('[data-testid="agora-beneficios"]'))).toContain('450,00');
+    expect(limpo(el.querySelector('[data-testid="agora-carteira-fora"]'))).toContain('VR');
   });
 });

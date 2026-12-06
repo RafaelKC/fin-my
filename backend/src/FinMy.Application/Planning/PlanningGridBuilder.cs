@@ -1,3 +1,4 @@
+using FinMy.Domain.Calendar;
 using FinMy.Domain.Entries;
 using FinMy.Domain.Monetary;
 
@@ -19,14 +20,23 @@ public static class PlanningGridBuilder
         // Mais recente: maior data, depois ordem de criação (o id é UUIDv7, também cronológico).
         var latest = items.OrderByDescending(e => e.Date).ThenByDescending(e => e.CreatedAt).ThenByDescending(e => e.Id).First();
         var cells = Enumerable.Range(1, 12).Select(m => Cell(YearMonth.Of(year, m), items)).ToList();
+
+        // A linha não grava regra de dia: ela sai das datas (a mais recente de cada mês), para os meses novos seguirem o padrão
+        // (ex.: 5º dia útil) em vez de copiar o dia do último lançamento.
+        var monthDates = items
+            .GroupBy(e => e.Month)
+            .Select(g => g.OrderByDescending(e => e.Date).ThenByDescending(e => e.CreatedAt).First().Date)
+            .ToList();
+        var day = MonthDay.Infer(monthDates, latest.Date);
         return new PlanningRow(
             kind,
             $"{(kind == EntryKind.Income ? "income" : "expense")}:{key}",
             latest.Description,
             activeWallets.Contains(latest.WalletId) ? latest.WalletId : null,
-            latest.Date.Day,
+            day.Day,
             latest.TagIds,
-            cells);
+            cells,
+            day.Rule);
     }
 
     private static PlanningCell Cell(YearMonth month, List<PlanningEntry> items)

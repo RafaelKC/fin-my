@@ -1,7 +1,9 @@
 using FinMy.Application.Abstractions;
+using FinMy.Application.Calendar;
 using FinMy.Application.Cards;
 using FinMy.Application.Entries;
 using FinMy.Application.Tags;
+using FinMy.Domain.Calendar;
 using FinMy.Domain.Cards;
 using FinMy.Domain.Common;
 using FinMy.Domain.Entries;
@@ -11,7 +13,7 @@ using FinMy.Domain.Monetary;
 namespace FinMy.Application.Planning;
 
 /// <summary>Valores de uma Prevista nova da grade (FR-004, FR-005): carteira, dia e tags da linha, ou os de "Nova linha", ou os padrões.</summary>
-internal sealed record PlanningNewEntryDefaults(Guid WalletId, int Day, TagSelection Tags);
+internal sealed record PlanningNewEntryDefaults(Guid WalletId, MonthDay Day, TagSelection Tags);
 
 /// <summary>Regras compartilhadas por <see cref="SetPlanningCellHandler"/> e <see cref="FillPlanningMonthsHandler"/>.</summary>
 internal static class PlanningCellSupport
@@ -78,12 +80,19 @@ internal static class PlanningCellSupport
         Enumerable.Range(1, 12).Select(m => new InvoiceCell(YearMonth.Of(year, m), 0, 0, null, 0)).ToList());
 
     public static async Task<PlanningNewEntryDefaults> DefaultsAsync(
-        PlanningRow? row, Guid? requestedWalletId, int? requestedDay, IEntryStore entries, IWalletStore wallets, ITagStore tags, CancellationToken cancellationToken)
+        PlanningRow? row,
+        Guid? requestedWalletId,
+        int? requestedDay,
+        string? requestedRule,
+        IEntryStore entries,
+        IWalletStore wallets,
+        ITagStore tags,
+        CancellationToken cancellationToken)
     {
-        if (requestedDay is < 1 or > 31)
-        {
-            throw new DomainException(PlanningErrors.Field("day.invalid", "day", "Use um dia entre 1 e 31"));
-        }
+        // Linha existente: a regra de dia dela (tirada das datas); "Nova linha": a pedida, padrão dia 1.
+        var rule = DayRuleInput.Parse(requestedRule);
+        var requestedMonthDay = MonthDay.Create(rule, rule == DayRule.Fixed ? requestedDay ?? 1 : requestedDay, "day.invalid", "day");
+        var day = row is null ? requestedMonthDay : new MonthDay(row.LatestDayRule, row.LatestDay);
 
         Guid walletId;
         if (row?.LatestWalletId is { } latest)
@@ -114,13 +123,13 @@ internal static class PlanningCellSupport
             selection = await TagSelector.ResolveAsync(tags, found.Where(t => !t.IsArchived).Select(t => t.Id).ToList(), [], cancellationToken);
         }
 
-        return new PlanningNewEntryDefaults(walletId, row?.LatestDay ?? requestedDay ?? 1, selection);
+        return new PlanningNewEntryDefaults(walletId, day, selection);
     }
 
     public static Entry NewPlanned(
         EntryKind kind, string description, Money amount, YearMonth month, PlanningNewEntryDefaults defaults, DateOnly today)
     {
-        var date = new DateOnly(month.Year, month.Month, Math.Min(defaults.Day, DateTime.DaysInMonth(month.Year, month.Month)));
+        var date = defaults.Day.Resolve(month);
         var entry = Entry.Create(kind, description, amount, date, defaults.WalletId, EntryStatus.Planned, month, null, today);
         entry.ChangeSettlementTag(defaults.Tags.SettlementTagId);
         return entry;

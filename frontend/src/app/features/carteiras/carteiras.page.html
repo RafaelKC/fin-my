@@ -47,6 +47,11 @@
             }
             <span class="nome">
               {{ c.name }}
+              @if (c.excludeFromTotal) {
+                <span class="selo cinza" data-testid="fora-do-total-selo">{{
+                  'Fora do total' | t
+                }}</span>
+              }
               @if (c.isPrimary) {
                 <span class="selo" data-testid="principal">{{ 'Principal' | t }}</span>
               }

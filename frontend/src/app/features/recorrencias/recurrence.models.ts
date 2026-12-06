@@ -1,4 +1,5 @@
 import { traduzivel } from '@/core/i18n';
+import type { DayRule } from '../../shared/dia-regra/dia-regra-logic';
 export type RecurrenceKind = 'income' | 'expense' | 'card_purchase';
 export type RecurrenceEndType = 'none' | 'until_month' | 'after_count';
 export type ReferenceMonthRule = 'same_month' | 'next_month';
@@ -28,6 +29,8 @@ export interface Recurrence {
   version: number;
   /** Categoria; nula = a padrão do tipo. */
   categoryId?: string | null;
+  /** Regra do dia (#273); ausente = dia fixo. `dayOfMonth` é o dia ou o N do Nº dia útil. */
+  dayRule?: DayRule;
 }
 
 /** `RecurrenceInput` do contrato; `amount` é a expressão (RT-05) enviada como digitada. */
@@ -45,6 +48,8 @@ export interface RecurrenceInput {
   occurrenceLimit?: number | null;
   /** Proibido em compra (o servidor recusa). */
   referenceMonthRule?: ReferenceMonthRule | null;
+  /** Regra do dia (#273); ausente = dia fixo. */
+  dayRule?: DayRule;
 }
 
 /** Corpo de `POST /recurrences/from-item` (FR-010): o lançamento a repetir e o término. */

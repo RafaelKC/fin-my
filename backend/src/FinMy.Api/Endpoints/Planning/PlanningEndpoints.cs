@@ -1,4 +1,5 @@
 using FinMy.Api.Idempotency;
+using FinMy.Application.Calendar;
 using FinMy.Application.Planning;
 using FinMy.Domain.Entries;
 
@@ -6,8 +7,17 @@ namespace FinMy.Api.Endpoints.Planning;
 
 public sealed record PlanningCellDto(string Month, long PlannedCents, int ItemCount, bool AllSettled, bool Editable, Guid? EntryId);
 
+/// <param name="LatestDay">Número da regra de dia da linha: o dia (<c>fixed</c>) ou o N (<c>business_day</c>); 31 nas de último dia.</param>
+/// <param name="LatestDayRule">Regra de dia tirada das datas da linha, usada nos meses novos.</param>
 public sealed record PlanningRowDto(
-    string Kind, string Key, string Description, Guid? LatestWalletId, int LatestDay, IReadOnlyList<Guid> LatestTagIds, IReadOnlyList<PlanningCellDto> Cells);
+    string Kind,
+    string Key,
+    string Description,
+    Guid? LatestWalletId,
+    int LatestDay,
+    IReadOnlyList<Guid> LatestTagIds,
+    IReadOnlyList<PlanningCellDto> Cells,
+    string LatestDayRule);
 
 /// <param name="PlannedItemsCents">Soma dos itens de crédito que ainda contam no Previsto (fatura não fechou); já inclusa em <c>PlannedCents</c>.</param>
 public sealed record InvoiceCellDto(string Month, long PlannedCents, long TotalCents, long? EstimateCents, bool Editable, long PlannedItemsCents);
@@ -70,15 +80,17 @@ public sealed record PlanningGridDto(
         row.LatestWalletId,
         row.LatestDay,
         row.LatestTagIds,
-        row.Cells.Select(c => new PlanningCellDto(c.Month.ToString(), c.PlannedCents, c.ItemCount, c.AllSettled, c.Editable, c.EntryId)).ToList());
+        row.Cells.Select(c => new PlanningCellDto(c.Month.ToString(), c.PlannedCents, c.ItemCount, c.AllSettled, c.Editable, c.EntryId)).ToList(),
+        DayRuleInput.ToText(row.LatestDayRule));
 }
 
 /// <summary>Corpo de <c>PUT /years/{yyyy}/planning/cells</c> (007 research R3).</summary>
-public sealed record PlanningCellRequest(string? Kind, string? Description, Guid? CreditCardId, string? Month, string? Value, Guid? WalletId, int? Day);
+public sealed record PlanningCellRequest(
+    string? Kind, string? Description, Guid? CreditCardId, string? Month, string? Value, Guid? WalletId, int? Day, string? DayRule = null);
 
 /// <summary>Corpo de <c>POST /years/{yyyy}/planning/fill</c> (007 research R3).</summary>
 public sealed record PlanningFillRequest(
-    string? Kind, string? Description, Guid? CreditCardId, string? Amount, IReadOnlyList<string>? Months, Guid? WalletId, int? Day);
+    string? Kind, string? Description, Guid? CreditCardId, string? Amount, IReadOnlyList<string>? Months, Guid? WalletId, int? Day, string? DayRule = null);
 
 /// <summary>
 /// Resposta da edição de célula: a linha (<c>PlanningRow</c>, <c>InvoiceRow</c> ou <c>CardRow</c>) e os totais; <c>deletionBatchId</c>
@@ -168,7 +180,7 @@ public sealed class PlanningEndpoints : IEndpointModule
         group.MapPut("/{year}/planning/cells", async (string year, PlanningCellRequest body, SetPlanningCellHandler handler, CancellationToken cancellationToken) =>
         {
             var result = await handler.HandleAsync(
-                new SetPlanningCellCommand(year, body.Kind, body.Description, body.CreditCardId, body.Month, body.Value, body.WalletId, body.Day),
+                new SetPlanningCellCommand(year, body.Kind, body.Description, body.CreditCardId, body.Month, body.Value, body.WalletId, body.Day, body.DayRule),
                 cancellationToken);
             return Results.Ok(PlanningCellResponse.From(result));
         });
@@ -176,7 +188,7 @@ public sealed class PlanningEndpoints : IEndpointModule
         group.MapPost("/{year}/planning/fill", async (string year, PlanningFillRequest body, FillPlanningMonthsHandler handler, CancellationToken cancellationToken) =>
         {
             var result = await handler.HandleAsync(
-                new FillPlanningMonthsCommand(year, body.Kind, body.Description, body.CreditCardId, body.Amount, body.Months, body.WalletId, body.Day),
+                new FillPlanningMonthsCommand(year, body.Kind, body.Description, body.CreditCardId, body.Amount, body.Months, body.WalletId, body.Day, body.DayRule),
                 cancellationToken);
             return Results.Ok(PlanningFillResponse.From(result));
         }).WithIdempotency();

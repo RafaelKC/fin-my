@@ -105,6 +105,7 @@ describe('CarteiraFormPage', () => {
       initialBalance: '500',
       initialBalanceDate: '2026-03-01',
       bank: null,
+      excludeFromTotal: false,
     });
     req.flush(carteira(), { status: 201, statusText: 'Created' });
     expect(navegar).toHaveBeenCalledWith('/carteiras');
@@ -123,6 +124,37 @@ describe('CarteiraFormPage', () => {
       expect.objectContaining({ name: 'Inter', color: '#FF7A00', bank: '077' }),
     );
     req.flush(carteira(), { status: 201, statusText: 'Created' });
+  });
+
+  it('#272: emissor de VR/VA sugere tipo vale e deixa a carteira fora do saldo total', () => {
+    abrir(null);
+    const vr = el.querySelector<HTMLButtonElement>('[data-banco="ben:vr"]')!;
+    expect(vr.textContent).toContain('VR');
+    expect(vr.querySelector('.sigla')!.textContent).toContain('VR');
+    vr.click();
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLInputElement>('#nome')!.value).toBe('VR');
+    expect(el.querySelector<HTMLSelectElement>('#tipo')!.value).toBe('meal_voucher');
+    expect(el.querySelector<HTMLInputElement>('[data-testid="fora-do-total"]')!.checked).toBe(true);
+    el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    const req = http.expectOne('/api/v1/wallets');
+    expect(req.request.body).toEqual(
+      expect.objectContaining({ bank: 'ben:vr', type: 'meal_voucher', excludeFromTotal: true }),
+    );
+    req.flush(carteira(), { status: 201, statusText: 'Created' });
+  });
+
+  it('#272: na edição, desmarcar "fora do saldo total" envia false', () => {
+    existente({ excludeFromTotal: true, bank: 'ben:alelo' });
+    const caixa = el.querySelector<HTMLInputElement>('[data-testid="fora-do-total"]')!;
+    expect(caixa.checked).toBe(true);
+    caixa.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    const req = http.expectOne('/api/v1/wallets/w-azul');
+    expect(req.request.body.excludeFromTotal).toBe(false);
+    req.flush(carteira());
   });
 
   it('nome vazio ou expressão inválida não chama a API', () => {

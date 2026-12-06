@@ -362,6 +362,7 @@ export class PlanejamentoPage {
     if (linha.nova) {
       input.walletId = row.latestWalletId;
       input.day = row.latestDay;
+      input.dayRule = row.latestDayRule ?? 'fixed';
     }
     return input;
   }
@@ -473,7 +474,7 @@ export class PlanejamentoPage {
     if (!temValor) {
       this.novas.update((l) => [
         ...l,
-        linhaVazia(this.ano(), kind, r.description, r.walletId, r.day),
+        linhaVazia(this.ano(), kind, r.description, r.walletId, r.day, r.dayRule),
       ]);
       return;
     }
@@ -485,7 +486,7 @@ export class PlanejamentoPage {
         description: existente?.description ?? r.description,
         amount: r.amount,
         months: r.months,
-        ...(existente ? {} : { walletId: r.walletId, day: r.day }),
+        ...(existente ? {} : { walletId: r.walletId, day: r.day, dayRule: r.dayRule }),
       },
       chave,
     );
@@ -581,7 +582,13 @@ export class PlanejamentoPage {
       description: row.description,
       amount: r.amount,
       months: r.months,
-      ...(linha.nova ? { walletId: row.latestWalletId, day: row.latestDay } : {}),
+      ...(linha.nova
+        ? {
+            walletId: row.latestWalletId,
+            day: row.latestDay,
+            dayRule: row.latestDayRule ?? 'fixed',
+          }
+        : {}),
     };
   }
 
@@ -624,6 +631,7 @@ export class PlanejamentoPage {
       kind: row.kind,
       description: row.description,
       dayOfMonth: String(row.latestDay ?? 1),
+      dayRule: row.latestDayRule ?? 'fixed',
       startMonth: primeiroMesComValor(row.cells) ?? this.meses()[0],
     };
     if (valor > 0) queryParams['amount'] = centavosParaCampo(valor);

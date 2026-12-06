@@ -49,6 +49,29 @@ describe('CarteirasPage', () => {
     expect(linhas[0].getAttribute('href')).toBe('/carteiras/w-azul');
   });
 
+  it('#272: carteira de benefício mostra o selo "Fora do total" e o logo do emissor', () => {
+    const { fixture, el } = abrir();
+    http
+      .expectOne('/api/v1/wallets?archived=false')
+      .flush([
+        carteira(),
+        carteira({
+          id: 'w-vr',
+          name: 'VR',
+          isPrimary: false,
+          bank: 'ben:vr',
+          excludeFromTotal: true,
+        }),
+      ]);
+    fixture.detectChanges();
+    const linhas = el.querySelectorAll('[data-testid="carteira"]');
+    expect(linhas[0].querySelector('[data-testid="fora-do-total-selo"]')).toBeNull();
+    expect(linhas[1].querySelector('[data-testid="fora-do-total-selo"]')!.textContent).toContain(
+      'Fora do total',
+    );
+    expect(linhas[1].querySelector('app-banco-logo .sigla')!.textContent).toContain('VR');
+  });
+
   it('sem carteiras, convida a criar a primeira', () => {
     const { fixture, el } = abrir();
     http.expectOne('/api/v1/wallets?archived=false').flush([]);

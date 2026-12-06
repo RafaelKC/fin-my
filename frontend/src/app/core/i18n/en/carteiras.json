@@ -26,5 +26,8 @@
   "Carteira não encontrada.": "Wallet not found.",
   "Arquivar carteira principal": "Archive primary wallet",
   "Excluir carteira": "Delete wallet",
-  "Já existe uma carteira com esse nome.": "A wallet with this name already exists."
+  "Já existe uma carteira com esse nome.": "A wallet with this name already exists.",
+  "Fora do saldo total": "Excluded from total balance",
+  "Fora do total": "Not in total",
+  "Para VR/VA: a carteira tem saldo e lançamentos normais, mas não soma no total do painel, do widget e do resumo do mês (escolha ela no filtro de carteiras para vê-la).": "For meal/food vouchers: the wallet keeps its balance and entries, but doesn't add to the total on the dashboard, the widget or the month summary (pick it in the wallet filter to see it)."
 }

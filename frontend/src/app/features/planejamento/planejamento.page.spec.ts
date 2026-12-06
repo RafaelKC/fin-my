@@ -407,6 +407,36 @@ describe('PlanejamentoPage', () => {
       expect(limpo(celulaDe('invoice:c-azul', '2027-03'))).toContain('260,53');
     });
 
+    it('#273: "Novo item" no 5º dia útil manda a regra e mostra a data do exemplo', async () => {
+      const { el, abrirCelula, digitar, atualizar, aguardarFechar } = await planilha();
+      (el.querySelector('[data-testid="nova-linha"]') as HTMLButtonElement).click();
+      await atualizar();
+      const noDialogo = (sel: string) => document.querySelector(sel) as HTMLElement;
+      const descricao = noDialogo('[data-testid="nova-linha-descricao"]') as HTMLInputElement;
+      descricao.value = 'Salário PJ';
+      descricao.dispatchEvent(new Event('input'));
+      noDialogo('[data-testid="nova-linha-entrada"]').click();
+      const regra = noDialogo('[data-testid="dia-regra"]') as HTMLSelectElement;
+      regra.value = 'business_day';
+      regra.dispatchEvent(new Event('change'));
+      await atualizar();
+      const dia = noDialogo('[data-testid="dia-numero"]') as HTMLInputElement;
+      dia.value = '5';
+      dia.dispatchEvent(new Event('input'));
+      await atualizar();
+      // Janeiro de 2027: o 1º é feriado; 4, 5, 6, 7 e 8 são os 5 primeiros dias úteis.
+      expect(noDialogo('[data-testid="dia-exemplo"]').textContent).toContain('08/01');
+      noDialogo('[data-testid="nova-linha-criar"]').click();
+      await aguardarFechar();
+
+      const campo = await abrirCelula('income:salario pj', '2027-02');
+      digitar(campo, '7000');
+      const req = http.expectOne('/api/v1/years/2027/planning/cells');
+      expect(req.request.body).toMatchObject({ day: 5, dayRule: 'business_day' });
+      req.flush({ row: linha('income', 'Salário PJ', { 2: 700000 }), totals: totais(700000) });
+      await atualizar();
+    });
+
     it('US1.7: "Novo item" sem valor cria a linha vazia com carteira e dia, que vão na primeira edição', async () => {
       const { el, limpo, abrirCelula, digitar, celulaDe, atualizar, aguardarFechar } =
         await planilha();
@@ -421,7 +451,9 @@ describe('PlanejamentoPage', () => {
       const carteiraSel = noDialogo('nova-linha-carteira') as HTMLSelectElement;
       carteiraSel.value = 'w-verde';
       carteiraSel.dispatchEvent(new Event('change'));
-      const dia = noDialogo('nova-linha-dia') as HTMLInputElement;
+      const dia = document.querySelector(
+        '[data-testid="nova-linha-dia"] [data-testid="dia-numero"]',
+      ) as HTMLInputElement;
       dia.value = '20';
       dia.dispatchEvent(new Event('input'));
       await atualizar();
@@ -443,6 +475,7 @@ describe('PlanejamentoPage', () => {
         value: '1500',
         walletId: 'w-verde',
         day: 20,
+        dayRule: 'fixed',
       });
       req.flush({ row: linha('income', '13º salário', { 12: 150000 }), totals: totais(150000) });
       await atualizar();
@@ -541,6 +574,7 @@ describe('PlanejamentoPage', () => {
           kind: 'expense',
           description: 'Tim',
           dayOfMonth: '10',
+          dayRule: 'fixed',
           startMonth: '2027-01',
           amount: '44,99',
           walletId: 'w-azul',
@@ -886,6 +920,7 @@ describe('PlanejamentoPage', () => {
         months: Array.from({ length: 12 }, (_, i) => `2027-${String(i + 1).padStart(2, '0')}`),
         walletId: 'w-azul',
         day: 1,
+        dayRule: 'fixed',
       });
       const academia: Record<number, number> = {};
       for (let m = 1; m <= 12; m++) academia[m] = 30000;

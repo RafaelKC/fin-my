@@ -214,10 +214,21 @@
         >
           {{ 'Por tipo' | t }}
         </button>
+        <button
+          type="button"
+          role="radio"
+          data-testid="layout-analise"
+          [attr.aria-checked]="layout() === 'analise'"
+          (click)="escolherLayout('analise')"
+        >
+          {{ 'Análise' | t }}
+        </button>
       </div>
     }
 
-    @if (layout() === 'extrato') {
+    @if (layout() === 'analise') {
+      <app-mes-analise [visao]="visao()!" [leitura]="leitura()" />
+    } @else if (layout() === 'extrato') {
       @if (!mesVazio()) {
         <app-mes-extrato
           [visao]="visao()!"

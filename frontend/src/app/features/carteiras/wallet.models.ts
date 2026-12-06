@@ -7,7 +7,7 @@ export interface Wallet {
   name: string;
   type: WalletType;
   color: string;
-  /** Banco (código COMPE) para o logo; `null` = sem banco. */
+  /** Banco (código COMPE, ou `ben:<emissor>` para VR/VA) para o logo; `null` = sem banco. */
   bank?: string | null;
   initialBalanceCents: number;
   initialBalanceDate: string;
@@ -16,6 +16,8 @@ export interface Wallet {
   currentBalanceCents: number;
   hasEntries: boolean;
   version: number;
+  /** Fora do saldo total (ex.: VR/VA): saldo e lançamentos normais, mas não soma no total (#272). */
+  excludeFromTotal?: boolean;
 }
 
 /** `WalletInput` do contrato; `initialBalance` é uma expressão (RT-05) enviada como digitada. */
@@ -27,6 +29,8 @@ export interface WalletInput {
   bank?: string | null;
   initialBalance: string;
   initialBalanceDate: string;
+  /** Fora do saldo total (ex.: VR/VA). */
+  excludeFromTotal?: boolean;
 }
 
 export const WALLET_TYPES: readonly { value: WalletType; label: string }[] = [

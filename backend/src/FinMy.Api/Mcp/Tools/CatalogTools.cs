@@ -18,7 +18,7 @@ public sealed class CatalogTools(CatalogResolver catalog, ListWalletsHandler wal
         var view = await catalog.GetAsync(cancellationToken);
         return new McpObject()
             .Set("today", view.Today)
-            .Set("wallets", view.Wallets.Select(w => new { w.Name, w.IsPrimary }))
+            .Set("wallets", view.Wallets.Select(w => new { w.Name, w.IsPrimary, w.ExcludeFromTotal }))
             .Set("creditCards", view.CreditCards.Select(c => new { c.Name, c.ClosingDay, c.DueDay }))
             .Set("categories", (await categories.HandleAsync(null, cancellationToken)).Select(c => new
             {
@@ -32,13 +32,17 @@ public sealed class CatalogTools(CatalogResolver catalog, ListWalletsHandler wal
     });
 
     [McpServerTool(Name = "get_wallet_balances", Title = "Saldos das carteiras", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Saldo atual de cada carteira ativa e o total, em centavos e formatado (R$).")]
+    [Description("Saldo atual de cada carteira ativa e o total, em centavos e formatado (R$). Carteiras com excludeFromTotal (ex.: VR/VA) ficam fora do total e somam em excludedTotal.")]
     public Task<CallToolResult> GetWalletBalances(CancellationToken cancellationToken) => McpResult.RunAsync(async () =>
     {
         var items = await wallets.HandleAsync(null, cancellationToken);
         return new McpObject()
             .Set("today", clock.Today)
-            .Set("wallets", items.Select(w => new McpObject().Set("name", w.Name).Money("currentBalance", w.CurrentBalanceCents)).ToList())
-            .Money("total", items.Sum(w => w.CurrentBalanceCents));
+            .Set("wallets", items.Select(w => new McpObject()
+                .Set("name", w.Name)
+                .Money("currentBalance", w.CurrentBalanceCents)
+                .Set("excludeFromTotal", w.ExcludeFromTotal)).ToList())
+            .Money("total", items.Where(w => !w.ExcludeFromTotal).Sum(w => w.CurrentBalanceCents))
+            .Money("excludedTotal", items.Where(w => w.ExcludeFromTotal).Sum(w => w.CurrentBalanceCents));
     });
 }

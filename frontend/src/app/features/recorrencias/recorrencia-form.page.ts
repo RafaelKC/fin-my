@@ -15,6 +15,13 @@ import { asProblem, problemMessage } from '../../core/errors/problem-details';
 import { isYearMonth, parseTypedValue, today, valueExpressionMessage } from '../../core/money';
 import { AmountInput } from '../../shared/amount-input/amount-input';
 import { TagPicker } from '../../shared/tag-picker/tag-picker';
+import { DiaRegra } from '../../shared/dia-regra/dia-regra';
+import {
+  DayRule,
+  erroDoDia,
+  lerRegra,
+  numeroDaRegra,
+} from '../../shared/dia-regra/dia-regra-logic';
 import { CardsService } from '../cartoes/cards.service';
 import { ConfirmarDialog, ConfirmarData, ConfirmarResultado } from '../carteiras/confirmar.dialog';
 import { centavosParaCampo } from '../carteiras/carteira-form.page';
@@ -65,6 +72,7 @@ type Campo = 'description' | 'amount' | 'dayOfMonth' | 'origin' | 'startMonth' |
     RouterLink,
     AmountInput,
     TagPicker,
+    DiaRegra,
   ],
   templateUrl: './recorrencia-form.page.html',
   styleUrl: './recorrencia-form.page.scss',
@@ -110,6 +118,8 @@ export class RecorrenciaFormPage {
   protected readonly walletId = signal('');
   protected readonly creditCardId = signal('');
   protected readonly referenceMonthRule = signal<ReferenceMonthRule>('same_month');
+  /** Regra do dia (#273): dia fixo, último dia, último dia útil ou Nº dia útil. */
+  protected readonly dayRule = signal<DayRule>('fixed');
 
   protected readonly recorrencia = signal<Recurrence | null>(null);
   protected readonly carteiras = signal<Opcao[]>([]);
@@ -175,6 +185,14 @@ export class RecorrenciaFormPage {
       startMonth: mes !== null && isYearMonth(mes) ? mes : this.form.controls.startMonth.value,
     });
     this.walletId.set(q.get('walletId') ?? '');
+    this.dayRule.set(lerRegra(q.get('dayRule')));
+  }
+
+  /** Mês do exemplo do campo de dia: o inicial (se ainda não passou) ou o de hoje. */
+  protected mesDoExemplo(): string {
+    const inicio = this.form.controls.startMonth.value;
+    const atual = today().slice(0, 7);
+    return isYearMonth(inicio) && inicio > atual ? inicio : atual;
   }
 
   protected escolherTipo(tipo: RecurrenceKind): void {
@@ -399,9 +417,10 @@ export class RecorrenciaFormPage {
     const valor = parseTypedValue(v.amount, false);
     if (!valor.ok) erros.amount = valueExpressionMessage(valor.error);
 
-    const dia = Number(v.dayOfMonth);
-    if (!Number.isInteger(dia) || dia < 1 || dia > 31)
-      erros.dayOfMonth = t('Informe um dia de 1 a 31.');
+    const dayRule = this.dayRule();
+    const erroDia = erroDoDia(dayRule, String(v.dayOfMonth));
+    if (erroDia !== null) erros.dayOfMonth = erroDia;
+    const dia = numeroDaRegra(dayRule, String(v.dayOfMonth));
 
     const origem = kind === 'card_purchase' ? this.creditCardId() : this.walletId();
     if (!origem)
@@ -427,6 +446,7 @@ export class RecorrenciaFormPage {
       description: descricao,
       amount: v.amount.trim(),
       dayOfMonth: dia,
+      dayRule,
       walletId: kind === 'card_purchase' ? null : this.walletId(),
       creditCardId: kind === 'card_purchase' ? this.creditCardId() : null,
       tagIds: this.tagIds(),
@@ -454,6 +474,7 @@ export class RecorrenciaFormPage {
     this.walletId.set(r.walletId ?? '');
     this.creditCardId.set(r.creditCardId ?? '');
     this.referenceMonthRule.set(r.referenceMonthRule ?? 'same_month');
+    this.dayRule.set(lerRegra(r.dayRule));
     // Carteira/cartão arquivados da recorrência continuam escolhidos (a lista traz todos).
     this.garantirOpcoes();
   }

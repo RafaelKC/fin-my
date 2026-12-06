@@ -77,6 +77,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IPlanningReader, PlanningReader>();
         services.AddScoped<IPlannedCardItemStore, PlannedCardItemStore>();
         services.AddScoped<INowReader, NowReader>();
+        services.AddScoped<IAnalysisReader, Analysis.AnalysisReader>();
         services.AddScoped<IEntryExportReader, EntryExportReader>();
         services.AddScoped<IOnboardingStore, OnboardingStore>();
         services.AddScoped<ISettlementReader, SettlementReader>();

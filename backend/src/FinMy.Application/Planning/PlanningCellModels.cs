@@ -11,13 +11,14 @@ public sealed record PlanningCellItem(Guid Id, string Description, long AmountCe
 /// <param name="Month"><c>AAAA-MM</c> da coluna (de vencimento, na fatura).</param>
 /// <param name="Value">Expressão de valor (RT-05, <c>=</c> inicial aceito); vazio apaga.</param>
 /// <param name="WalletId">Só de "Nova linha": carteira de um lançamento novo (FR-005).</param>
-/// <param name="Day">Só de "Nova linha": dia de um lançamento novo (FR-004).</param>
+/// <param name="Day">Só de "Nova linha": dia de um lançamento novo (FR-004), ou o N de <c>business_day</c>.</param>
+/// <param name="DayRule">Só de "Nova linha": <c>fixed</c> (padrão), <c>last_day</c>, <c>last_business_day</c> ou <c>business_day</c>.</param>
 public sealed record SetPlanningCellCommand(
-    string? Year, string? Kind, string? Description, Guid? CreditCardId, string? Month, string? Value, Guid? WalletId, int? Day);
+    string? Year, string? Kind, string? Description, Guid? CreditCardId, string? Month, string? Value, Guid? WalletId, int? Day, string? DayRule = null);
 
 /// <param name="Months"><c>AAAA-MM</c> dos meses a preencher (do ano da rota).</param>
 public sealed record FillPlanningMonthsCommand(
-    string? Year, string? Kind, string? Description, Guid? CreditCardId, string? Amount, IReadOnlyList<string>? Months, Guid? WalletId, int? Day);
+    string? Year, string? Kind, string? Description, Guid? CreditCardId, string? Amount, IReadOnlyList<string>? Months, Guid? WalletId, int? Day, string? DayRule = null);
 
 /// <summary>
 /// Resposta de uma edição: a linha atualizada (de Entrada/Saída, de fatura ou de crédito) e os totais dos 12 meses. No crédito,

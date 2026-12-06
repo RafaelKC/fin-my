@@ -16,7 +16,8 @@ public sealed record WalletView(
     long CurrentBalanceCents,
     bool HasEntries,
     long Version,
-    string? Bank = null);
+    string? Bank = null,
+    bool ExcludeFromTotal = false);
 
 /// <summary>Quais carteiras a lista devolve (<c>archived</c>).</summary>
 public enum WalletArchivedFilter

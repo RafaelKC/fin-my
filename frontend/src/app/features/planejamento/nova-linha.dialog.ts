@@ -12,6 +12,8 @@ import { ZardDialogFooterComponent, ZardDialogTitleComponent } from '@/shared/co
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 import { TPipe, t } from '@/core/i18n';
 import { Icone } from '@/shared/ui/icone';
+import { DiaRegra } from '../../shared/dia-regra/dia-regra';
+import { DayRule, erroDoDia, numeroDaRegra } from '../../shared/dia-regra/dia-regra-logic';
 
 export interface OpcaoCarteira {
   id: string;
@@ -36,7 +38,10 @@ export interface NovaLinhaResultado {
   /** Só no crédito: o cartão. */
   creditCardId?: string;
   walletId: string;
+  /** O dia (dia fixo) ou o N (Nº dia útil); 31 nas regras de último dia. */
   day: number;
+  /** Regra do dia (#273). */
+  dayRule: DayRule;
   /** Valor planejado (`''` cria o item vazio). */
   amount: string;
   /** Meses que recebem o valor (vazio quando não há valor). */
@@ -62,6 +67,7 @@ export interface NovaLinhaResultado {
     ZardNativeSelectDirective,
     ReactiveFormsModule,
     AmountInput,
+    DiaRegra,
   ],
   styleUrl: './dialogos.scss',
   template: `
@@ -184,22 +190,13 @@ export interface NovaLinhaResultado {
               }
             </select>
           </div>
-          <div class="campo">
-            <label for="nl-dia">{{ 'Dia do mês' | t }}</label>
-            <input
-              appCampo
+          <div class="campo" data-testid="nova-linha-dia">
+            <app-dia-regra
               id="nl-dia"
-              type="number"
-              min="1"
-              max="31"
-              inputmode="numeric"
-              data-testid="nova-linha-dia"
-              [value]="dia()"
-              (input)="dia.set($any($event.target).value)"
+              [(regra)]="regraDia"
+              [(dia)]="dia"
+              [mesExemplo]="mesDoExemplo()"
             />
-            @if (!diaValido()) {
-              <span class="erro">{{ 'Informe um dia de 1 a 31.' | t }}</span>
-            }
           </div>
         </details>
       }
@@ -240,6 +237,11 @@ export class NovaLinhaDialog {
   protected readonly descricao = signal('');
   protected readonly carteira = signal(this.data.carteiraPadrao);
   protected readonly dia = signal('1');
+  protected readonly regraDia = signal<DayRule>('fixed');
+  /** Mês do exemplo da regra de dia: o primeiro marcado, senão o primeiro do ano. */
+  protected readonly mesDoExemplo = computed(
+    () => this.data.meses.find((m) => this.meses().has(m)) ?? this.data.meses[0],
+  );
   protected readonly valor = new FormControl('', { nonNullable: true });
   private readonly textoValor = toSignal(this.valor.valueChanges, { initialValue: '' });
   protected readonly meses = signal<ReadonlySet<string>>(new Set(this.data.mesesMarcados));
@@ -254,10 +256,7 @@ export class NovaLinhaDialog {
     return this.meses().size === 0 ? t('Marque ao menos um mês para o valor.') : null;
   });
 
-  protected readonly diaValido = computed(() => {
-    const n = Number(this.dia());
-    return Number.isInteger(n) && n >= 1 && n <= 31;
-  });
+  protected readonly diaValido = computed(() => erroDoDia(this.regraDia(), this.dia()) === null);
   protected readonly valido = computed(
     () =>
       this.descricao().trim() !== '' &&
@@ -287,7 +286,8 @@ export class NovaLinhaDialog {
       description: this.descricao().trim(),
       ...(this.kind() === 'card' ? { creditCardId: this.cartao() } : {}),
       walletId: this.carteira(),
-      day: Number(this.dia()),
+      day: numeroDaRegra(this.regraDia(), this.dia()),
+      dayRule: this.regraDia(),
       amount,
       months: amount === '' ? [] : this.data.meses.filter((m) => this.meses().has(m)),
     });

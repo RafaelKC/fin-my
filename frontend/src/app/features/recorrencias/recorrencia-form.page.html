@@ -115,18 +115,13 @@
       </div>
 
       <div class="campo">
-        <label for="dia">{{ 'Dia do mês' | t }}</label>
-        <input
-          appCampo
+        <app-dia-regra
           id="dia"
-          type="number"
-          inputmode="numeric"
-          min="1"
-          max="31"
-          formControlName="dayOfMonth"
-          [attr.aria-invalid]="erros().dayOfMonth ? 'true' : null"
+          [(regra)]="dayRule"
+          [dia]="form.controls.dayOfMonth.value"
+          (diaChange)="form.controls.dayOfMonth.setValue($event)"
+          [mesExemplo]="mesDoExemplo()"
         />
-        <span class="ajuda">{{ 'Em meses mais curtos vale o último dia do mês.' | t }}</span>
         @if (erros().dayOfMonth; as mensagem) {
           <span class="erro" data-testid="erro-dia">{{ mensagem | t }}</span>
         }

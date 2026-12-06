@@ -1,3 +1,4 @@
+using FinMy.Domain.Calendar;
 using FinMy.Domain.Entries;
 using FinMy.Domain.Monetary;
 using FinMy.Domain.Months;
@@ -53,7 +54,8 @@ public sealed record PlanningRow(
     Guid? LatestWalletId,
     int LatestDay,
     IReadOnlyList<Guid> LatestTagIds,
-    IReadOnlyList<PlanningCell> Cells);
+    IReadOnlyList<PlanningCell> Cells,
+    DayRule LatestDayRule = DayRule.Fixed);
 
 public sealed record InvoiceCell(YearMonth Month, long PlannedCents, long TotalCents, long? EstimateCents, long PlannedItemsCents);
 

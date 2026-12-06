@@ -1,4 +1,5 @@
 using FinMy.Application.Abstractions;
+using FinMy.Application.Calendar;
 using FinMy.Application.Cards;
 using FinMy.Application.Entries;
 using FinMy.Application.Tags;
@@ -27,7 +28,8 @@ public sealed record UpdateRecurrenceCommand(
     string? ReferenceMonthRule,
     string? FromMonth,
     long? Version,
-    Guid? CategoryId = null);
+    Guid? CategoryId = null,
+    string? DayRule = null);
 
 /// <summary>A recorrência e quantas ocorrências a mudança alcançou (alteradas ou excluídas).</summary>
 public sealed record RecurrenceChangeResult(RecurrenceView Recurrence, int AffectedCount);
@@ -95,7 +97,7 @@ public sealed class UpdateRecurrenceHandler(
         // Valida as regras da recorrência (tipo × carteira/cartão, dia, término) antes de consultar o banco.
         recurrence.ChangeFrom(
             command.Description!, amount, command.DayOfMonth ?? 0, walletId, cardId, selection.SettlementTagId,
-            endType, endMonth, command.OccurrenceLimit, rule);
+            endType, endMonth, command.OccurrenceLimit, rule, DayRuleInput.Parse(command.DayRule));
         if (categories is not null)
         {
             var recurrenceCategoryKind = recurrence.Kind == RecurrenceKind.Income ? Domain.Categories.CategoryKind.Income : Domain.Categories.CategoryKind.Expense;

@@ -75,3 +75,16 @@ h1 {
   padding-top: 24px;
   border-top: 1px solid var(--border);
 }
+
+.opcao-fora {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+  }
+}

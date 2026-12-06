@@ -16,5 +16,22 @@
   "Painel de {ano} (Previsto)": "{ano} dashboard (Planned)",
   "Painel de {ano} (Realizado)": "{ano} dashboard (Actual)",
   "Previsto de {ano}": "Planned for {ano}",
-  "Realizado de {ano}": "Actual for {ano}"
+  "Realizado de {ano}": "Actual for {ano}",
+  "Benefícios (fora do total)": "Benefits (not in total)",
+  "Cartão de crédito": "Credit card",
+  "Cartão {cartao} · Débito {debito}": "Card {cartao} · Debit {debito}",
+  "Cartão × débito por mês": "Card × debit by month",
+  "Comparado à média dos 3 meses anteriores": "Compared with the average of the previous 3 months",
+  "Débito": "Debit",
+  "Débito (carteiras)": "Debit (wallets)",
+  "Gastos": "Spending",
+  "média {valor}": "average {valor}",
+  "Nada neste período.": "Nothing in this period.",
+  "O pagamento da fatura não conta como gasto: o cartão entra pelas compras.": "Paying the bill doesn't count as spending: the card counts through its purchases.",
+  "Origem do gasto": "Spending source",
+  "Outras": "Others",
+  "Por categoria": "By category",
+  "Por mês (5 maiores categorias)": "By month (top 5 categories)",
+  "Recebidos": "Received",
+  "Tudo": "All"
 }

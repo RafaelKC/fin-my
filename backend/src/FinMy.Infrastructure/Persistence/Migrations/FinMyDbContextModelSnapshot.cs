@@ -1522,6 +1522,11 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("day_of_month");
 
+                    b.Property<string>("DayRule")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("day_rule");
+
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
@@ -1630,6 +1635,8 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_recurrences_amount_cents", "amount_cents > 0 AND amount_cents <= 999999999");
 
                             t.HasCheckConstraint("ck_recurrences_day_of_month", "day_of_month BETWEEN 1 AND 31");
+
+                            t.HasCheckConstraint("ck_recurrences_day_rule", "day_rule IN ('fixed', 'last_day', 'last_business_day', 'business_day')");
 
                             t.HasCheckConstraint("ck_recurrences_end_month", "end_month IS NULL OR (extract(day from end_month) = 1 AND end_month >= start_month AND end_month <= DATE '2100-12-31')");
 
@@ -2115,6 +2122,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DeletionBatchId")
                         .HasColumnType("uuid")
                         .HasColumnName("deletion_batch_id");
+
+                    b.Property<bool>("ExcludeFromTotal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exclude_from_total");
 
                     b.Property<long>("InitialBalanceCents")
                         .HasColumnType("bigint")

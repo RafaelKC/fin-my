@@ -1,3 +1,4 @@
+import type { DayRule } from '../../shared/dia-regra/dia-regra-logic';
 /** Tipos da grade do ano (007 contracts/api.md). */
 
 export type PlanningKind = 'income' | 'expense';
@@ -20,6 +21,8 @@ export interface PlanningRow {
   description: string;
   latestWalletId?: string | null;
   latestDay?: number | null;
+  /** Regra do dia tirada das datas da linha (#273); ausente = dia fixo. */
+  latestDayRule?: DayRule;
   latestTagIds: string[];
   cells: PlanningCell[];
 }
@@ -94,6 +97,7 @@ export interface PlanningCellInput {
   value: string;
   walletId?: string | null;
   day?: number | null;
+  dayRule?: DayRule;
 }
 
 export interface PlanningCellResult {
@@ -113,6 +117,7 @@ export interface PlanningFillInput {
   months: string[];
   walletId?: string | null;
   day?: number | null;
+  dayRule?: DayRule;
 }
 
 export interface PlanningFillResult {

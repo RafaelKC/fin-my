@@ -1,4 +1,5 @@
 using FinMy.Application.Abstractions;
+using FinMy.Application.Calendar;
 using FinMy.Application.Cards;
 using FinMy.Application.Entries;
 using FinMy.Application.Tags;
@@ -26,7 +27,8 @@ public sealed record CreateRecurrenceCommand(
     string? EndMonth,
     int? OccurrenceLimit,
     string? ReferenceMonthRule,
-    Guid? CategoryId = null);
+    Guid? CategoryId = null,
+    string? DayRule = null);
 
 /// <summary>Cria a recorrência e já gera as ocorrências até o horizonte, na mesma transação (US1, FR-003).</summary>
 public sealed class CreateRecurrenceHandler(
@@ -77,7 +79,7 @@ public sealed class CreateRecurrenceHandler(
         var selection = await TagSelector.ResolveAsync(tags, command.TagIds, [], cancellationToken);
         var recurrence = Recurrence.Create(
             kind, command.Description!, amount, command.DayOfMonth ?? 0, walletId, cardId, selection.SettlementTagId,
-            start, endType, endMonth, command.OccurrenceLimit, rule);
+            start, endType, endMonth, command.OccurrenceLimit, rule, DayRuleInput.Parse(command.DayRule));
         if (categories is not null)
         {
             recurrence.ChangeCategory(await categories.ValidateAsync(
