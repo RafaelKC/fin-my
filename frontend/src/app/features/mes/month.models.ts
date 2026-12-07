@@ -37,6 +37,8 @@ export interface Transfer {
  */
 export interface MonthInvoiceLine extends InvoiceSummary {
   creditCardName: string;
+  /** Dia do último pagamento quando a fatura está Paga: é nesse dia que ela aparece no extrato. */
+  paidOn?: string | null;
   plannedCents: number;
   actualCents: number;
 }

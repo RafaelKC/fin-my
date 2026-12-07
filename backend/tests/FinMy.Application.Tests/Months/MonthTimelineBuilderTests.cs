@@ -89,6 +89,25 @@ public class MonthTimelineBuilderTests
     }
 
     [Fact]
+    public void Fatura_paga_adiantada_entra_no_dia_do_pagamento()
+    {
+        var fatura = Invoice(planned: 20000, actual: 20000, day: 25) with
+        {
+            Status = InvoiceStatus.Paid,
+            RemainingCents = 0,
+            PaidOn = new DateOnly(2026, 3, 10),
+        };
+        var depois = Entry(EntryKind.Expense, 100, 15, EntryStatus.Settled);
+
+        var timeline = Build(100000, 100000, [Azul], [depois], invoices: [fatura]);
+
+        timeline.Select(i => i.Kind).ShouldBe([MonthTimelineKind.Invoice, MonthTimelineKind.Entry]);
+        timeline[0].Date.ShouldBe(new DateOnly(2026, 3, 10));
+        timeline[0].ActualBalanceCents.ShouldBe(80000);
+        timeline[1].ActualBalanceCents.ShouldBe(79900);
+    }
+
+    [Fact]
     public void Mesmo_dia_desempata_pela_criacao()
     {
         var segundo = Entry(EntryKind.Expense, 1, 12, EntryStatus.Settled, createdSeconds: 2);

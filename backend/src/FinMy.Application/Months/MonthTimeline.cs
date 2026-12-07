@@ -13,7 +13,7 @@ public enum MonthTimelineKind
     /// <summary>Transferência de <c>Transfers</c>: <c>RefId</c> é o id da transferência.</summary>
     Transfer,
 
-    /// <summary>Linha "Fatura &lt;Cartão&gt;" de <c>Invoices</c>, no vencimento: <c>RefId</c> é o id do cartão (a fatura pode ainda não existir).</summary>
+    /// <summary>Linha "Fatura &lt;Cartão&gt;" de <c>Invoices</c>, no vencimento (ou no dia do último pagamento, se Paga): <c>RefId</c> é o id do cartão (a fatura pode ainda não existir).</summary>
     Invoice,
 
     /// <summary>Compra de <c>Purchases</c> (só com filtro de tags): <c>RefId</c> é o id da compra.</summary>
@@ -38,7 +38,7 @@ public sealed record MonthTimelineItem(
 /// <summary>
 /// Monta o extrato do mês (issue #247) a partir das listas que a visão do mês já devolve, com as mesmas regras do resumo
 /// (<see cref="Domain.Months.MonthSummaryCalculator"/>): lançamentos pelo valor (no Realizado só os efetivados), transferências só
-/// quando exatamente um dos lados está no filtro de Carteiras (RT-08), faturas no vencimento pelo Previsto/Realizado já no recorte
+/// quando exatamente um dos lados está no filtro de Carteiras (RT-08), faturas no vencimento (as Pagas, no dia do último pagamento) pelo Previsto/Realizado já no recorte
 /// (research R8). O saldo parte do saldo inicial do mês de cada leitura, então a última linha termina no saldo final do resumo.
 /// Ordem: data crescente; no mesmo dia, pela criação (RT-12) e as faturas por último.
 /// </summary>
@@ -85,7 +85,7 @@ public static class MonthTimelineBuilder
 
         foreach (var i in invoices)
         {
-            rows.Add((MonthTimelineKind.Invoice, i.CreditCardId, i.DueDate, 1, DateTimeOffset.MinValue, -i.PlannedCents, -i.ActualCents));
+            rows.Add((MonthTimelineKind.Invoice, i.CreditCardId, i.PaidOn ?? i.DueDate, 1, DateTimeOffset.MinValue, -i.PlannedCents, -i.ActualCents));
         }
 
         var planned = plannedOpeningCents;

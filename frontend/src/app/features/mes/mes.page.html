@@ -364,7 +364,7 @@
                             }}</span>
                           }
                         </td>
-                        <td>{{ data(f.dueDate) }}</td>
+                        <td>{{ data(f.paidOn ?? f.dueDate) }}</td>
                         <td class="num">{{ f.plannedCents | brl }}</td>
                         <td>{{ carteiraDaFatura(f) }}</td>
                         <td>
@@ -469,7 +469,11 @@
                               >{{ rotuloFatura(f) }}</span
                             >
                             <span class="meta-texto">
-                              {{ 'vence {data}' | t: { data: data(f.dueDate) } }} ·
+                              @if (f.paidOn) {
+                                {{ 'paga {data}' | t: { data: data(f.paidOn) } }} ·
+                              } @else {
+                                {{ 'vence {data}' | t: { data: data(f.dueDate) } }} ·
+                              }
                               <span class="so-largo"
                                 >{{ 'Total' | t }}
                                 <span data-testid="fatura-total">{{ f.totalCents | brl }}</span>
