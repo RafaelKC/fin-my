@@ -26,6 +26,7 @@
   "Fatura {cartao}": "{cartao} bill",
   "Fatura {cartao}: paga": "{cartao} bill: paid",
   "vence {data}": "due {data}",
+  "paga {data}": "paid {data}",
   "Transferências ({n})": "Transfers ({n})",
   "Sem valor a pagar": "Nothing to pay",
   "Aberta": "Open",

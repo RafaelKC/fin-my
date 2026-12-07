@@ -49,6 +49,7 @@ public sealed record PendingSummary(int Count, long ToReceiveCents, long ToPayCe
 /// <summary>
 /// Linha "Fatura &lt;Cartão&gt;" da lista do mês (contracts/openapi.yaml <c>MonthInvoiceLine</c>, 003 FR-021): total, pago e restante
 /// da fatura inteira; <see cref="PlannedCents"/> e <see cref="ActualCents"/> já no recorte do filtro de Carteiras (research R8).
+/// <see cref="PaidOn"/> é o dia do último pagamento quando a fatura está Paga (<c>null</c> nas outras situações).
 /// </summary>
 public sealed record MonthInvoiceItem(
     Guid CreditCardId,
@@ -64,7 +65,8 @@ public sealed record MonthInvoiceItem(
     long PlannedCents,
     long ActualCents,
     long? EstimateCents = null,
-    bool EstimateActive = false);
+    bool EstimateActive = false,
+    DateOnly? PaidOn = null);
 
 /// <summary>O que o banco devolve para montar a visão do mês; o resumo é calculado pelo <see cref="MonthSummaryCalculator"/>.</summary>
 public sealed record MonthData(

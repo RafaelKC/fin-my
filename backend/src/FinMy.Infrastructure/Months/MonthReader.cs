@@ -228,13 +228,16 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
             .Select(g => new { InvoiceId = g.Key, Cents = g.Sum(p => p.Nature == PurchaseNature.Credit ? -p.AmountCents : p.AmountCents) })
             .ToDictionaryAsync(r => r.InvoiceId, r => r.Cents, cancellationToken);
 
-        var paid = (await db.Set<InvoicePayment>().AsNoTracking()
+        var payments = (await db.Set<InvoicePayment>().AsNoTracking()
                 .Join(db.Set<Invoice>().AsNoTracking().Where(i => i.DueMonth <= first), p => p.InvoiceId, i => i.Id, (p, i) => p)
                 .GroupBy(p => new { p.InvoiceId, p.WalletId })
-                .Select(g => new { g.Key.InvoiceId, g.Key.WalletId, Cents = g.Sum(p => p.AmountCents) })
+                .Select(g => new { g.Key.InvoiceId, g.Key.WalletId, Cents = g.Sum(p => p.AmountCents), LastDate = g.Max(p => p.PaymentDate) })
                 .ToListAsync(cancellationToken))
             .GroupBy(r => r.InvoiceId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyDictionary<Guid, long>)g.ToDictionary(r => r.WalletId, r => r.Cents));
+            .ToList();
+        var paid = payments.ToDictionary(g => g.Key, g => (IReadOnlyDictionary<Guid, long>)g.ToDictionary(r => r.WalletId, r => r.Cents));
+        // Dia do último pagamento: a fatura paga aparece no extrato nesse dia, não no vencimento.
+        var lastPayment = payments.ToDictionary(g => g.Key, g => g.Max(r => r.LastDate));
 
         // Faturas só com estimativa também entram (007 R1): o Previsto delas é a estimativa.
         var estimated = await db.Set<Invoice>().AsNoTracking()
@@ -272,6 +275,7 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
             var touchesSelection = !filtered || set.Contains(row.PaymentWalletId) || figure.Actual(set) != 0;
             if (invoice.DueYearMonth == month && touchesSelection)
             {
+                var status = InvoiceStatusRule.Evaluate(figure.TotalCents, figure.PaidCents, today, invoice.ClosingDate, invoice.DueDate);
                 lines.Add(new MonthInvoiceItem(
                     invoice.CreditCardId,
                     row.Name,
@@ -279,14 +283,15 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
                     invoice.ClosingDate,
                     invoice.DueDate,
                     invoice.Id,
-                    InvoiceStatusRule.Evaluate(figure.TotalCents, figure.PaidCents, today, invoice.ClosingDate, invoice.DueDate),
+                    status,
                     figure.TotalCents,
                     figure.PaidCents,
                     figure.RemainingCents,
                     figure.Planned(set),
                     figure.Actual(set),
                     invoice.EstimateCents,
-                    figure.ActiveEstimateCents is not null));
+                    figure.ActiveEstimateCents is not null,
+                    status == InvoiceStatus.Paid && lastPayment.TryGetValue(invoice.Id, out var paidOn) ? paidOn : null));
             }
         }
 

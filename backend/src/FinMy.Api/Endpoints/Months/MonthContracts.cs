@@ -65,7 +65,8 @@ public sealed record MonthInvoiceDto(
     long PlannedCents,
     long ActualCents,
     long? EstimateCents,
-    bool EstimateActive);
+    bool EstimateActive,
+    DateOnly? PaidOn);
 
 public sealed record PendingDto(int Count, long ToReceiveCents, long ToPayCents);
 
@@ -166,7 +167,8 @@ public sealed record MonthViewDto(
         i.PlannedCents,
         i.ActualCents,
         i.EstimateCents,
-        i.EstimateActive);
+        i.EstimateActive,
+        i.PaidOn);
 
     private static string SnakeCase(string name) => name.ToLowerInvariant();
 }
