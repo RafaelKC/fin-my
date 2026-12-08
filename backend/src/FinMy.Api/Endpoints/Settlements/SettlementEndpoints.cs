@@ -52,6 +52,12 @@ public sealed record PendingChargeItemResponse(
         item.Type, item.Id, item.Description, item.Date, item.Month.ToString(), item.SignedCents, item.CreditCardId);
 }
 
+/// <summary>Corpo de <c>POST /settlements/tags/{tagId}/settled-items</c>; <c>settled</c> ausente = <c>true</c>.</summary>
+public sealed record SettledItemsRequest(IReadOnlyList<SettledItemRequest>? Items, bool? Settled);
+
+/// <summary>Gasto marcado como "já acertado" (<c>type</c>: <c>expense</c> ou <c>card_purchase</c>).</summary>
+public sealed record SettledItemRequest(string? Type, Guid Id);
+
 /// <summary>Acertos por Tag de acerto (004 US2): <c>/settlements/*</c> de contracts/openapi.yaml.</summary>
 public sealed class SettlementEndpoints : IEndpointModule
 {
@@ -80,6 +86,13 @@ public sealed class SettlementEndpoints : IEndpointModule
             var items = await handler.HandleAsync(month, tagId, cancellationToken);
             http.Response.Headers.CacheControl = "no-store";
             return Results.Ok(items.Select(PendingChargeItemResponse.From));
+        });
+
+        group.MapPost("/tags/{tagId:guid}/settled-items", async (Guid tagId, SettledItemsRequest body, MarkSettledItemsHandler handler, CancellationToken cancellationToken) =>
+        {
+            var items = body.Items?.Select(i => new ChargedItemRef(i.Type ?? string.Empty, i.Id)).ToList();
+            var affected = await handler.HandleAsync(tagId, new MarkSettledItemsCommand(items, body.Settled ?? true), cancellationToken);
+            return Results.Ok(new { affected });
         });
     }
 }

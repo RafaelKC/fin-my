@@ -85,6 +85,34 @@ public sealed class GetPendingChargeItemsHandler(ISettlementReader reader, ITagS
     }
 }
 
+/// <param name="Settled"><c>true</c> marca como "já acertado"; <c>false</c> desfaz.</param>
+public sealed record MarkSettledItemsCommand(IReadOnlyList<ChargedItemRef>? Items, bool Settled = true);
+
+/// <summary>
+/// <c>POST /settlements/tags/{tagId}/settled-items</c>: "Já acertado". Gastos que a pessoa já pagou por fora (sem cobrança
+/// lançada, como os de antes de usar o app) saem dos pendentes do "Gerar cobrança". Nenhum número dos acertos muda.
+/// </summary>
+public sealed class MarkSettledItemsHandler(IChargeLinkStore store, ITagStore tags)
+{
+    public const int MaxItems = 500;
+
+    public async Task<int> HandleAsync(Guid tagId, MarkSettledItemsCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        _ = await tags.FindAsync(tagId, cancellationToken) ?? throw new DomainException(TagErrors.NotFound);
+        if (command.Items is not { Count: > 0 and <= MaxItems } items)
+        {
+            const string message = "Escolha de 1 a 500 gastos";
+            throw new DomainException(new DomainError(
+                "validation_failed", message, DomainErrorKind.Validation, new Dictionary<string, string[]> { ["items"] = [message] }));
+        }
+
+        return await store.MarkSettledAsync(tagId, items, command.Settled, cancellationToken)
+            ? items.Count
+            : throw new DomainException(ChargeErrors.ItemNotFound);
+    }
+}
+
 /// <summary>Erros estáveis do vínculo entre a cobrança e os gastos que ela cobra.</summary>
 public static class ChargeErrors
 {

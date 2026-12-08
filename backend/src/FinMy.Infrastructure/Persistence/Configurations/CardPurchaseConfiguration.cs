@@ -111,6 +111,7 @@ internal sealed class CardPurchaseConfiguration : IEntityTypeConfiguration<CardP
         // Cobrança que já cobrou a compra: sem FK, porque a cobrança é excluída só logicamente e o vínculo
         // vale enquanto ela existir (a leitura confere).
         builder.HasIndex(p => new { p.TenantId, p.ChargedByEntryId }).HasFilter("charged_by_entry_id IS NOT NULL");
+        builder.Property(p => p.SettledWithoutCharge).HasDefaultValue(false).IsRequired();
 
         builder.HasOne<Category>().WithMany()
             .HasForeignKey(nameof(CardPurchase.TenantId), nameof(CardPurchase.CategoryId))

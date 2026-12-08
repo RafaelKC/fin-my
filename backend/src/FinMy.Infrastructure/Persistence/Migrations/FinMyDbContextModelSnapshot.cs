@@ -142,6 +142,12 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("recurrence_month");
 
+                    b.Property<bool>("SettledWithoutCharge")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("settled_without_charge");
+
                     b.Property<Guid?>("SettlementTagId")
                         .HasColumnType("uuid")
                         .HasColumnName("settlement_tag_id");
@@ -982,6 +988,12 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("ReferenceMonth")
                         .HasColumnType("date")
                         .HasColumnName("reference_month");
+
+                    b.Property<bool>("SettledWithoutCharge")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("settled_without_charge");
 
                     b.Property<Guid?>("SettlementTagId")
                         .HasColumnType("uuid")

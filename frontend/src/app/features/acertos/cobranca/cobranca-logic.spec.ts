@@ -5,6 +5,7 @@ import {
   chaveItem,
   intervaloDeMeses,
   montarCobrancaDosItens,
+  previstasDoMes,
   selecionados,
   totalCentavos,
 } from './cobranca-logic';
@@ -70,5 +71,52 @@ describe('cobrança dos gastos escolhidos', () => {
   it('intervalo dos meses escolhidos', () => {
     expect(intervaloDeMeses([pizza, cinema])).toEqual(['2026-02', '2026-03']);
     expect(intervaloDeMeses([])).toBeNull();
+  });
+});
+
+describe('previstas do mês', () => {
+  it('só as Entradas ainda não recebidas, no mês aberto', () => {
+    const previstas = previstasDoMes(
+      [
+        {
+          group: 'spent',
+          type: 'expense',
+          id: 'x',
+          description: 'Gasto',
+          date: '2026-03-01',
+          signedCents: 100,
+        },
+        {
+          group: 'charged',
+          type: 'income',
+          id: 'r1',
+          description: 'YT Music',
+          date: '2026-03-15',
+          signedCents: 2990,
+          received: false,
+        },
+        {
+          group: 'charged',
+          type: 'income',
+          id: 'r2',
+          description: 'Pago',
+          date: '2026-03-02',
+          signedCents: 500,
+          received: true,
+        },
+      ],
+      '2026-03',
+    );
+    expect(previstas).toEqual([
+      {
+        type: 'income',
+        id: 'r1',
+        description: 'YT Music',
+        date: '2026-03-15',
+        month: '2026-03',
+        signedCents: 2990,
+      },
+    ]);
+    expect(chaveItem(previstas[0])).toBe('income:r1');
   });
 });

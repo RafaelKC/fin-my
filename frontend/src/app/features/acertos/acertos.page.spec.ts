@@ -9,6 +9,7 @@ import { LancamentoLauncher } from '../lancamento/lancamento.launcher';
 import { AcertosPage } from './acertos.page';
 import { PendingChargeItem, SettlementItem } from './settlement.models';
 import { linha } from './testing';
+import { Dialogo } from '@/shared/ui/dialogo';
 
 describe('AcertosPage', () => {
   let http: HttpTestingController;
@@ -59,8 +60,8 @@ describe('AcertosPage', () => {
     expect(texto('saldo')).toContain('45,50');
   });
 
-  it('US3.3: sem A cobrar o botão "Gerar cobrança" não aparece', async () => {
-    const { el } = await abrir([linha({ toChargeCents: 0 })]);
+  it('US3.3: sem A cobrar e sem nada a receber no mês o botão "Gerar cobrança" não aparece', async () => {
+    const { el } = await abrir([linha({ toChargeCents: 0, chargedCents: 3000 })]);
     expect(el.querySelector('[data-testid="gerar-cobranca"]')).toBeNull();
   });
 
@@ -74,9 +75,11 @@ describe('AcertosPage', () => {
     fixture: Awaited<ReturnType<typeof abrir>>['fixture'],
     el: HTMLElement,
     pendentes: PendingChargeItem[],
+    doMes: SettlementItem[] = [],
   ) {
     el.querySelector<HTMLElement>('[data-testid="gerar-cobranca"]')!.click();
     http.expectOne('/api/v1/settlements/2026-03/tags/t-bruna/pending').flush(pendentes);
+    http.expectOne('/api/v1/settlements/2026-03/tags/t-bruna/items').flush(doMes);
     http.expectOne('/api/v1/me/pix').flush({ key: null, name: null, city: null });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -134,6 +137,76 @@ describe('AcertosPage', () => {
     });
     // hoje fora de março/2026 → dia 1 do mês (US3.2)
     expect(dados.date).toBe(today().slice(0, 7) === '2026-03' ? today() : '2026-03-01');
+  });
+
+  it('cobrança do mês com só o que já está previsto: extrato e Pix com o total, marcar como recebidas, sem lançar', async () => {
+    const abrirPreenchida = vi.spyOn(TestBed.inject(LancamentoLauncher), 'abrirPreenchida');
+    const { fixture, el } = await abrir([
+      linha({ toChargeCents: 0, chargedCents: 25990, receivedCents: 0 }),
+    ]);
+    const prevista = (id: string, description: string, signedCents: number): SettlementItem => ({
+      group: 'charged',
+      type: 'income',
+      id,
+      description,
+      date: '2026-03-15',
+      signedCents,
+      received: false,
+    });
+    const no = await abrirCobranca(
+      fixture,
+      el,
+      [],
+      [
+        prevista('r1', 'Parcela notebook 3/10', 23000),
+        prevista('r2', 'YT Music', 2990),
+        { ...prevista('r3', 'Já pagou', 1000), received: true },
+      ],
+    );
+
+    expect(no('cobranca-previstas')!.textContent).toContain('Parcela notebook 3/10');
+    expect(no('cobranca-previstas')!.textContent).not.toContain('Já pagou');
+    expect(no('cobranca-total')!.textContent).toContain('259,90');
+    expect(no('cobranca-lancar')).toBeNull();
+    expect(no('cobranca-compartilhar')).not.toBeNull();
+
+    no('cobranca-recebidas')!.click();
+    const lote = http.expectOne('/api/v1/entries/bulk');
+    expect(lote.request.body).toEqual({ ids: ['r1', 'r2'], action: 'settle' });
+    lote.flush({ affected: 2, deletionBatchId: null });
+    // A tela recarrega os números.
+    http.expectOne('/api/v1/settlements/2026-03').flush([linha()]);
+    await fixture.whenStable();
+    expect(abrirPreenchida).not.toHaveBeenCalled();
+  });
+
+  it('"Já acertado" tira os gastos marcados da lista sem lançar nada', async () => {
+    const abrirPreenchida = vi.spyOn(TestBed.inject(LancamentoLauncher), 'abrirPreenchida');
+    const { fixture, el } = await abrir();
+    const no = await abrirCobranca(fixture, el, [uber, pizza]);
+    // Deixa só o Uber (antigo, já pago por fora) marcado.
+    document
+      .querySelectorAll<HTMLElement>('[data-testid="cobranca-item"]')[0]
+      .querySelector<HTMLInputElement>('input')!
+      .click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    no('cobranca-ja-acertado')!.click();
+    const req = http.expectOne('/api/v1/settlements/tags/t-bruna/settled-items');
+    expect(req.request.body).toEqual({
+      items: [{ type: 'card_purchase', id: 'c1' }],
+      settled: true,
+    });
+    req.flush({ affected: 1 });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const itens = document.querySelectorAll('[data-testid="cobranca-item"]');
+    expect(itens).toHaveLength(1);
+    expect(itens[0].textContent).toContain('Pizza');
+    expect(abrirPreenchida).not.toHaveBeenCalled();
+    TestBed.inject(Dialogo).closeAll();
   });
 
   it('sem gastos pendentes para escolher, lança o A cobrar sem itens', async () => {

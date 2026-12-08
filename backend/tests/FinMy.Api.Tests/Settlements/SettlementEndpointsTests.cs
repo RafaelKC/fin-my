@@ -308,4 +308,31 @@ public class SettlementEndpointsTests(PostgresFixture postgres) : ApiTestBase(po
 
         (await PendingAsync(s, "2026-03")).Select(i => i.GetProperty("id").GetGuid()).ShouldBe([pizza]);
     }
+
+    [Fact]
+    public async Task Ja_acertado_tira_o_gasto_dos_pendentes_sem_mudar_os_numeros_e_pode_ser_desfeito()
+    {
+        var s = await NewSpaceAsync();
+        var carla = await TagAsync(s.Http, "Carla", isSettlement: true);
+        var pizza = await EntryAsync(s, "expense", "Pizza", "50,00", "2026-03-10", "2026-03", "settled", s.Bruna);
+        var cinema = (await PurchaseAsync(s, "Cinema", "30,00", "2026-03-05", "debit", [s.Bruna])).GetProperty("id").GetGuid();
+        var outra = await EntryAsync(s, "expense", "Da Carla", "10,00", "2026-03-10", "2026-03", "settled", carla);
+        var before = await RowAsync(s, "2026-03", s.Bruna);
+
+        var marked = await OkAsync(await s.Http.PostAsJsonAsync(
+            $"/api/v1/settlements/tags/{s.Bruna}/settled-items",
+            new { items = new object[] { new { type = "expense", id = pizza }, new { type = "card_purchase", id = cinema } } }));
+        marked.GetProperty("affected").GetInt32().ShouldBe(2);
+        (await PendingAsync(s, "2026-03")).ShouldBeEmpty();
+        (await RowAsync(s, "2026-03", s.Bruna)).GetRawText().ShouldBe(before.GetRawText());
+
+        var foreign = await s.Http.PostAsJsonAsync(
+            $"/api/v1/settlements/tags/{s.Bruna}/settled-items", new { items = new[] { new { type = "expense", id = outra } } });
+        foreign.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        await OkAsync(await s.Http.PostAsJsonAsync(
+            $"/api/v1/settlements/tags/{s.Bruna}/settled-items",
+            new { items = new[] { new { type = "expense", id = pizza } }, settled = false }));
+        (await PendingAsync(s, "2026-03")).Select(i => i.GetProperty("id").GetGuid()).ShouldBe([pizza]);
+    }
 }

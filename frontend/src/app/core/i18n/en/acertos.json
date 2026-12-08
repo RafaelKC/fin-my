@@ -32,5 +32,15 @@
   "Lançar cobrança": "Add charge",
   "Desmarcar todos": "Uncheck all",
   "Marcar todos": "Check all",
-  "Compartilhar extrato": "Share statement"
+  "Compartilhar extrato": "Share statement",
+  "Entrada marcada como recebida.": "Income marked as received.",
+  "{n} entradas marcadas como recebidas.": "{n} incomes marked as received.",
+  "Nada a cobrar neste mês.": "Nothing to charge this month.",
+  "Já previsto em {mes}": "Already planned in {mes}",
+  "Gastos ainda não cobrados": "Expenses not charged yet",
+  "Marcar {n} como recebidas": "Mark {n} as received",
+  "Lançar cobrança dos gastos": "Add charge for the expenses",
+  "Já acertado": "Already settled",
+  "Gasto marcado como já acertado.": "Expense marked as already settled.",
+  "{n} gastos marcados como já acertados.": "{n} expenses marked as already settled."
 }

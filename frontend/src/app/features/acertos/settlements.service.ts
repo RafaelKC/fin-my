@@ -1,7 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
-import { PendingChargeItem, SettlementItem, SettlementRow } from './settlement.models';
+import {
+  ChargedItemRef,
+  PendingChargeItem,
+  SettlementItem,
+  SettlementRow,
+} from './settlement.models';
 import { PixConfig } from './cobranca/pix';
 
 /** Acesso à API de acertos (`/api/v1/settlements`, 004 research R3). */
@@ -22,6 +27,21 @@ export class SettlementsService {
   /** Gastos ainda não cobrados da tag até o mês (meses com A cobrar > 0), para o "Gerar cobrança". */
   pending(month: string, tagId: string): Observable<PendingChargeItem[]> {
     return this.api.get<PendingChargeItem[]>(`/settlements/${month}/tags/${tagId}/pending`);
+  }
+
+  /**
+   * "Já acertado": gastos que a pessoa já pagou por fora saem dos pendentes, sem mudar nenhum número; `settled: false`
+   * desfaz.
+   */
+  marcarAcertados(
+    tagId: string,
+    items: ChargedItemRef[],
+    settled = true,
+  ): Observable<{ affected: number }> {
+    return this.api.post<{ affected: number }>(`/settlements/tags/${tagId}/settled-items`, {
+      items,
+      settled,
+    });
   }
 
   /** Pix de quem cobra (chave, nome e cidade), para o QR Code do extrato. */

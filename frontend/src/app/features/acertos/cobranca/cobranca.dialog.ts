@@ -10,12 +10,16 @@ import { Icone } from '@/shared/ui/icone';
 import { problemMessage } from '../../../core/errors/problem-details';
 import { BrlPipe, formatBrl, monthLabel, today } from '../../../core/money';
 import { formatarData } from '../../mes/mes-logic';
+import { PendenciasService } from '../../mes/pendencias/pendencias.service';
 import { PendingChargeItem, SettlementRow } from '../settlement.models';
 import { SettlementsService } from '../settlements.service';
 import {
+  LinhaCobranca,
   agruparPorMes,
   chaveItem,
   intervaloDeMeses,
+  porData,
+  previstasDoMes,
   selecionados,
   totalCentavos,
 } from './cobranca-logic';
@@ -36,9 +40,11 @@ export interface CobrancaData {
 export type CobrancaResultado = { itens: PendingChargeItem[] } | null;
 
 /**
- * "Gerar cobrança" dos Acertos: lista os gastos ainda não cobrados da tag (o mês aberto e meses anteriores com A cobrar),
- * todos marcados. Com os marcados, compartilha o extrato (imagem com o QR Code do Pix já com o valor e o Pix copia e cola
- * como texto), copia o Pix ou lança a cobrança, que fica ligada a esses gastos.
+ * "Gerar cobrança" dos Acertos, a cobrança do mês da pessoa, em duas partes, tudo marcado:
+ * - Já previsto: Entradas da tag no mês ainda não recebidas (recorrências, cobranças lançadas antes);
+ * - Gastos ainda não cobrados: o mês aberto e meses anteriores com A cobrar.
+ * Com o que estiver marcado: compartilha o extrato (imagem com o QR Code do Pix já com o valor e o Pix copia e cola como
+ * texto), copia o Pix, lança a cobrança dos gastos (ligada a eles) ou marca as previstas como recebidas.
  */
 @Component({
   selector: 'app-cobranca-dialog',
@@ -60,12 +66,16 @@ export type CobrancaResultado = { itens: PendingChargeItem[] } | null;
         <p class="erro" role="alert" data-testid="cobranca-erro">{{ mensagem | t }}</p>
       } @else if (itens() === null) {
         <p role="status">{{ 'Carregando…' | t }}</p>
-      } @else if (itens()!.length === 0) {
+      } @else if (vazio()) {
         <p data-testid="cobranca-sem-itens">
-          {{
-            'Não há gastos pendentes para escolher. Você pode lançar a cobrança de {valor} mesmo assim.'
-              | t: { valor: (data.row.toChargeCents | brl) }
-          }}
+          @if (data.row.toChargeCents > 0) {
+            {{
+              'Não há gastos pendentes para escolher. Você pode lançar a cobrança de {valor} mesmo assim.'
+                | t: { valor: (data.row.toChargeCents | brl) }
+            }}
+          } @else {
+            {{ 'Nada a cobrar neste mês.' | t }}
+          }
         </p>
       } @else {
         <p class="ajuda">
@@ -73,17 +83,17 @@ export type CobrancaResultado = { itens: PendingChargeItem[] } | null;
         </p>
         <div class="barra">
           <span data-testid="cobranca-contagem">{{
-            '{n} de {total} marcados' | t: { n: marcados().size, total: itens()!.length }
+            '{n} de {total} marcados' | t: { n: marcados().size, total: quantidade() }
           }}</span>
           <button type="button" class="link" data-testid="cobranca-todos" (click)="alternarTodos()">
             {{ (todosMarcados() ? 'Desmarcar todos' : 'Marcar todos') | t }}
           </button>
         </div>
-        @for (g of grupos(); track g.month) {
-          <section class="grupo" [attr.data-mes]="g.month">
-            <h3>{{ rotuloMes(g.month) }}</h3>
+        @if (previstas().length > 0) {
+          <section class="grupo" data-testid="cobranca-previstas">
+            <h3>{{ 'Já previsto em {mes}' | t: { mes: rotuloMes(data.month) } }}</h3>
             <ul>
-              @for (i of g.itens; track chave(i)) {
+              @for (i of previstas(); track chave(i)) {
                 <li>
                   <label data-testid="cobranca-item">
                     <input
@@ -95,14 +105,42 @@ export type CobrancaResultado = { itens: PendingChargeItem[] } | null;
                       <span class="descricao">{{ i.description }}</span>
                       <span class="data">{{ formatarData(i.date) }}</span>
                     </span>
-                    <strong class="valor" [class.credito]="i.signedCents < 0">{{
-                      i.signedCents | brl
-                    }}</strong>
+                    <strong class="valor">{{ i.signedCents | brl }}</strong>
                   </label>
                 </li>
               }
             </ul>
           </section>
+        }
+        @if (itens()!.length > 0) {
+          @if (previstas().length > 0) {
+            <h3 class="parte">{{ 'Gastos ainda não cobrados' | t }}</h3>
+          }
+          @for (g of grupos(); track g.month) {
+            <section class="grupo" [attr.data-mes]="g.month">
+              <h3>{{ rotuloMes(g.month) }}</h3>
+              <ul>
+                @for (i of g.itens; track chave(i)) {
+                  <li>
+                    <label data-testid="cobranca-item">
+                      <input
+                        type="checkbox"
+                        [checked]="marcados().has(chave(i))"
+                        (change)="alternar(i)"
+                      />
+                      <span class="textos">
+                        <span class="descricao">{{ i.description }}</span>
+                        <span class="data">{{ formatarData(i.date) }}</span>
+                      </span>
+                      <strong class="valor" [class.credito]="i.signedCents < 0">{{
+                        i.signedCents | brl
+                      }}</strong>
+                    </label>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
         }
         <p class="total">
           <span>{{ 'Total' | t }}</span>
@@ -118,7 +156,7 @@ export type CobrancaResultado = { itens: PendingChargeItem[] } | null;
       }
     </div>
     <footer z-dialog-footer class="acoes">
-      @if (itens()?.length) {
+      @if (!vazio()) {
         <button
           z-button
           zType="outline"
@@ -145,17 +183,52 @@ export type CobrancaResultado = { itens: PendingChargeItem[] } | null;
             {{ 'Copiar Pix' | t }}
           </button>
         }
+        @if (previstasMarcadas().length > 0) {
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            class="botao"
+            data-testid="cobranca-recebidas"
+            [disabled]="marcando()"
+            (click)="marcarRecebidas()"
+          >
+            <app-icone nome="check" />
+            {{
+              (previstasMarcadas().length === 1
+                ? 'Marcar como recebida'
+                : 'Marcar {n} como recebidas'
+              ) | t: { n: previstasMarcadas().length }
+            }}
+          </button>
+        }
       }
-      <button
-        z-button
-        type="button"
-        class="botao principal"
-        data-testid="cobranca-lancar"
-        [disabled]="itens() === null || (itens()!.length > 0 && total() <= 0)"
-        (click)="lancar()"
-      >
-        {{ 'Lançar cobrança' | t }}
-      </button>
+      @if (escolhidos().length > 0) {
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          class="botao"
+          data-testid="cobranca-ja-acertado"
+          [disabled]="marcando()"
+          (click)="marcarAcertados()"
+        >
+          <app-icone nome="check_circle" />
+          {{ 'Já acertado' | t }}
+        </button>
+      }
+      @if (podeLancar()) {
+        <button
+          z-button
+          type="button"
+          class="botao principal"
+          data-testid="cobranca-lancar"
+          [disabled]="itens()!.length > 0 && totalCentavosGastos() <= 0"
+          (click)="lancar()"
+        >
+          {{ (previstas().length > 0 ? 'Lançar cobrança dos gastos' : 'Lançar cobrança') | t }}
+        </button>
+      }
     </footer>
   `,
 })
@@ -165,19 +238,39 @@ export class CobrancaDialog {
   private readonly service = inject(SettlementsService);
   private readonly compartilhamento = inject(CompartilharService);
   private readonly avisos = inject(Avisos);
+  private readonly pendencias = inject(PendenciasService);
 
   protected readonly itens = signal<PendingChargeItem[] | null>(null);
+  protected readonly previstas = signal<LinhaCobranca[]>([]);
+  protected readonly marcando = signal(false);
   protected readonly pix = signal<{ key: string; name: string; city: string } | null>(null);
   protected readonly marcados = signal<ReadonlySet<string>>(new Set());
   protected readonly erro = signal<string | null>(null);
   protected readonly gerando = signal(false);
 
   protected readonly grupos = computed(() => agruparPorMes(this.itens() ?? [], true));
+  /** Gastos marcados (o que "Lançar cobrança" cobra). */
   protected readonly escolhidos = computed(() => selecionados(this.itens() ?? [], this.marcados()));
-  protected readonly total = computed(() => totalCentavos(this.escolhidos()));
-  protected readonly todosMarcados = computed(
-    () => this.marcados().size === (this.itens()?.length ?? 0),
+  protected readonly previstasMarcadas = computed(() =>
+    selecionados(this.previstas(), this.marcados()),
   );
+  /** Tudo o que vai no extrato e no Pix: previstas e gastos marcados. */
+  private readonly linhasMarcadas = computed<LinhaCobranca[]>(() => [
+    ...this.previstasMarcadas(),
+    ...this.escolhidos(),
+  ]);
+  protected readonly totalCentavosGastos = computed(() => totalCentavos(this.escolhidos()));
+  protected readonly total = computed(() => totalCentavos(this.linhasMarcadas()));
+  protected readonly quantidade = computed(
+    () => this.previstas().length + (this.itens()?.length ?? 0),
+  );
+  protected readonly todosMarcados = computed(() => this.marcados().size === this.quantidade());
+  protected readonly vazio = computed(() => this.quantidade() === 0);
+  /** Lançar só faz sentido com gastos para cobrar, ou sem nada para escolher e com A cobrar (cobranças antigas). */
+  protected readonly podeLancar = computed(() => {
+    if (this.itens() === null) return false;
+    return this.itens()!.length > 0 || (this.vazio() && this.data.row.toChargeCents > 0);
+  });
 
   protected readonly chave = chaveItem;
   protected readonly formatarData = formatarData;
@@ -185,11 +278,14 @@ export class CobrancaDialog {
   constructor() {
     forkJoin({
       itens: this.service.pending(this.data.month, this.data.row.tagId),
+      doMes: this.service.items(this.data.month, this.data.row.tagId),
       pix: this.service.pix().pipe(catchError(() => of<PixConfig | null>(null))),
     }).subscribe({
-      next: ({ itens, pix }) => {
+      next: ({ itens, doMes, pix }) => {
+        const previstas = previstasDoMes(doMes, this.data.month);
         this.pix.set(pixCompleto(pix) ? pix : null);
-        this.marcados.set(new Set(itens.map(chaveItem)));
+        this.marcados.set(new Set([...previstas, ...itens].map(chaveItem)));
+        this.previstas.set(previstas);
         this.itens.set(itens);
       },
       error: (error: unknown) => this.erro.set(problemMessage(error)),
@@ -200,7 +296,7 @@ export class CobrancaDialog {
     return monthLabel(month);
   }
 
-  protected alternar(item: PendingChargeItem): void {
+  protected alternar(item: LinhaCobranca): void {
     const chave = chaveItem(item);
     this.marcados.update((atual) => {
       const novo = new Set(atual);
@@ -212,8 +308,73 @@ export class CobrancaDialog {
 
   protected alternarTodos(): void {
     this.marcados.set(
-      this.todosMarcados() ? new Set() : new Set((this.itens() ?? []).map(chaveItem)),
+      this.todosMarcados()
+        ? new Set()
+        : new Set([...this.previstas(), ...(this.itens() ?? [])].map(chaveItem)),
     );
+  }
+
+  /**
+   * "Já acertado": os gastos marcados já foram pagos por fora (ex.: antes de usar o app). Saem da lista e dos pendentes
+   * sem criar lançamento nem mudar nenhum número; o aviso oferece Desfazer.
+   */
+  protected marcarAcertados(): void {
+    const gastos = this.escolhidos();
+    if (gastos.length === 0 || this.marcando()) return;
+    const refs = gastos.map((i) => ({ type: i.type, id: i.id }));
+    const tagId = this.data.row.tagId;
+    this.marcando.set(true);
+    this.service.marcarAcertados(tagId, refs).subscribe({
+      next: () => {
+        this.marcando.set(false);
+        const tirados = new Set(gastos.map(chaveItem));
+        this.itens.update((lista) => (lista ?? []).filter((i) => !tirados.has(chaveItem(i))));
+        this.marcados.update((atual) => new Set([...atual].filter((k) => !tirados.has(k))));
+        const aviso = this.avisos.open(
+          gastos.length === 1
+            ? t('Gasto marcado como já acertado.')
+            : t('{n} gastos marcados como já acertados.', { n: gastos.length }),
+          'Desfazer',
+        );
+        aviso.onAction().subscribe(() => {
+          this.service.marcarAcertados(tagId, refs, false).subscribe(() => {
+            this.itens.update((lista) =>
+              [...(lista ?? []), ...gastos].sort(
+                (a, b) => a.month.localeCompare(b.month) || a.date.localeCompare(b.date),
+              ),
+            );
+            this.marcados.update((atual) => new Set([...atual, ...tirados]));
+          });
+        });
+      },
+      error: (error: unknown) => {
+        this.marcando.set(false);
+        this.avisos.open(problemMessage(error), undefined, { tom: 'erro' });
+      },
+    });
+  }
+
+  /** A pessoa pagou: as Entradas previstas marcadas viram Recebidas de uma vez (a tela dos acertos recarrega). */
+  protected marcarRecebidas(): void {
+    const ids = this.previstasMarcadas().map((i) => i.id);
+    if (ids.length === 0 || this.marcando()) return;
+    this.marcando.set(true);
+    this.pendencias.bulk(ids, 'settle').subscribe({
+      next: () => {
+        this.avisos.open(
+          ids.length === 1
+            ? t('Entrada marcada como recebida.')
+            : t('{n} entradas marcadas como recebidas.', { n: ids.length }),
+          undefined,
+          { tom: 'sucesso' },
+        );
+        this.ref.close(null);
+      },
+      error: (error: unknown) => {
+        this.marcando.set(false);
+        this.avisos.open(problemMessage(error), undefined, { tom: 'erro' });
+      },
+    });
   }
 
   protected lancar(): void {
@@ -273,7 +434,7 @@ export class CobrancaDialog {
   }
 
   private dadosExtrato(codigo: string | null): DadosExtrato {
-    const escolhidos = this.escolhidos();
+    const escolhidos = this.linhasMarcadas();
     const [de, ate] = intervaloDeMeses(escolhidos) ?? [this.data.month, this.data.month];
     const pix = this.pix();
     return {
@@ -287,7 +448,7 @@ export class CobrancaDialog {
       grupos: agruparPorMes(escolhidos).map((g) => ({
         titulo: monthLabel(g.month),
         subtotal: formatBrl(totalCentavos(g.itens)),
-        linhas: g.itens.map((i) => ({
+        linhas: porData(g.itens).map((i) => ({
           descricao: i.description,
           data: formatarData(i.date),
           valor: formatBrl(i.signedCents),
