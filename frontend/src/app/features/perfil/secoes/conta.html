@@ -37,6 +37,8 @@
   </form>
 </section>
 
+<app-pix-cobrancas />
+
 <section class="secao" aria-labelledby="titulo-senha">
   <h2 id="titulo-senha">{{ 'Trocar senha' | t }}</h2>
   <form class="form" [formGroup]="formSenha" (ngSubmit)="trocarSenha()" novalidate>

@@ -24,6 +24,8 @@ class MainActivity : BridgeActivity() {
         registerPlugin(AppPlugin::class.java)
         // Perfil › App Android › Atualizar: baixa o APK da Release e pede para instalar.
         registerPlugin(br.app.finmy.update.AppUpdatePlugin::class.java)
+        // Acertos › Gerar cobrança: compartilha o extrato (PNG) com o Pix copia e cola como texto.
+        registerPlugin(br.app.finmy.share.ShareImagePlugin::class.java)
         super.onCreate(savedInstanceState)
         pedirPermissaoDeNotificacao()
         // Depois de uma atualização o Android pode não ter religado o leitor de notificações de banco.

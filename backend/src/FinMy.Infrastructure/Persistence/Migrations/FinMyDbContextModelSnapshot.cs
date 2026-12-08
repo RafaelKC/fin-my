@@ -40,6 +40,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<Guid?>("ChargedByEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("charged_by_entry_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -181,6 +185,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "CategoryId")
                         .HasDatabaseName("ix_card_purchases_tenant_id_category_id");
+
+                    b.HasIndex("TenantId", "ChargedByEntryId")
+                        .HasDatabaseName("ix_card_purchases_tenant_id_charged_by_entry_id")
+                        .HasFilter("charged_by_entry_id IS NOT NULL");
 
                     b.HasIndex("TenantId", "CreditCardId")
                         .HasDatabaseName("ix_card_purchases_tenant_id_credit_card_id");
@@ -902,6 +910,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<Guid?>("ChargedByEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("charged_by_entry_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1019,6 +1031,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "CategoryId")
                         .HasDatabaseName("ix_entries_tenant_id_category_id");
+
+                    b.HasIndex("TenantId", "ChargedByEntryId")
+                        .HasDatabaseName("ix_entries_tenant_id_charged_by_entry_id")
+                        .HasFilter("charged_by_entry_id IS NOT NULL");
 
                     b.HasIndex("TenantId", "DescriptionNormalized")
                         .HasDatabaseName("ix_entries_tenant_id_description_normalized");
@@ -1461,6 +1477,21 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
+
+                    b.Property<string>("PixCity")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("pix_city");
+
+                    b.Property<string>("PixKey")
+                        .HasMaxLength(77)
+                        .HasColumnType("character varying(77)")
+                        .HasColumnName("pix_key");
+
+                    b.Property<string>("PixName")
+                        .HasMaxLength(25)
+                        .HasColumnType("character varying(25)")
+                        .HasColumnName("pix_name");
 
                     b.Property<Guid>("SecurityStamp")
                         .HasColumnType("uuid")

@@ -99,6 +99,23 @@ async function simular(page: Page): Promise<object[]> {
   await page.route('**/api/v1/settlements/2026-03/tags/t-bruna/items', (route) =>
     route.fulfill({ json: itens }),
   );
+  await page.route('**/api/v1/settlements/2026-03/tags/t-bruna/pending', (route) =>
+    route.fulfill({
+      json: itens
+        .filter((i) => i.group === 'spent')
+        .map(({ type, id, description, date, signedCents }) => ({
+          type,
+          id,
+          description,
+          date,
+          month: '2026-03',
+          signedCents,
+        })),
+    }),
+  );
+  await page.route('**/api/v1/me/pix', (route) =>
+    route.fulfill({ json: { key: 'lia@exemplo.com', name: 'Lia Souza', city: 'Curitiba' } }),
+  );
   await page.route('**/api/v1/entries', async (route) => {
     const req = route.request();
     if (req.method() !== 'POST') return route.fulfill({ json: [] });
@@ -180,16 +197,27 @@ test.describe('acertos (US2, US3) — API simulada', () => {
     await expect(b.getByTestId('item')).toHaveCount(2);
   });
 
-  test('US3.1/US3.4: "Gerar cobrança" abre o formulário pré-preenchido; salvar zera A cobrar', async ({
+  test('US3.1/US3.4: "Gerar cobrança" escolhe os gastos, abre o formulário pré-preenchido e salvar zera A cobrar', async ({
     page,
   }) => {
     const envios = await simular(page);
     await page.goto('/acertos/2026-03');
     await cartao(page, 'Bruna').getByTestId('gerar-cobranca').click();
 
+    // Todos os gastos pendentes vêm marcados; o crédito entra negativo.
+    const itensCobranca = page.getByTestId('cobranca-item');
+    await expect(itensCobranca).toHaveCount(4);
+    await expect(page.getByTestId('cobranca-total')).toContainText('200,00');
+    await expect(page.getByTestId('cobranca-copiar-pix')).toBeVisible();
+    for (const nome of ['Ifood', 'Uber', 'Estorno']) {
+      await itensCobranca.filter({ hasText: nome }).getByRole('checkbox').uncheck();
+    }
+    await expect(page.getByTestId('cobranca-total')).toContainText('40,00');
+    await page.getByTestId('cobranca-lancar').click();
+
     // hoje é 10/03/2026 (mês dos acertos): data = hoje
     await expect(page.locator('#lancamento-descricao')).toHaveValue('Bruna — acerto 03/2026');
-    await expect(page.locator('#amount-field')).toHaveValue(/20,00/);
+    await expect(page.locator('#amount-field')).toHaveValue(/40,00/);
     await expect(page.locator('#lancamento-data')).toHaveValue('10/03/2026');
     await expect(page.locator('#lancamento-carteira')).toHaveValue('w-azul');
     expect(envios).toHaveLength(0); // nada é salvo sem "Salvar"
@@ -205,9 +233,32 @@ test.describe('acertos (US2, US3) — API simulada', () => {
       date: '2026-03-10',
       status: 'planned',
       tagIds: ['t-bruna'],
+      chargedItems: [{ type: 'expense', id: 'e1' }],
     });
     await expect(cartao(page, 'Bruna').getByTestId('a-cobrar')).toContainText('0,00');
     await expect(cartao(page, 'Bruna').getByTestId('gerar-cobranca')).toHaveCount(0);
+  });
+
+  test('compartilhar o extrato no computador baixa a imagem e copia o Pix copia e cola', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await simular(page);
+    await page.goto('/acertos/2026-03');
+    await cartao(page, 'Bruna').getByTestId('gerar-cobranca').click();
+    await expect(page.getByTestId('cobranca-total')).toContainText('200,00');
+
+    const download = page.waitForEvent('download');
+    await page.getByTestId('cobranca-compartilhar').click();
+    const arquivo = await download;
+    expect(arquivo.suggestedFilename()).toBe('cobranca-Bruna-2026-03.png');
+    if (process.env['E2E_EXTRATO']) await arquivo.saveAs(process.env['E2E_EXTRATO']);
+
+    const pix = await page.evaluate(() => navigator.clipboard.readText());
+    expect(pix).toMatch(
+      /^000201.*br\.gov\.bcb\.pix.*lia@exemplo\.com.*5406200\.00.*5909Lia Souza6008Curitiba.*6304[0-9A-F]{4}$/,
+    );
   });
 
   test('as setas trocam de mês', async ({ page }) => {
@@ -273,11 +324,15 @@ test.describe('acertos (US2, US3, FR-011) — stack real', () => {
     await b.getByTestId('numero-spent').click();
     await expect(b.getByTestId('item')).toHaveCount(4);
 
-    // US3.1/US3.2: mês que não é o de hoje → dia 1; salvar zera A cobrar
+    // US3.1/US3.2: mês que não é o de hoje → dia 1; salvar zera A cobrar. As cobranças antigas não dizem que gastos
+    // cobriram: o mês tem A cobrar, então os 4 gastos aparecem, e o valor digitado prevalece (US3.4).
     await b.getByTestId('gerar-cobranca').click();
+    await expect(page.getByTestId('cobranca-item')).toHaveCount(4);
+    await page.getByTestId('cobranca-lancar').click();
     await expect(page.locator('#lancamento-descricao')).toHaveValue('Bruna — acerto 03/2026');
-    await expect(page.locator('#amount-field')).toHaveValue(/20,00/);
+    await expect(page.locator('#amount-field')).toHaveValue(/200,00/);
     await expect(page.locator('#lancamento-data')).toHaveValue('01/03/2026');
+    await page.locator('#amount-field').fill('20,00');
     await page.getByTestId('salvar').click();
     await expect(b.getByTestId('a-cobrar')).toContainText('0,00');
     await expect(b.getByTestId('gerar-cobranca')).toHaveCount(0);

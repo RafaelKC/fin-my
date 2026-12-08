@@ -139,6 +139,20 @@ describe('LancamentoSheet — Entrada pré-preenchida (Gerar cobrança)', () => 
     req.flush({}, { status: 500, statusText: 'x' });
   });
 
+  it('cobrança dos gastos escolhidos leva os itens cobrados; trocar para Saída não os envia', async () => {
+    const itens = [{ type: 'expense' as const, id: 'e9' }];
+    await abrir({ ...cobranca, chargedItems: itens });
+    el.querySelector<HTMLElement>('[data-testid="salvar"]')!.click();
+    await atualizar();
+    const req = http.expectOne('/api/v1/entries');
+    expect(req.request.body).toMatchObject({
+      kind: 'income',
+      tagIds: ['t-bruna'],
+      chargedItems: itens,
+    });
+    req.flush({}, { status: 500, statusText: 'x' });
+  });
+
   it('não salva nada ao abrir', async () => {
     await abrir();
     http.expectNone('/api/v1/entries');

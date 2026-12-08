@@ -9,6 +9,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { TenantDto, UserDto } from '../../../core/auth/session';
 import { asProblem, mensagemDoCampo, problemMessage } from '../../../core/errors/problem-details';
 import { mensagemDeCampo } from './mensagem-de-campo';
+import { PixCobrancas } from './pix-cobrancas';
 
 export const NOME_MAX = 60;
 export const SENHA_MIN = 8;
@@ -16,11 +17,11 @@ export const SENHA_MAX = 128;
 
 type CampoSenha = 'currentPassword' | 'newPassword';
 
-/** Perfil › Conta (`/perfil/conta`, US5): e-mail, nome, trocar senha e sair. */
+/** Perfil › Conta (`/perfil/conta`, US5): e-mail, nome, Pix das cobranças, trocar senha e sair. */
 @Component({
   selector: 'app-perfil-conta',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, ZardButtonComponent, CampoDirective, ReactiveFormsModule, Icone],
+  imports: [TPipe, ZardButtonComponent, CampoDirective, ReactiveFormsModule, Icone, PixCobrancas],
   templateUrl: './conta.html',
   styleUrl: './secao.scss',
 })

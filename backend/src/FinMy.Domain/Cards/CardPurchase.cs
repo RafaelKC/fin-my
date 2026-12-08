@@ -233,6 +233,11 @@ public sealed class CardPurchase : TenantEntity
 
     public void ChangeSettlementTag(Guid? tagId) => SettlementTagId = tagId;
 
+    /// <summary>Cobrança (Entrada com a mesma Tag de acerto) que já cobrou esta compra; só vale enquanto a cobrança existir.</summary>
+    public Guid? ChargedByEntryId { get; private set; }
+
+    public void MarkCharged(Guid chargeEntryId) => ChargedByEntryId = chargeEntryId;
+
     public void ChangeSplitGroup(Guid? splitGroupId) => SplitGroupId = splitGroupId;
 
     public void ChangeReconciled(bool reconciled) => Reconciled = reconciled;

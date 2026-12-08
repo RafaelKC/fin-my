@@ -108,6 +108,10 @@ internal sealed class CardPurchaseConfiguration : IEntityTypeConfiguration<CardP
             .HasFilter("deleted_at IS NULL AND recurrence_id IS NOT NULL");
         builder.HasIndex(p => new { p.TenantId, p.SettlementTagId });
 
+        // Cobrança que já cobrou a compra: sem FK, porque a cobrança é excluída só logicamente e o vínculo
+        // vale enquanto ela existir (a leitura confere).
+        builder.HasIndex(p => new { p.TenantId, p.ChargedByEntryId }).HasFilter("charged_by_entry_id IS NOT NULL");
+
         builder.HasOne<Category>().WithMany()
             .HasForeignKey(nameof(CardPurchase.TenantId), nameof(CardPurchase.CategoryId))
             .HasPrincipalKey(nameof(Category.TenantId), nameof(Category.Id))

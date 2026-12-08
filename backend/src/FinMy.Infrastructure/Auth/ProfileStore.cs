@@ -53,6 +53,26 @@ public sealed class ProfileStore(FinMyDbContext db) : IProfileStore
         return tenant is null ? null : new MeResult(UserSummary.From(user), tenant);
     }
 
+    public Task<PixSettings?> GetPixAsync(Guid userId, CancellationToken cancellationToken)
+        => db.Set<User>().AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new PixSettings(u.PixKey, u.PixName, u.PixCity))
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<PixSettings?> UpdatePixAsync(Guid userId, PixSettings pix, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pix);
+        var user = await db.Set<User>().SingleOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null)
+        {
+            return null;
+        }
+
+        user.ChangePix(pix.Key, pix.Name, pix.City, now);
+        await db.SaveChangesAsync(cancellationToken);
+        return new PixSettings(user.PixKey, user.PixName, user.PixCity);
+    }
+
     public Task<string?> GetPasswordHashAsync(Guid userId, CancellationToken cancellationToken)
         => db.Set<User>().AsNoTracking().Where(u => u.Id == userId).Select(u => (string?)u.PasswordHash).SingleOrDefaultAsync(cancellationToken);
 

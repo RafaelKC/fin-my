@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
-import { SettlementItem, SettlementRow } from './settlement.models';
+import { PendingChargeItem, SettlementItem, SettlementRow } from './settlement.models';
+import { PixConfig } from './cobranca/pix';
 
 /** Acesso à API de acertos (`/api/v1/settlements`, 004 research R3). */
 @Injectable({ providedIn: 'root' })
@@ -16,5 +17,19 @@ export class SettlementsService {
   /** Lançamentos que compõem os números da tag no mês (`spent` e `charged`). */
   items(month: string, tagId: string): Observable<SettlementItem[]> {
     return this.api.get<SettlementItem[]>(`/settlements/${month}/tags/${tagId}/items`);
+  }
+
+  /** Gastos ainda não cobrados da tag até o mês (meses com A cobrar > 0), para o "Gerar cobrança". */
+  pending(month: string, tagId: string): Observable<PendingChargeItem[]> {
+    return this.api.get<PendingChargeItem[]>(`/settlements/${month}/tags/${tagId}/pending`);
+  }
+
+  /** Pix de quem cobra (chave, nome e cidade), para o QR Code do extrato. */
+  pix(): Observable<PixConfig> {
+    return this.api.get<PixConfig>('/me/pix');
+  }
+
+  salvarPix(pix: PixConfig): Observable<PixConfig> {
+    return this.api.put<PixConfig>('/me/pix', pix);
   }
 }

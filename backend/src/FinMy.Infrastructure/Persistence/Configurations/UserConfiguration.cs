@@ -21,6 +21,9 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.DateFormat).HasMaxLength(10).IsRequired().HasDefaultValue(UserPreferences.Default.DateFormat);
         builder.Property(u => u.DecimalSeparator).HasMaxLength(5).IsRequired().HasDefaultValue(UserPreferences.Default.DecimalSeparator);
         builder.Ignore(u => u.Preferences);
+        builder.Property(u => u.PixKey).HasMaxLength(PixSettings.KeyMaxLength);
+        builder.Property(u => u.PixName).HasMaxLength(PixSettings.NameMaxLength);
+        builder.Property(u => u.PixCity).HasMaxLength(PixSettings.CityMaxLength);
         builder.Property(u => u.CreatedAt).IsRequired();
         builder.Property(u => u.UpdatedAt).IsRequired();
 

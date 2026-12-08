@@ -16,7 +16,11 @@ public sealed record EntryCreateRequest(
     string? ReferenceMonth,
     string? Notes,
     IReadOnlyList<Guid>? TagIds = null,
-    Guid? CategoryId = null);
+    Guid? CategoryId = null,
+    IReadOnlyList<ChargedItemRequest>? ChargedItems = null);
+
+/// <summary>Gasto que a cobrança cobre (<c>type</c>: <c>expense</c> ou <c>card_purchase</c>).</summary>
+public sealed record ChargedItemRequest(string? Type, Guid Id);
 
 /// <summary>Corpo de <c>PUT /entries/{id}</c> (<c>EntryUpdate</c>).</summary>
 public sealed record EntryUpdateRequest(

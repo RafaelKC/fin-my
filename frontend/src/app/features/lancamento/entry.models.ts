@@ -22,6 +22,8 @@ export interface EntryCreate {
   tagIds?: string[];
   /** Categoria; nula = a padrão do tipo ("Entrada" ou "Saída"). */
   categoryId?: string | null;
+  /** Só em cobranças (Entrada com tag de acerto): os gastos que ela cobra. */
+  chargedItems?: { type: 'expense' | 'card_purchase'; id: string }[];
 }
 
 /** `EntryUpdate` do contrato: todos os campos mais a `version` lida. */

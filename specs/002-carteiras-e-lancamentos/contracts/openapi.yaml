@@ -407,6 +407,18 @@ components:
         status: { $ref: '#/components/schemas/EntryStatus', description: 'ausente → FR-012' }
         referenceMonth: { type: string, description: 'AAAA-MM; ausente → mês da data' }
         notes: { type: [string, 'null'], maxLength: 500 }
+        chargedItems:
+          description: >-
+            Só em cobranças (Entrada com tag de acerto, 004): os gastos da tag que ela cobra. Saem dos pendentes do
+            "Gerar cobrança" enquanto a cobrança existir. Erros: 422 `charge.needs_settlement_income`, 404
+            `charge.item_not_found`, 409 `charge.already_charged`.
+          type: array
+          items:
+            type: object
+            required: [type, id]
+            properties:
+              type: { type: string, enum: [expense, card_purchase] }
+              id: { type: string, format: uuid }
     EntryUpdate:
       type: object
       required: [kind, description, amount, date, walletId, status, version]

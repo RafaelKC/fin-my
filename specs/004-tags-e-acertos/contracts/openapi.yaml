@@ -127,6 +127,36 @@ paths:
                     received: { type: [boolean, 'null'] }
                     creditCardId: { type: [string, 'null'], format: uuid }
 
+  /settlements/{month}/tags/{tagId}/pending:
+    get:
+      summary: Gastos ainda não cobrados que o "Gerar cobrança" oferece
+      description: >-
+        Saídas e compras da tag que nenhuma cobrança existente cobre (`chargedItems` do `POST /entries`), nos meses
+        ≤ `month` que ainda têm A cobrar > 0. Meses já cobrados por inteiro ficam de fora, inclusive os cobrados antes
+        do vínculo existir. Ordem: mês, data, criação.
+      parameters:
+        - { $ref: '#/components/parameters/Month' }
+        - { name: tagId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [type, id, description, date, month, signedCents]
+                  properties:
+                    type: { type: string, enum: [expense, card_purchase] }
+                    id: { type: string, format: uuid }
+                    description: { type: string }
+                    date: { type: string, format: date }
+                    month: { type: string, description: 'AAAA-MM em que conta nos acertos (Mês de referência ou vencimento da fatura)' }
+                    signedCents: { type: integer, description: 'crédito de compra negativo' }
+                    creditCardId: { type: [string, 'null'], format: uuid }
+        '404': { description: 'tag inexistente ou de outro Espaço' }
+        '422': { description: 'month.invalid' }
+
   /entries/split:
     post:
       summary: Saída dividida (FR-012/FR-013) — cria uma Saída por parte

@@ -58,3 +58,45 @@ public sealed class GetSettlementItemsHandler(ISettlementReader reader, ITagStor
         return await reader.ReadItemsAsync(tagId, parsed, cancellationToken);
     }
 }
+
+/// <summary>
+/// <c>GET /settlements/{month}/tags/{tagId}/pending</c>: o que o "Gerar cobrança" oferece. São os gastos da tag que nenhuma
+/// cobrança cobre, nos meses ≤ o pedido que ainda têm A cobrar &gt; 0. Meses já cobrados por inteiro (inclusive com cobranças
+/// de antes do vínculo, que não dizem quais gastos cobriram) ficam de fora.
+/// </summary>
+public sealed class GetPendingChargeItemsHandler(ISettlementReader reader, ITagStore tags)
+{
+    public async Task<IReadOnlyList<PendingChargeItem>> HandleAsync(string? month, Guid tagId, CancellationToken cancellationToken)
+    {
+        _ = await tags.FindAsync(tagId, cancellationToken) ?? throw new DomainException(TagErrors.NotFound);
+        var parsed = SettlementMonth.Parse(month);
+
+        var data = (await reader.ReadAsync(parsed, cancellationToken)).FirstOrDefault(t => t.TagId == tagId);
+        if (data is null)
+        {
+            return [];
+        }
+
+        var months = data.Months
+            .Where(kv => kv.Key <= parsed && SettlementCalculator.ForMonth(kv.Value).ToChargeCents > 0)
+            .Select(kv => kv.Key)
+            .ToList();
+        return await reader.ReadUnchargedAsync(tagId, months, cancellationToken);
+    }
+}
+
+/// <summary>Erros estáveis do vínculo entre a cobrança e os gastos que ela cobra.</summary>
+public static class ChargeErrors
+{
+    public static readonly DomainError NeedsSettlementIncome = Invalid(
+        "charge.needs_settlement_income", "chargedItems", "Só uma Entrada com tag de acerto pode cobrar gastos.");
+
+    public static readonly DomainError ItemNotFound = new(
+        "charge.item_not_found", "Algum gasto escolhido não existe mais ou não é desta tag. Recarregue.", DomainErrorKind.NotFound);
+
+    public static readonly DomainError AlreadyCharged = new(
+        "charge.already_charged", "Algum gasto escolhido já está em outra cobrança. Recarregue.", DomainErrorKind.Conflict);
+
+    private static DomainError Invalid(string code, string field, string message) =>
+        new(code, message, DomainErrorKind.Validation, new Dictionary<string, string[]> { [field] = [message] });
+}

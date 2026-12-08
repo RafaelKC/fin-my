@@ -44,6 +44,14 @@ public sealed record SettlementItemResponse(
         item.CreditCardId);
 }
 
+/// <summary>Gasto ainda não cobrado que o "Gerar cobrança" oferece; <c>month</c> é o mês em que ele conta nos acertos.</summary>
+public sealed record PendingChargeItemResponse(
+    string Type, Guid Id, string Description, DateOnly Date, string Month, long SignedCents, Guid? CreditCardId)
+{
+    public static PendingChargeItemResponse From(PendingChargeItem item) => new(
+        item.Type, item.Id, item.Description, item.Date, item.Month.ToString(), item.SignedCents, item.CreditCardId);
+}
+
 /// <summary>Acertos por Tag de acerto (004 US2): <c>/settlements/*</c> de contracts/openapi.yaml.</summary>
 public sealed class SettlementEndpoints : IEndpointModule
 {
@@ -65,6 +73,13 @@ public sealed class SettlementEndpoints : IEndpointModule
             var items = await handler.HandleAsync(month, tagId, cancellationToken);
             http.Response.Headers.CacheControl = "no-store";
             return Results.Ok(items.Select(SettlementItemResponse.From));
+        });
+
+        group.MapGet("/{month}/tags/{tagId:guid}/pending", async (string month, Guid tagId, GetPendingChargeItemsHandler handler, HttpContext http, CancellationToken cancellationToken) =>
+        {
+            var items = await handler.HandleAsync(month, tagId, cancellationToken);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(items.Select(PendingChargeItemResponse.From));
         });
     }
 }

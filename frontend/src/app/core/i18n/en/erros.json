@@ -98,5 +98,8 @@
   "Valor inválido.": "Invalid amount.",
   "Você não tem permissão para fazer isso.": "You don't have permission to do this.",
   "E-mail ou senha incorretos": "Incorrect email or password",
-  "Dados inválidos.": "Invalid data."
+  "Dados inválidos.": "Invalid data.",
+  "Só uma Entrada com tag de acerto pode cobrar gastos.": "Only an income with a settlement tag can charge expenses.",
+  "Algum gasto escolhido não existe mais ou não é desta tag. Recarregue.": "A chosen expense no longer exists or isn't from this tag. Reload.",
+  "Algum gasto escolhido já está em outra cobrança. Recarregue.": "A chosen expense is already in another charge. Reload."
 }

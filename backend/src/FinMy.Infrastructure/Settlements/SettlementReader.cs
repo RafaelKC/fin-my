@@ -121,6 +121,54 @@ public sealed class SettlementReader(FinMyDbContext db) : ISettlementReader
             .ToList();
     }
 
+    public async Task<IReadOnlyList<PendingChargeItem>> ReadUnchargedAsync(
+        Guid tagId, IReadOnlyCollection<YearMonth> months, CancellationToken cancellationToken)
+    {
+        if (months.Count == 0)
+        {
+            return [];
+        }
+
+        var firsts = months.Select(m => m.FirstDay).ToList();
+
+        // A cobrança só cobre enquanto existe: excluída (filtro de exclusão lógica) devolve o gasto aos pendentes.
+        var charges = db.Set<Entry>().Where(c => c.Kind == EntryKind.Income);
+
+        var entries = await db.Set<Entry>().AsNoTracking()
+            .Where(e => e.SettlementTagId == tagId && e.Kind == EntryKind.Expense && firsts.Contains(e.ReferenceMonth))
+            .Where(e => e.ChargedByEntryId == null || !charges.Any(c => c.Id == e.ChargedByEntryId))
+            .Select(e => new { e.Id, e.Description, e.EntryDate, e.ReferenceMonth, e.AmountCents, e.CreatedAt })
+            .ToListAsync(cancellationToken);
+
+        var purchases = await db.Set<CardPurchase>().AsNoTracking()
+            .Where(p => p.SettlementTagId == tagId)
+            .Where(p => p.ChargedByEntryId == null || !charges.Any(c => c.Id == p.ChargedByEntryId))
+            .Join(db.Set<Invoice>().AsNoTracking().Where(i => firsts.Contains(i.DueMonth)), p => p.InvoiceId, i => i.Id, (p, i) => new { p, i.DueMonth })
+            .ToListAsync(cancellationToken);
+
+        var items = new List<(PendingChargeItem Item, DateTimeOffset CreatedAt)>();
+        items.AddRange(entries.Select(e => (
+            new PendingChargeItem("expense", e.Id, e.Description, e.EntryDate, YearMonth.From(e.ReferenceMonth), e.AmountCents, null), e.CreatedAt)));
+        items.AddRange(purchases.Select(r => (
+            new PendingChargeItem(
+                "card_purchase",
+                r.p.Id,
+                r.p.DisplayDescription,
+                r.p.PurchaseDate,
+                YearMonth.From(r.DueMonth),
+                r.p.Nature == PurchaseNature.Credit ? -r.p.AmountCents : r.p.AmountCents,
+                r.p.CreditCardId),
+            r.p.CreatedAt)));
+
+        return items
+            .OrderBy(i => i.Item.Month)
+            .ThenBy(i => i.Item.Date)
+            .ThenBy(i => i.CreatedAt)
+            .ThenBy(i => i.Item.Id)
+            .Select(i => i.Item)
+            .ToList();
+    }
+
     private sealed class Sums
     {
         public long Expense { get; set; }
