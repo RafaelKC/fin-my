@@ -203,10 +203,14 @@ test('troca de senha em um aparelho derruba o outro na próxima ação', async (
   await a.getByRole('button', { name: 'Trocar senha' }).click();
   await expect(a.getByTestId('senha-trocada')).toBeVisible();
 
-  // Aparelho B: a próxima ação autenticada cai no login (ao abrir Perfil › Integrações, a lista de aplicativos
-  // conectados já é uma).
+  // Aparelho B: a próxima ação autenticada cai no login. No computador o Perfil já abre em Conta, cuja seção "Pix
+  // para cobranças" carrega da API (já é uma); no celular, abrir Integrações (aplicativos conectados) é. O clique pode
+  // nem acontecer: a página já foi para o login.
   await irPara(b, 'Perfil');
-  await b.getByTestId('perfil-secao-integracoes').click();
+  await b
+    .getByTestId('perfil-secao-integracoes')
+    .click({ timeout: 5000 })
+    .catch(() => undefined);
   await expect(b).toHaveURL(/\/entrar/);
 
   // Aparelho A segue logado.
