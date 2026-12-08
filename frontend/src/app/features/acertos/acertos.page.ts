@@ -35,6 +35,7 @@ import { SettlementsService } from './settlements.service';
 import { CobrancaData, CobrancaDialog, CobrancaResultado } from './cobranca/cobranca.dialog';
 import { montarCobrancaDosItens } from './cobranca/cobranca-logic';
 import { Dialogo } from '@/shared/ui/dialogo';
+import { PendenciasService } from '../mes/pendencias/pendencias.service';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { TPipe, t, traduzivel } from '@/core/i18n';
 
@@ -71,6 +72,7 @@ export class AcertosPage {
   private readonly entries = inject(EntriesService);
   private readonly exclusao = inject(ExclusaoService);
   private readonly dialogo = inject(Dialogo);
+  private readonly pendencias = inject(PendenciasService);
   private readonly recarregar$ = new Subject<void>();
 
   protected readonly mes = signal('');
@@ -144,7 +146,13 @@ export class AcertosPage {
     });
 
     // O que muda um lançamento (inclusive a cobrança gerada aqui) refaz os números.
-    merge(this.entries.criados$, this.entries.alterados$, this.exclusao.mudou$)
+    // ... e as previstas marcadas como recebidas no "Gerar cobrança" (lote de pendências).
+    merge(
+      this.entries.criados$,
+      this.entries.alterados$,
+      this.exclusao.mudou$,
+      this.pendencias.alteradas$,
+    )
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.recarregar$.next());
   }

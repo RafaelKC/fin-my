@@ -25,9 +25,12 @@ export function montarCobranca(row: SettlementRow, month: string, hoje: string):
   };
 }
 
-/** "Gerar cobrança" só aparece com A cobrar > 0 (US3.3). */
+/**
+ * "Gerar cobrança" aparece com A cobrar > 0 (US3.3) ou com Entradas da tag no mês ainda não recebidas (Cobrado >
+ * Recebido): recorrências e cobranças já lançadas entram na cobrança do mês, com extrato e Pix.
+ */
 export function podeGerarCobranca(row: SettlementRow): boolean {
-  return row.toChargeCents > 0;
+  return row.toChargeCents > 0 || row.chargedCents > row.receivedCents;
 }
 
 /**

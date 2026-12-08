@@ -204,15 +204,18 @@ test.describe('acertos (US2, US3) — API simulada', () => {
     await page.goto('/acertos/2026-03');
     await cartao(page, 'Bruna').getByTestId('gerar-cobranca').click();
 
-    // Todos os gastos pendentes vêm marcados; o crédito entra negativo.
+    // Tudo vem marcado: a Entrada prevista "Bruna" (150,00) e os 4 gastos pendentes (o crédito entra negativo).
     const itensCobranca = page.getByTestId('cobranca-item');
-    await expect(itensCobranca).toHaveCount(4);
-    await expect(page.getByTestId('cobranca-total')).toContainText('200,00');
+    await expect(itensCobranca).toHaveCount(5);
+    await expect(page.getByTestId('cobranca-previstas')).toContainText('Bruna');
+    await expect(page.getByTestId('cobranca-previstas')).not.toContainText('Bruna Pix');
+    await expect(page.getByTestId('cobranca-total')).toContainText('350,00');
     await expect(page.getByTestId('cobranca-copiar-pix')).toBeVisible();
     for (const nome of ['Ifood', 'Uber', 'Estorno']) {
       await itensCobranca.filter({ hasText: nome }).getByRole('checkbox').uncheck();
     }
-    await expect(page.getByTestId('cobranca-total')).toContainText('40,00');
+    await expect(page.getByTestId('cobranca-total')).toContainText('190,00');
+    // Lançar cobra só os gastos: a prevista já existe.
     await page.getByTestId('cobranca-lancar').click();
 
     // hoje é 10/03/2026 (mês dos acertos): data = hoje
@@ -236,7 +239,8 @@ test.describe('acertos (US2, US3) — API simulada', () => {
       chargedItems: [{ type: 'expense', id: 'e1' }],
     });
     await expect(cartao(page, 'Bruna').getByTestId('a-cobrar')).toContainText('0,00');
-    await expect(cartao(page, 'Bruna').getByTestId('gerar-cobranca')).toHaveCount(0);
+    // Ainda há Entradas previstas no mês: o botão continua, para a cobrança do mês.
+    await expect(cartao(page, 'Bruna').getByTestId('gerar-cobranca')).toBeVisible();
   });
 
   test('compartilhar o extrato no computador baixa a imagem e copia o Pix copia e cola', async ({
@@ -247,7 +251,7 @@ test.describe('acertos (US2, US3) — API simulada', () => {
     await simular(page);
     await page.goto('/acertos/2026-03');
     await cartao(page, 'Bruna').getByTestId('gerar-cobranca').click();
-    await expect(page.getByTestId('cobranca-total')).toContainText('200,00');
+    await expect(page.getByTestId('cobranca-total')).toContainText('350,00');
 
     const download = page.waitForEvent('download');
     await page.getByTestId('cobranca-compartilhar').click();
@@ -257,7 +261,7 @@ test.describe('acertos (US2, US3) — API simulada', () => {
 
     const pix = await page.evaluate(() => navigator.clipboard.readText());
     expect(pix).toMatch(
-      /^000201.*br\.gov\.bcb\.pix.*lia@exemplo\.com.*5406200\.00.*5909Lia Souza6008Curitiba.*6304[0-9A-F]{4}$/,
+      /^000201.*br\.gov\.bcb\.pix.*lia@exemplo\.com.*5406350\.00.*5909Lia Souza6008Curitiba.*6304[0-9A-F]{4}$/,
     );
   });
 
@@ -327,7 +331,7 @@ test.describe('acertos (US2, US3, FR-011) — stack real', () => {
     // US3.1/US3.2: mês que não é o de hoje → dia 1; salvar zera A cobrar. As cobranças antigas não dizem que gastos
     // cobriram: o mês tem A cobrar, então os 4 gastos aparecem, e o valor digitado prevalece (US3.4).
     await b.getByTestId('gerar-cobranca').click();
-    await expect(page.getByTestId('cobranca-item')).toHaveCount(4);
+    await expect(page.getByTestId('cobranca-item')).toHaveCount(5); // a Entrada prevista "Bruna" + 4 gastos
     await page.getByTestId('cobranca-lancar').click();
     await expect(page.locator('#lancamento-descricao')).toHaveValue('Bruna — acerto 03/2026');
     await expect(page.locator('#amount-field')).toHaveValue(/200,00/);
@@ -335,7 +339,7 @@ test.describe('acertos (US2, US3, FR-011) — stack real', () => {
     await page.locator('#amount-field').fill('20,00');
     await page.getByTestId('salvar').click();
     await expect(b.getByTestId('a-cobrar')).toContainText('0,00');
-    await expect(b.getByTestId('gerar-cobranca')).toHaveCount(0);
+    await expect(b.getByTestId('gerar-cobranca')).toBeVisible(); // previstas no mês
     await expect(b.getByTestId('saldo')).toContainText('170,00');
 
     // FR-011 / SC-004: "Por pessoa" soma o Total da fatura
