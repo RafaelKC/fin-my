@@ -23,4 +23,10 @@ public interface IChargeLinkStore
     /// junto. Gastos de cobranças excluídas contam como livres.
     /// </summary>
     Task<ChargeLinkOutcome> LinkAsync(Guid chargeEntryId, Guid tagId, IReadOnlyList<ChargedItemRef> items, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Marca (ou desmarca) os gastos da tag como "já acertados" e grava. <c>false</c> se algum não existe, é de outro Espaço
+    /// ou não tem a tag; nesse caso nada muda.
+    /// </summary>
+    Task<bool> MarkSettledAsync(Guid tagId, IReadOnlyList<ChargedItemRef> items, bool settled, CancellationToken cancellationToken);
 }

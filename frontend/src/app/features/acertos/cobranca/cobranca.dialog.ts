@@ -203,6 +203,20 @@ export type CobrancaResultado = { itens: PendingChargeItem[] } | null;
           </button>
         }
       }
+      @if (escolhidos().length > 0) {
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          class="botao"
+          data-testid="cobranca-ja-acertado"
+          [disabled]="marcando()"
+          (click)="marcarAcertados()"
+        >
+          <app-icone nome="check_circle" />
+          {{ 'Já acertado' | t }}
+        </button>
+      }
       @if (podeLancar()) {
         <button
           z-button
@@ -298,6 +312,46 @@ export class CobrancaDialog {
         ? new Set()
         : new Set([...this.previstas(), ...(this.itens() ?? [])].map(chaveItem)),
     );
+  }
+
+  /**
+   * "Já acertado": os gastos marcados já foram pagos por fora (ex.: antes de usar o app). Saem da lista e dos pendentes
+   * sem criar lançamento nem mudar nenhum número; o aviso oferece Desfazer.
+   */
+  protected marcarAcertados(): void {
+    const gastos = this.escolhidos();
+    if (gastos.length === 0 || this.marcando()) return;
+    const refs = gastos.map((i) => ({ type: i.type, id: i.id }));
+    const tagId = this.data.row.tagId;
+    this.marcando.set(true);
+    this.service.marcarAcertados(tagId, refs).subscribe({
+      next: () => {
+        this.marcando.set(false);
+        const tirados = new Set(gastos.map(chaveItem));
+        this.itens.update((lista) => (lista ?? []).filter((i) => !tirados.has(chaveItem(i))));
+        this.marcados.update((atual) => new Set([...atual].filter((k) => !tirados.has(k))));
+        const aviso = this.avisos.open(
+          gastos.length === 1
+            ? t('Gasto marcado como já acertado.')
+            : t('{n} gastos marcados como já acertados.', { n: gastos.length }),
+          'Desfazer',
+        );
+        aviso.onAction().subscribe(() => {
+          this.service.marcarAcertados(tagId, refs, false).subscribe(() => {
+            this.itens.update((lista) =>
+              [...(lista ?? []), ...gastos].sort(
+                (a, b) => a.month.localeCompare(b.month) || a.date.localeCompare(b.date),
+              ),
+            );
+            this.marcados.update((atual) => new Set([...atual, ...tirados]));
+          });
+        });
+      },
+      error: (error: unknown) => {
+        this.marcando.set(false);
+        this.avisos.open(problemMessage(error), undefined, { tom: 'erro' });
+      },
+    });
   }
 
   /** A pessoa pagou: as Entradas previstas marcadas viram Recebidas de uma vez (a tela dos acertos recarrega). */

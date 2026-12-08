@@ -39,5 +39,8 @@
   "Já previsto em {mes}": "Already planned in {mes}",
   "Gastos ainda não cobrados": "Expenses not charged yet",
   "Marcar {n} como recebidas": "Mark {n} as received",
-  "Lançar cobrança dos gastos": "Add charge for the expenses"
+  "Lançar cobrança dos gastos": "Add charge for the expenses",
+  "Já acertado": "Already settled",
+  "Gasto marcado como já acertado.": "Expense marked as already settled.",
+  "{n} gastos marcados como já acertados.": "{n} expenses marked as already settled."
 }

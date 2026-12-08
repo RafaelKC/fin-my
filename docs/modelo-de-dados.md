@@ -421,6 +421,7 @@ PK `(tenant_id, key)` (`key uuid`, o valor do cabeçalho `Idempotency-Key`); `us
 | notes | varchar(500) | sim | |
 | settlement_tag_id | uuid | sim | FK → tags; a tag MUST ter `is_settlement = true` (validado na aplicação) — 004 FR-002 |
 | charged_by_entry_id | uuid | sim | Só em Saídas: a cobrança (Entrada com a mesma tag de acerto) que já a cobrou. Sem FK: vale enquanto a cobrança existir (excluída, o gasto volta a pendente); índice parcial `(tenant_id, charged_by_entry_id)` |
+| settled_without_charge | boolean | não | padrão false; "Já acertado": pago por fora, sem cobrança; sai dos pendentes do "Gerar cobrança" sem mudar números |
 | split_group_id | uuid | sim | partes de uma divisão (004 FR-014) |
 | recurrence_id | uuid | sim | FK → recurrences |
 | recurrence_month | date | sim | `CHECK ((recurrence_id IS NULL) = (recurrence_month IS NULL))` |
@@ -504,6 +505,7 @@ PK `(tenant_id, key)` (`key uuid`, o valor do cabeçalho `Idempotency-Key`); `us
 | installment_total | smallint | sim | N; `CHECK` os três nulos juntos ou preenchidos juntos, e `origin = 'installment'` ⇔ preenchidos |
 | settlement_tag_id | uuid | sim | FK → tags (como `entries`) |
 | charged_by_entry_id | uuid | sim | cobrança que já cobrou a compra (como `entries`) |
+| settled_without_charge | boolean | não | "Já acertado" (como `entries`) |
 | split_group_id | uuid | sim | |
 | carry_over_pair_id | uuid | sim | mesmo valor nas duas compras do par "saldo levado" (003 FR-020); `origin = 'carry_over'` ⇔ preenchido |
 | recurrence_id / recurrence_month / recurrence_modified | | | como `entries` |

@@ -238,6 +238,14 @@ public sealed class CardPurchase : TenantEntity
 
     public void MarkCharged(Guid chargeEntryId) => ChargedByEntryId = chargeEntryId;
 
+    /// <summary>
+    /// "Já acertado": a pessoa já pagou esta compra por fora (ex.: antes de o app ser usado), sem cobrança lançada. Sai dos
+    /// pendentes do "Gerar cobrança" sem mexer em nenhum número.
+    /// </summary>
+    public bool SettledWithoutCharge { get; private set; }
+
+    public void ChangeSettledWithoutCharge(bool settled) => SettledWithoutCharge = settled;
+
     public void ChangeSplitGroup(Guid? splitGroupId) => SplitGroupId = splitGroupId;
 
     public void ChangeReconciled(bool reconciled) => Reconciled = reconciled;

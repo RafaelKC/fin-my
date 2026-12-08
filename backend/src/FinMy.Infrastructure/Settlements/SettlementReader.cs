@@ -135,13 +135,13 @@ public sealed class SettlementReader(FinMyDbContext db) : ISettlementReader
         var charges = db.Set<Entry>().Where(c => c.Kind == EntryKind.Income);
 
         var entries = await db.Set<Entry>().AsNoTracking()
-            .Where(e => e.SettlementTagId == tagId && e.Kind == EntryKind.Expense && firsts.Contains(e.ReferenceMonth))
+            .Where(e => e.SettlementTagId == tagId && e.Kind == EntryKind.Expense && !e.SettledWithoutCharge && firsts.Contains(e.ReferenceMonth))
             .Where(e => e.ChargedByEntryId == null || !charges.Any(c => c.Id == e.ChargedByEntryId))
             .Select(e => new { e.Id, e.Description, e.EntryDate, e.ReferenceMonth, e.AmountCents, e.CreatedAt })
             .ToListAsync(cancellationToken);
 
         var purchases = await db.Set<CardPurchase>().AsNoTracking()
-            .Where(p => p.SettlementTagId == tagId)
+            .Where(p => p.SettlementTagId == tagId && !p.SettledWithoutCharge)
             .Where(p => p.ChargedByEntryId == null || !charges.Any(c => c.Id == p.ChargedByEntryId))
             .Join(db.Set<Invoice>().AsNoTracking().Where(i => firsts.Contains(i.DueMonth)), p => p.InvoiceId, i => i.Id, (p, i) => new { p, i.DueMonth })
             .ToListAsync(cancellationToken);

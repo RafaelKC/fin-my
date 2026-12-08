@@ -157,6 +157,35 @@ paths:
         '404': { description: 'tag inexistente ou de outro Espaço' }
         '422': { description: 'month.invalid' }
 
+  /settlements/tags/{tagId}/settled-items:
+    post:
+      summary: '"Já acertado": gastos pagos por fora saem dos pendentes, sem mudar nenhum número'
+      parameters:
+        - { name: tagId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [type, id]
+                    properties:
+                      type: { type: string, enum: [expense, card_purchase] }
+                      id: { type: string, format: uuid }
+                settled: { type: boolean, default: true, description: 'false desfaz' }
+      responses:
+        '200': { description: '{ affected }' }
+        '404': { description: 'tag inexistente, ou charge.item_not_found (gasto inexistente ou de outra tag); nada muda' }
+        '422': { description: 'validation_failed (items)' }
+
   /entries/split:
     post:
       summary: Saída dividida (FR-012/FR-013) — cria uma Saída por parte

@@ -9,6 +9,7 @@ import { LancamentoLauncher } from '../lancamento/lancamento.launcher';
 import { AcertosPage } from './acertos.page';
 import { PendingChargeItem, SettlementItem } from './settlement.models';
 import { linha } from './testing';
+import { Dialogo } from '@/shared/ui/dialogo';
 
 describe('AcertosPage', () => {
   let http: HttpTestingController;
@@ -177,6 +178,35 @@ describe('AcertosPage', () => {
     http.expectOne('/api/v1/settlements/2026-03').flush([linha()]);
     await fixture.whenStable();
     expect(abrirPreenchida).not.toHaveBeenCalled();
+  });
+
+  it('"Já acertado" tira os gastos marcados da lista sem lançar nada', async () => {
+    const abrirPreenchida = vi.spyOn(TestBed.inject(LancamentoLauncher), 'abrirPreenchida');
+    const { fixture, el } = await abrir();
+    const no = await abrirCobranca(fixture, el, [uber, pizza]);
+    // Deixa só o Uber (antigo, já pago por fora) marcado.
+    document
+      .querySelectorAll<HTMLElement>('[data-testid="cobranca-item"]')[0]
+      .querySelector<HTMLInputElement>('input')!
+      .click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    no('cobranca-ja-acertado')!.click();
+    const req = http.expectOne('/api/v1/settlements/tags/t-bruna/settled-items');
+    expect(req.request.body).toEqual({
+      items: [{ type: 'card_purchase', id: 'c1' }],
+      settled: true,
+    });
+    req.flush({ affected: 1 });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const itens = document.querySelectorAll('[data-testid="cobranca-item"]');
+    expect(itens).toHaveLength(1);
+    expect(itens[0].textContent).toContain('Pizza');
+    expect(abrirPreenchida).not.toHaveBeenCalled();
+    TestBed.inject(Dialogo).closeAll();
   });
 
   it('sem gastos pendentes para escolher, lança o A cobrar sem itens', async () => {

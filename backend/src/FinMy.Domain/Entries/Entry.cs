@@ -117,6 +117,14 @@ public sealed class Entry : TenantEntity
 
     public void MarkCharged(Guid chargeEntryId) => ChargedByEntryId = chargeEntryId;
 
+    /// <summary>
+    /// "Já acertado": a pessoa já pagou esta Saída por fora (ex.: antes de o app ser usado), sem cobrança lançada. Sai dos
+    /// pendentes do "Gerar cobrança" sem mexer em nenhum número.
+    /// </summary>
+    public bool SettledWithoutCharge { get; private set; }
+
+    public void ChangeSettledWithoutCharge(bool settled) => SettledWithoutCharge = settled;
+
     public void ChangeSplitGroup(Guid? splitGroupId) => SplitGroupId = splitGroupId;
 
     public static EntryStatus DefaultStatus(DateOnly date, DateOnly today) =>
