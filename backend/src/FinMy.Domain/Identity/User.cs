@@ -49,6 +49,15 @@ public sealed class User : IEntity
     /// <summary>Preferências de exibição atuais.</summary>
     public UserPreferences Preferences => new(Language, DateFormat, DecimalSeparator);
 
+    /// <summary>Chave Pix que vai no QR Code das cobranças dos acertos; nula = sem Pix.</summary>
+    public string? PixKey { get; private set; }
+
+    /// <summary>Nome de quem recebe, como o Pix mostra para quem paga (até 25 caracteres).</summary>
+    public string? PixName { get; private set; }
+
+    /// <summary>Cidade de quem recebe (até 15 caracteres), exigida pelo QR Code do Pix.</summary>
+    public string? PixCity { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -74,6 +83,15 @@ public sealed class User : IEntity
         Language = preferences.Language;
         DateFormat = preferences.DateFormat;
         DecimalSeparator = preferences.DecimalSeparator;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Define (ou, com a chave nula, apaga) os dados do Pix das cobranças; valores já validados pela Application.</summary>
+    public void ChangePix(string? key, string? name, string? city, DateTimeOffset now)
+    {
+        PixKey = key;
+        PixName = key is null ? null : name;
+        PixCity = key is null ? null : city;
         UpdatedAt = now;
     }
 

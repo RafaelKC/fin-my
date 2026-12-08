@@ -7,7 +7,7 @@ import { today } from '../../core/money';
 import { EntriesService } from '../lancamento/entries.service';
 import { LancamentoLauncher } from '../lancamento/lancamento.launcher';
 import { AcertosPage } from './acertos.page';
-import { SettlementItem } from './settlement.models';
+import { PendingChargeItem, SettlementItem } from './settlement.models';
 import { linha } from './testing';
 
 describe('AcertosPage', () => {
@@ -69,22 +69,88 @@ describe('AcertosPage', () => {
     expect(texto('sem-acertos')).toContain('Nenhuma tag de acerto');
   });
 
-  it('US3.1: "Gerar cobrança" abre o formulário pré-preenchido, sem salvar nada', async () => {
+  /** Abre o "Gerar cobrança" e responde os pendentes e o Pix. */
+  async function abrirCobranca(
+    fixture: Awaited<ReturnType<typeof abrir>>['fixture'],
+    el: HTMLElement,
+    pendentes: PendingChargeItem[],
+  ) {
+    el.querySelector<HTMLElement>('[data-testid="gerar-cobranca"]')!.click();
+    http.expectOne('/api/v1/settlements/2026-03/tags/t-bruna/pending').flush(pendentes);
+    http.expectOne('/api/v1/me/pix').flush({ key: null, name: null, city: null });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const no = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    return no;
+  }
+
+  const pizza: PendingChargeItem = {
+    type: 'expense',
+    id: 'e1',
+    description: 'Pizza',
+    date: '2026-03-10',
+    month: '2026-03',
+    signedCents: 5000,
+  };
+  const uber: PendingChargeItem = {
+    type: 'card_purchase',
+    id: 'c1',
+    description: 'Uber',
+    date: '2026-02-06',
+    month: '2026-02',
+    signedCents: 1272,
+  };
+
+  it('US3.1: "Gerar cobrança" escolhe os gastos e abre o formulário com a soma e os itens, sem salvar nada', async () => {
     const abrirPreenchida = vi
       .spyOn(TestBed.inject(LancamentoLauncher), 'abrirPreenchida')
       .mockReturnValue(undefined as never);
-    const { el } = await abrir();
-    el.querySelector<HTMLElement>('[data-testid="gerar-cobranca"]')!.click();
+    const { fixture, el } = await abrir();
+    const no = await abrirCobranca(fixture, el, [uber, pizza]);
+
+    expect(no('cobranca-total')!.textContent).toContain('62,72');
+    expect(no('cobranca-sem-pix')).not.toBeNull();
+    // Desmarca o Uber (fevereiro).
+    const itens = document.querySelectorAll<HTMLElement>('[data-testid="cobranca-item"]');
+    expect([...itens].map((i) => i.textContent)).toEqual([
+      expect.stringContaining('Pizza'),
+      expect.stringContaining('Uber'),
+    ]);
+    itens[1].querySelector<HTMLInputElement>('input')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(no('cobranca-total')!.textContent).toContain('50,00');
+    no('cobranca-lancar')!.click();
+    await fixture.whenStable();
+
     expect(abrirPreenchida).toHaveBeenCalledOnce();
     const dados = abrirPreenchida.mock.calls[0][0];
     expect(dados).toMatchObject({
       description: 'Bruna — acerto 03/2026',
-      amountCents: 2000,
+      amountCents: 5000,
       referenceMonth: '2026-03',
       tagIds: ['t-bruna'],
+      chargedItems: [{ type: 'expense', id: 'e1' }],
     });
     // hoje fora de março/2026 → dia 1 do mês (US3.2)
     expect(dados.date).toBe(today().slice(0, 7) === '2026-03' ? today() : '2026-03-01');
+  });
+
+  it('sem gastos pendentes para escolher, lança o A cobrar sem itens', async () => {
+    const abrirPreenchida = vi
+      .spyOn(TestBed.inject(LancamentoLauncher), 'abrirPreenchida')
+      .mockReturnValue(undefined as never);
+    const { fixture, el } = await abrir();
+    const no = await abrirCobranca(fixture, el, []);
+
+    expect(no('cobranca-sem-itens')!.textContent).toContain('20,00');
+    expect(no('cobranca-compartilhar')).toBeNull();
+    no('cobranca-lancar')!.click();
+    await fixture.whenStable();
+
+    const dados = abrirPreenchida.mock.calls[0][0];
+    expect(dados.amountCents).toBe(2000);
+    expect(dados.chargedItems).toBeUndefined();
   });
 
   it('salvar a cobrança recarrega os números (A cobrar → 0,00)', async () => {

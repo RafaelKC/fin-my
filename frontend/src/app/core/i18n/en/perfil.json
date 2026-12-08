@@ -160,7 +160,7 @@
   "Seu Espaço": "Your Space",
   "O nome aparece no topo do app.": "The name shows at the top of the app.",
   "Conta": "Account",
-  "Nome, e-mail, senha e sair": "Name, e-mail, password and sign out",
+  "Nome, e-mail, Pix, senha e sair": "Name, e-mail, Pix, password and sign out",
   "Preferências": "Preferences",
   "Idioma, formatos, tema e navegação": "Language, formats, theme and navigation",
   "Nome do Espaço e exportar lançamentos": "Space name and export entries",
@@ -199,5 +199,16 @@
   "Atualizar para {versao}": "Update to {versao}",
   "Procurando…": "Checking…",
   "Procurar atualização": "Check for updates",
-  "Você está na versão mais recente.": "You are on the latest version."
+  "Você está na versão mais recente.": "You are on the latest version.",
+  "Informe o nome de quem recebe": "Enter the recipient's name",
+  "Informe a cidade de quem recebe": "Enter the recipient's city",
+  "Pix para cobranças": "Pix for charges",
+  "Vai no QR Code e no Pix copia e cola do extrato da cobrança, em Acertos, já com o valor.": "Goes into the QR code and the Pix copy-and-paste code of the charge statement in Settlements, with the amount filled in.",
+  "Chave Pix": "Pix key",
+  "CPF, CNPJ, e-mail, telefone com +55 e DDD, ou chave aleatória.": "CPF, CNPJ, e-mail, phone with +55 and area code, or random key.",
+  "Nome de quem recebe": "Recipient name",
+  "Cidade": "City",
+  "Salvar Pix": "Save Pix",
+  "Pix salvo.": "Pix saved.",
+  "Pix removido.": "Pix removed."
 }

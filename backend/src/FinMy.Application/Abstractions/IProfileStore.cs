@@ -17,6 +17,12 @@ public interface IProfileStore
     Task<MeResult?> UpdateUserAsync(
         Guid userId, string? name, Func<UserPreferences, UserPreferences> preferences, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>Dados do Pix das cobranças, ou <c>null</c> se a conta não existe mais.</summary>
+    Task<PixSettings?> GetPixAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Grava os dados do Pix (chave nula apaga tudo) e os devolve, ou <c>null</c> se a conta não existe mais.</summary>
+    Task<PixSettings?> UpdatePixAsync(Guid userId, PixSettings pix, DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>Hash da senha atual, ou <c>null</c> se a conta não existe mais.</summary>
     Task<string?> GetPasswordHashAsync(Guid userId, CancellationToken cancellationToken);
 

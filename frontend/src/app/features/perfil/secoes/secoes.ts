@@ -19,7 +19,7 @@ export const SECOES_PERFIL: readonly SecaoPerfil[] = [
   {
     id: 'conta',
     rotulo: traduzivel('Conta'),
-    descricao: traduzivel('Nome, e-mail, senha e sair'),
+    descricao: traduzivel('Nome, e-mail, Pix, senha e sair'),
     icone: 'person',
   },
   {

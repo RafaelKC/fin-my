@@ -37,6 +37,9 @@ describe('PerfilConta', () => {
     fixture = TestBed.createComponent(PerfilConta);
     el = fixture.nativeElement;
     fixture.detectChanges();
+    // Seção "Pix para cobranças" (pix-cobrancas.spec.ts cobre o resto).
+    http.expectOne('/api/v1/me/pix').flush({ key: null, name: null, city: null });
+    fixture.detectChanges();
   });
 
   afterEach(() => {

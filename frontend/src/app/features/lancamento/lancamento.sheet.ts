@@ -88,6 +88,7 @@ import { CampoDirective } from '@/shared/ui/campo.directive';
 import { CampoData } from '../../shared/campo-data/campo-data';
 import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 import { TPipe, t, traduzivel } from '@/core/i18n';
+import { ChargedItemRef } from '../acertos/settlement.models';
 import { FiltroValor } from '@/shared/amount-input/filtro-valor.directive';
 
 export const MENSAGEM_SEM_CONEXAO_LANCAMENTO = traduzivel(
@@ -130,6 +131,8 @@ export interface EntradaPreenchida {
   walletId?: string | null;
   /** Chamado ao salvar (id da entrada; compra no cartão não devolve id). */
   aoSalvar?: (id: string | null) => void;
+  /** Gastos que a cobrança cobre (Acertos › Gerar cobrança); vão junto enquanto ela segue Entrada com a tag. */
+  chargedItems?: ChargedItemRef[];
 }
 
 /** Rascunho em `localStorage` (`finmy.draft.lancamento`, research R12). */
@@ -1467,6 +1470,16 @@ export class LancamentoSheet {
     const tagsEnviadas = this.tagsEnviadas();
     if (tagsEnviadas.length > 0) corpo.tagIds = tagsEnviadas;
     Object.assign(corpo, this.campoCategoria());
+    const cobrados = this.preenchida?.chargedItems;
+    const tagDaCobranca = this.preenchida?.tagIds[0];
+    if (
+      cobrados?.length &&
+      corpo.kind === 'income' &&
+      tagDaCobranca !== undefined &&
+      tagsEnviadas.includes(tagDaCobranca)
+    ) {
+      corpo.chargedItems = cobrados;
+    }
     return corpo;
   }
 

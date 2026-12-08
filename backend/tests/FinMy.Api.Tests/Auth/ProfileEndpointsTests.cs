@@ -259,4 +259,32 @@ public class ProfileEndpointsTests(PostgresFixture postgres) : ApiTestBase(postg
         tokens.Where(t => t.FamilyId == otherSession).ShouldAllBe(t => t.RevokedReason == RefreshTokenRevocationReason.PasswordChanged);
         tokens.Where(t => t.FamilyId != otherSession).ShouldAllBe(t => t.RevokedAt == null);
     }
+
+    [Fact]
+    public async Task Pix_comeca_vazio_grava_com_nome_e_cidade_e_chave_vazia_apaga()
+    {
+        var (client, _) = await SignedInAsync();
+        const string Pix = "/api/v1/me/pix";
+
+        var empty = await ReadAsync(await client.GetAsync(Pix));
+        empty.GetProperty("key").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        var missingCity = await client.PutAsJsonAsync(Pix, new { key = "maria@exemplo.com", name = "Maria Souza" });
+        missingCity.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        var saved = await client.PutAsJsonAsync(Pix, new { key = " maria@exemplo.com ", name = "Maria Souza", city = "Curitiba" });
+        saved.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var read = await ReadAsync(await client.GetAsync(Pix));
+        read.GetProperty("key").GetString().ShouldBe("maria@exemplo.com");
+        read.GetProperty("name").GetString().ShouldBe("Maria Souza");
+        read.GetProperty("city").GetString().ShouldBe("Curitiba");
+
+        var tooLong = await client.PutAsJsonAsync(Pix, new { key = "k", name = new string('a', 26), city = "Curitiba" });
+        tooLong.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        (await client.PutAsJsonAsync(Pix, new { key = "", name = "Maria", city = "Curitiba" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var cleared = await ReadAsync(await client.GetAsync(Pix));
+        cleared.GetProperty("key").ValueKind.ShouldBe(JsonValueKind.Null);
+        cleared.GetProperty("name").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
 }

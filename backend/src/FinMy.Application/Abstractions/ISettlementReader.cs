@@ -21,6 +21,15 @@ public enum SettlementGroup
 public sealed record SettlementItem(
     SettlementGroup Group, string Type, Guid Id, string Description, DateOnly Date, long SignedCents, bool? Received, Guid? CreditCardId);
 
+/// <summary>
+/// Gasto da tag que ainda não foi cobrado (nenhuma cobrança existente o cobre), para o "Gerar cobrança".
+/// <paramref name="Month"/> é o mês em que ele conta nos acertos (Mês de referência ou vencimento da fatura).
+/// </summary>
+/// <param name="Type"><c>expense</c> ou <c>card_purchase</c>.</param>
+/// <param name="SignedCents">Crédito de compra é negativo.</param>
+public sealed record PendingChargeItem(
+    string Type, Guid Id, string Description, DateOnly Date, YearMonth Month, long SignedCents, Guid? CreditCardId);
+
 /// <summary>Consultas dos acertos por Tag de acerto (004 research R3), sempre no Espaço do contexto.</summary>
 public interface ISettlementReader
 {
@@ -32,4 +41,7 @@ public interface ISettlementReader
 
     /// <summary>Lançamentos de <paramref name="month"/> que compõem os números da tag, em ordem de grupo, data e criação.</summary>
     Task<IReadOnlyList<SettlementItem>> ReadItemsAsync(Guid tagId, YearMonth month, CancellationToken cancellationToken);
+
+    /// <summary>Gastos da tag nos <paramref name="months"/> que nenhuma cobrança existente cobre, por mês, data e criação.</summary>
+    Task<IReadOnlyList<PendingChargeItem>> ReadUnchargedAsync(Guid tagId, IReadOnlyCollection<YearMonth> months, CancellationToken cancellationToken);
 }

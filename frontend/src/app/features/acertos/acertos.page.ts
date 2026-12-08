@@ -32,6 +32,9 @@ import {
 } from './acertos-logic';
 import { SettlementItem, SettlementRow } from './settlement.models';
 import { SettlementsService } from './settlements.service';
+import { CobrancaData, CobrancaDialog, CobrancaResultado } from './cobranca/cobranca.dialog';
+import { montarCobrancaDosItens } from './cobranca/cobranca-logic';
+import { Dialogo } from '@/shared/ui/dialogo';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { TPipe, t, traduzivel } from '@/core/i18n';
 
@@ -50,8 +53,8 @@ interface Aberto {
 /**
  * Tela `/acertos/:mes` (US2, US3; FR-009, FR-010; contracts/ui-rotas.md): um cartão por Tag de
  * acerto com Gasto, Cobrado, Recebido, A cobrar, A receber e Saldo acumulado; tocar em Gasto,
- * Cobrado ou Recebido abre a lista de lançamentos que o compõem; "Gerar cobrança" abre o
- * formulário rápido de Entrada pré-preenchido (nada é salvo sem "Salvar").
+ * Cobrado ou Recebido abre a lista de lançamentos que o compõem; "Gerar cobrança" escolhe os gastos (com o extrato
+ * para compartilhar) e abre o formulário rápido de Entrada pré-preenchido (nada é salvo sem "Salvar").
  */
 @Component({
   selector: 'app-acertos-page',
@@ -67,6 +70,7 @@ export class AcertosPage {
   private readonly launcher = inject(LancamentoLauncher);
   private readonly entries = inject(EntriesService);
   private readonly exclusao = inject(ExclusaoService);
+  private readonly dialogo = inject(Dialogo);
   private readonly recarregar$ = new Subject<void>();
 
   protected readonly mes = signal('');
@@ -170,9 +174,26 @@ export class AcertosPage {
     if (mudouDeTag || this.itens() === null) this.carregarItens(row.tagId);
   }
 
+  /**
+   * Escolher os gastos (e compartilhar o extrato) antes de lançar. Sem gastos pendentes para escolher, lança o A cobrar
+   * como antes. A tela recarrega pelo `criados$` quando a pessoa salva (US3.1).
+   */
   protected gerarCobranca(row: SettlementRow): void {
-    // A tela recarrega pelo `criados$` quando a pessoa salva (US3.1).
-    this.launcher.abrirPreenchida(montarCobranca(row, this.mes(), today()));
+    const mes = this.mes();
+    this.dialogo
+      .open<CobrancaDialog, CobrancaData, CobrancaResultado>(CobrancaDialog, {
+        data: { row, month: mes },
+        width: '32rem',
+      })
+      .afterClosed()
+      .subscribe((r) => {
+        if (!r) return;
+        this.launcher.abrirPreenchida(
+          r.itens.length > 0
+            ? montarCobrancaDosItens(row, mes, today(), r.itens)
+            : montarCobranca(row, mes, today()),
+        );
+      });
   }
 
   protected linhaAberta(row: SettlementRow): boolean {

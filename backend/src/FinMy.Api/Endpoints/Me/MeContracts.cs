@@ -11,6 +11,9 @@ public sealed record RenameRequest(string? Name);
 /// </summary>
 public sealed record UpdateMeRequest(string? Name, string? Language, string? DateFormat, string? DecimalSeparator);
 
+/// <summary>Corpo de <c>PUT /api/v1/me/pix</c> e resposta de <c>GET|PUT /api/v1/me/pix</c>: chave nula = sem Pix.</summary>
+public sealed record PixRequest(string? Key, string? Name, string? City);
+
 /// <summary>Corpo de <c>POST /api/v1/me/password</c>.</summary>
 public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
 

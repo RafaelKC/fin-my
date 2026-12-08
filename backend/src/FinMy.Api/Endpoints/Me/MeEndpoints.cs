@@ -8,7 +8,7 @@ using FinMy.Infrastructure.Auth;
 
 namespace FinMy.Api.Endpoints.Profile;
 
-/// <summary>Contexto e perfil (US2/US5): <c>GET /me</c>, <c>PATCH /me</c> (nome e preferências), <c>POST /me/password</c> e <c>PATCH /tenant</c> (contracts/openapi.yaml).</summary>
+/// <summary>Contexto e perfil (US2/US5): <c>GET /me</c>, <c>PATCH /me</c> (nome e preferências), <c>GET|PUT /me/pix</c>, <c>POST /me/password</c> e <c>PATCH /tenant</c> (contracts/openapi.yaml).</summary>
 public sealed class MeEndpoints : IEndpointModule
 {
     public void MapEndpoints(IEndpointRouteBuilder app)
@@ -29,6 +29,20 @@ public sealed class MeEndpoints : IEndpointModule
             var command = new UpdateMeCommand(body.Name, body.Language, body.DateFormat, body.DecimalSeparator);
             var result = await handler.HandleAsync(command, cancellationToken);
             return Results.Ok(new MeResponse(ToDto(result.User), ToDto(result.Tenant)));
+        });
+
+        // Pix das cobranças dos acertos: entra no QR Code e no "Pix copia e cola" do extrato da cobrança.
+        group.MapGet("/me/pix", async (GetPixHandler handler, HttpContext http, CancellationToken cancellationToken) =>
+        {
+            var pix = await handler.HandleAsync(cancellationToken);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(new PixRequest(pix.Key, pix.Name, pix.City));
+        });
+
+        group.MapPut("/me/pix", async (PixRequest body, UpdatePixHandler handler, CancellationToken cancellationToken) =>
+        {
+            var pix = await handler.HandleAsync(new UpdatePixCommand(body.Key, body.Name, body.City), cancellationToken);
+            return Results.Ok(new PixRequest(pix.Key, pix.Name, pix.City));
         });
 
         // A senha atual é conferida a cada pedido: o mesmo limite por IP do /auth contém tentativas com token roubado.

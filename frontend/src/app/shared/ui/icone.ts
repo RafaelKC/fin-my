@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  lucideShare2,
   lucideArrowDownLeft,
   lucideArrowLeft,
   lucideArrowLeftRight,
@@ -107,6 +108,7 @@ const ICONES = {
   search: 'lucideSearch',
   sell: 'lucideTag',
   shapes: 'lucideShapes',
+  share: 'lucideShare2',
   sliders: 'lucideSlidersHorizontal',
   smartphone: 'lucideSmartphone',
   sparkles: 'lucideSparkles',
@@ -129,6 +131,7 @@ export type NomeIcone = keyof typeof ICONES;
   imports: [NgIcon],
   viewProviders: [
     provideIcons({
+      lucideShare2,
       lucideArrowDownLeft,
       lucideArrowLeft,
       lucideArrowLeftRight,

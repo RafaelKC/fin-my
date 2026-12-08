@@ -1,6 +1,7 @@
 using FinMy.Api.Endpoints.Splits;
 using FinMy.Api.Endpoints.Transfers;
 using FinMy.Api.Idempotency;
+using FinMy.Application.Abstractions;
 using FinMy.Application.Entries;
 using FinMy.Application.Splits;
 
@@ -22,7 +23,8 @@ public sealed class EntryEndpoints : IEndpointModule
         group.MapPost("/", async (EntryCreateRequest body, CreateEntryHandler handler, CancellationToken cancellationToken) =>
         {
             var entry = await handler.HandleAsync(
-                new CreateEntryCommand(body.Kind, body.Description, body.Amount, body.Date, body.WalletId, body.Status, body.ReferenceMonth, body.Notes, body.TagIds, body.CategoryId),
+                new CreateEntryCommand(body.Kind, body.Description, body.Amount, body.Date, body.WalletId, body.Status, body.ReferenceMonth, body.Notes, body.TagIds, body.CategoryId,
+                    body.ChargedItems?.Select(i => new ChargedItemRef(i.Type ?? string.Empty, i.Id)).ToList()),
                 cancellationToken);
             return Results.Created($"/api/v1/entries/{entry.Id}", EntryResponse.From(entry));
         }).WithIdempotency();

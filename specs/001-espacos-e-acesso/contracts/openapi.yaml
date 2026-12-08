@@ -171,6 +171,37 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /me/pix:
+    get:
+      tags: [me]
+      summary: Pix das cobranças dos acertos (QR Code e Pix copia e cola do extrato)
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pix' }
+          description: OK; tudo nulo se ainda não foi definido
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [me]
+      summary: Definir ou remover (chave vazia) o Pix das cobranças
+      description: Com chave, nome e cidade são obrigatórios (o BR Code exige os dois).
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Pix' }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pix' }
+          description: OK
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /me/password:
     post:
       tags: [me]
@@ -282,6 +313,12 @@ components:
         accessTokenExpiresAt: { type: string, format: date-time }
         user: { $ref: '#/components/schemas/UserDto' }
         tenant: { $ref: '#/components/schemas/TenantDto' }
+    Pix:
+      type: object
+      properties:
+        key: { type: [string, 'null'], maxLength: 77, description: 'chave Pix; nula ou vazia = sem Pix' }
+        name: { type: [string, 'null'], maxLength: 25, description: 'nome de quem recebe' }
+        city: { type: [string, 'null'], maxLength: 15, description: 'cidade de quem recebe' }
     MeResponse:
       type: object
       required: [user, tenant]

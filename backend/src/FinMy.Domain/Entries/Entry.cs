@@ -109,6 +109,14 @@ public sealed class Entry : TenantEntity
     /// </summary>
     public void ChangeSettlementTag(Guid? tagId) => SettlementTagId = tagId;
 
+    /// <summary>
+    /// Cobrança (Entrada com a mesma Tag de acerto) que já cobrou esta Saída; só vale enquanto a cobrança existir.
+    /// Excluir a cobrança devolve o gasto aos pendentes sem mexer aqui (desfazer a exclusão o cobra de novo).
+    /// </summary>
+    public Guid? ChargedByEntryId { get; private set; }
+
+    public void MarkCharged(Guid chargeEntryId) => ChargedByEntryId = chargeEntryId;
+
     public void ChangeSplitGroup(Guid? splitGroupId) => SplitGroupId = splitGroupId;
 
     public static EntryStatus DefaultStatus(DateOnly date, DateOnly today) =>

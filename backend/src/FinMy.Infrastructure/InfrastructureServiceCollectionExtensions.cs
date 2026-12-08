@@ -81,6 +81,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IEntryExportReader, EntryExportReader>();
         services.AddScoped<IOnboardingStore, OnboardingStore>();
         services.AddScoped<ISettlementReader, SettlementReader>();
+        services.AddScoped<IChargeLinkStore, ChargeLinkStore>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IEntryStore, EntryStore>();
         services.AddScoped<IRecurrenceStore, RecurrenceStore>();

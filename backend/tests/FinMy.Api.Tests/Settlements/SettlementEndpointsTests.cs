@@ -218,4 +218,94 @@ public class SettlementEndpointsTests(PostgresFixture postgres) : ApiTestBase(po
         foreignRows.GetArrayLength().ShouldBe(0);
         unauthorized.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
+
+    private static async Task<List<JsonElement>> PendingAsync(Space s, string month) =>
+        (await OkAsync(await s.Http.GetAsync($"/api/v1/settlements/{month}/tags/{s.Bruna}/pending"))).EnumerateArray().ToList();
+
+    private static Task<HttpResponseMessage> ChargeAsync(Space s, string amount, string referenceMonth, params object[] chargedItems) =>
+        s.Http.PostAsJsonAsync("/api/v1/entries", new
+        {
+            kind = "income",
+            description = "Bruna — acerto",
+            amount,
+            date = $"{referenceMonth}-28",
+            walletId = s.WalletId,
+            status = "planned",
+            referenceMonth,
+            tagIds = new[] { s.Bruna },
+            chargedItems,
+        });
+
+    [Fact]
+    public async Task Pendentes_listam_os_gastos_nao_cobrados_e_a_cobranca_com_itens_os_tira_da_lista()
+    {
+        var s = await NewSpaceAsync();
+        var ifood = (await PurchaseAsync(s, "Ifood", "156,81", "2026-03-05", "debit", [s.Bruna])).GetProperty("id").GetGuid();
+        var estorno = (await PurchaseAsync(s, "Estorno", "9,53", "2026-03-07", "credit", [s.Bruna])).GetProperty("id").GetGuid();
+        var presente = await EntryAsync(s, "expense", "Presente Bruna", "40,00", "2026-03-08", "2026-03", "settled", s.Bruna);
+
+        var before = await PendingAsync(s, "2026-03");
+        before.Select(i => i.GetProperty("description").GetString()).ShouldBe(["Ifood", "Estorno", "Presente Bruna"]);
+        before.Select(i => i.GetProperty("signedCents").GetInt64()).ShouldBe([15681, -953, 4000]);
+        before.ShouldAllBe(i => i.GetProperty("month").GetString() == "2026-03");
+
+        var charge = await ChargeAsync(s, "147,28", "2026-03",
+            new { type = "card_purchase", id = ifood }, new { type = "card_purchase", id = estorno });
+        charge.StatusCode.ShouldBe(HttpStatusCode.Created, await charge.Content.ReadAsStringAsync());
+
+        var after = await PendingAsync(s, "2026-03");
+        after.Select(i => i.GetProperty("id").GetGuid()).ShouldBe([presente]);
+        Figures(await RowAsync(s, "2026-03", s.Bruna), 18728, 14728, 0, 4000, 18728, 18728);
+    }
+
+    [Fact]
+    public async Task Pendentes_trazem_meses_anteriores_com_a_cobrar_e_deixam_de_fora_os_ja_cobrados_por_inteiro()
+    {
+        var s = await NewSpaceAsync();
+        await EntryAsync(s, "expense", "Cinema jan", "30,00", "2026-01-10", "2026-01", "settled", s.Bruna);
+        await EntryAsync(s, "income", "Cobrança antiga", "30,00", "2026-01-20", "2026-01", "settled", s.Bruna);
+        await EntryAsync(s, "expense", "Pizza fev", "50,00", "2026-02-10", "2026-02", "settled", s.Bruna);
+        await EntryAsync(s, "expense", "Mercado mar", "20,00", "2026-03-10", "2026-03", "settled", s.Bruna);
+        await EntryAsync(s, "expense", "Abril", "9,00", "2026-04-10", "2026-04", "settled", s.Bruna);
+
+        var pending = await PendingAsync(s, "2026-03");
+
+        pending.Select(i => i.GetProperty("description").GetString()).ShouldBe(["Pizza fev", "Mercado mar"]);
+        pending.Select(i => i.GetProperty("month").GetString()).ShouldBe(["2026-02", "2026-03"]);
+    }
+
+    [Fact]
+    public async Task Excluir_a_cobranca_devolve_os_gastos_e_gasto_ja_cobrado_ou_de_outra_tag_e_recusado()
+    {
+        var s = await NewSpaceAsync();
+        var carla = await TagAsync(s.Http, "Carla", isSettlement: true);
+        var pizza = await EntryAsync(s, "expense", "Pizza", "50,00", "2026-03-10", "2026-03", "settled", s.Bruna);
+        var outra = await EntryAsync(s, "expense", "Da Carla", "10,00", "2026-03-10", "2026-03", "settled", carla);
+
+        var first = await OkAsync(await ChargeAsync(s, "50,00", "2026-03", new { type = "expense", id = pizza }), HttpStatusCode.Created);
+        var again = await ChargeAsync(s, "50,00", "2026-03", new { type = "expense", id = pizza });
+        var foreign = await ChargeAsync(s, "10,00", "2026-03", new { type = "expense", id = outra });
+        var asExpense = await s.Http.PostAsJsonAsync("/api/v1/entries", new
+        {
+            kind = "expense",
+            description = "x",
+            amount = "1,00",
+            date = "2026-03-10",
+            walletId = s.WalletId,
+            tagIds = new[] { s.Bruna },
+            chargedItems = new[] { new { type = "expense", id = pizza } },
+        });
+
+        again.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await again.CodeAsync()).ShouldBe("charge.already_charged");
+        foreign.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await foreign.CodeAsync()).ShouldBe("charge.item_not_found");
+        asExpense.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await asExpense.CodeAsync()).ShouldBe("charge.needs_settlement_income");
+        (await PendingAsync(s, "2026-03")).ShouldBeEmpty();
+
+        (await s.Http.DeleteAsync($"/api/v1/entries/{first.GetProperty("id").GetGuid()}")).IsSuccessStatusCode.ShouldBeTrue();
+
+        (await PendingAsync(s, "2026-03")).Select(i => i.GetProperty("id").GetGuid()).ShouldBe([pizza]);
+    }
 }

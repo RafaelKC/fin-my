@@ -34,6 +34,17 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.FinMy">
 
+        <!-- Extrato da cobrança dos acertos: o PNG do cache vai para o WhatsApp etc. (ShareImagePlugin). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.compartilhar"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/compartilhar_paths" />
+        </provider>
+
         <!--
             App Capacitor (010): a WebView carrega o site (server.url = finmy.appUrl), com o mesmo login por cookie.
             Links do widget e dos atalhos chegam como VIEW com a URL do site.
