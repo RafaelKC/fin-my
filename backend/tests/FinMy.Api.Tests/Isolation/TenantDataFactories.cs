@@ -39,12 +39,6 @@ public static class TenantDataFactories
             },
             [typeof(Tag)] = label => [Tag.Create(label, "#E53935", isSettlement: true)],
             [typeof(FinMy.Domain.Categories.Category)] = label => [FinMy.Domain.Categories.Category.Create(label, FinMy.Domain.Categories.CategoryKind.Expense, "tag", "#E53935")],
-            [typeof(FinMy.Domain.Settlements.StatementLink)] = label =>
-            {
-                var tag = Tag.Create(label, "#E53935", isSettlement: true);
-                var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(label + Guid.NewGuid())));
-                return [tag, FinMy.Domain.Settlements.StatementLink.Create(tag.Id, Guid.NewGuid(), hash, DateTimeOffset.UnixEpoch)];
-            },
             [typeof(FinMy.Domain.Suggestions.Suggestion)] = label => [FinMy.Domain.Suggestions.Suggestion.Create(
                 "Banco", "077", "expense", label, 1000, DateTimeOffset.UnixEpoch, null, label, $"k-{label}")],
             [typeof(Recurrence)] = label =>

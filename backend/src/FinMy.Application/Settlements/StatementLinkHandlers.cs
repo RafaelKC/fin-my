@@ -51,13 +51,15 @@ public sealed class CreateStatementLinkHandler(IStatementLinkStore store, ITagSt
         }
 
         var now = clock.UtcNow;
-        foreach (var old in await store.ListUnrevokedAsync(tagId, cancellationToken))
+        var tenantId = context.TenantId ?? throw new MissingTenantContextException();
+        foreach (var old in await store.ListUnrevokedAsync(tenantId, tagId, cancellationToken))
         {
             old.Revoke(now);
         }
 
         var token = StatementTokens.NewToken();
-        var link = StatementLink.Create(tagId, context.UserId ?? throw new MissingTenantContextException(), StatementTokens.Hash(token), now);
+        var link = StatementLink.Create(
+            tenantId, tagId, context.UserId ?? throw new MissingTenantContextException(), StatementTokens.Hash(token), now);
         store.Add(link);
         await store.SaveAsync(cancellationToken);
         return new CreatedStatementLink(token, link.ExpiresAt);
@@ -65,13 +67,14 @@ public sealed class CreateStatementLinkHandler(IStatementLinkStore store, ITagSt
 }
 
 /// <summary><c>GET /settlements/tags/{tagId}/statement-link</c>: o link ativo da tag, ou <c>null</c>.</summary>
-public sealed class GetStatementLinkHandler(IStatementLinkStore store, ITagStore tags, IClock clock)
+public sealed class GetStatementLinkHandler(IStatementLinkStore store, ITagStore tags, ICurrentContext context, IClock clock)
 {
     public async Task<StatementLinkStatus?> HandleAsync(Guid tagId, CancellationToken cancellationToken)
     {
         _ = await tags.FindAsync(tagId, cancellationToken) ?? throw new DomainException(TagErrors.NotFound);
         var now = clock.UtcNow;
-        var active = (await store.ListUnrevokedAsync(tagId, cancellationToken))
+        var tenantId = context.TenantId ?? throw new MissingTenantContextException();
+        var active = (await store.ListUnrevokedAsync(tenantId, tagId, cancellationToken))
             .Where(l => l.IsActive(now))
             .MaxBy(l => l.CreatedAt);
         return active is null ? null : new StatementLinkStatus(active.CreatedAt, active.ExpiresAt);
@@ -79,12 +82,13 @@ public sealed class GetStatementLinkHandler(IStatementLinkStore store, ITagStore
 }
 
 /// <summary><c>DELETE /settlements/tags/{tagId}/statement-link</c>: revoga o link; quem tiver o endereço não vê mais nada.</summary>
-public sealed class RevokeStatementLinkHandler(IStatementLinkStore store, ITagStore tags, IClock clock)
+public sealed class RevokeStatementLinkHandler(IStatementLinkStore store, ITagStore tags, ICurrentContext context, IClock clock)
 {
     public async Task HandleAsync(Guid tagId, CancellationToken cancellationToken)
     {
         _ = await tags.FindAsync(tagId, cancellationToken) ?? throw new DomainException(TagErrors.NotFound);
-        foreach (var link in await store.ListUnrevokedAsync(tagId, cancellationToken))
+        var tenantId = context.TenantId ?? throw new MissingTenantContextException();
+        foreach (var link in await store.ListUnrevokedAsync(tenantId, tagId, cancellationToken))
         {
             link.Revoke(clock.UtcNow);
         }
@@ -119,7 +123,7 @@ public sealed class GetPublicStatementHandler(
             throw new DomainException(StatementLinkErrors.NotFound);
         }
 
-        var link = await links.FindByHashAnyTenantAsync(StatementTokens.Hash(token.Trim()), cancellationToken);
+        var link = await links.FindByHashAsync(StatementTokens.Hash(token.Trim()), cancellationToken);
         if (link is null || !link.IsActive(clock.UtcNow))
         {
             throw new DomainException(StatementLinkErrors.NotFound);

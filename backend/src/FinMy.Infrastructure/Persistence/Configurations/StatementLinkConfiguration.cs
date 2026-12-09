@@ -15,7 +15,7 @@ internal sealed class StatementLinkConfiguration : IEntityTypeConfiguration<Stat
         builder.Property(l => l.TokenHash).HasMaxLength(StatementLink.TokenHashLength).IsRequired();
         builder.HasOne<Tenant>().WithMany().HasForeignKey(l => l.TenantId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Tag>().WithMany().HasForeignKey(l => l.TagId).OnDelete(DeleteBehavior.Restrict);
-        // O link aberto sem conta é achado só pelo hash, em qualquer Espaço.
+        // Não é TenantEntity (sem filtro de Espaço): o link aberto sem conta é achado só pelo hash.
         builder.HasIndex(l => l.TokenHash).IsUnique();
         builder.HasIndex(l => new { l.TenantId, l.TagId });
     }

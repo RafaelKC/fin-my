@@ -20,6 +20,7 @@ public class TenantEntityMappingTests
         "PasswordResetToken",
         "LoginThrottle",
         "IdempotencyKey",
+        "StatementLink",
         "OAuthConsentTicket",
         "OAuthAuthorizationUsage",
     };

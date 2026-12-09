@@ -1730,33 +1730,13 @@ namespace FinMy.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FinMy.Domain.Settlements.StatementLink", b =>
                 {
                     b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
-
-                    b.Property<Guid>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<string>("CreatedVia")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("created_via");
-
-                    b.Property<DateTimeOffset?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at");
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("deleted_by");
-
-                    b.Property<Guid?>("DeletionBatchId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("deletion_batch_id");
 
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
@@ -1784,30 +1764,8 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("token_hash");
 
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.Property<Guid>("UpdatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("updated_by");
-
-                    b.Property<string>("UpdatedVia")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("updated_via");
-
-                    b.Property<uint>("xmin")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
-
                     b.HasKey("Id")
                         .HasName("pk_statement_links");
-
-                    b.HasAlternateKey("TenantId", "Id")
-                        .HasName("ak_statement_links_tenant_id_id");
 
                     b.HasIndex("TagId")
                         .HasDatabaseName("ix_statement_links_tag_id");

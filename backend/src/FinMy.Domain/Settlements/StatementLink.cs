@@ -7,7 +7,11 @@ namespace FinMy.Domain.Settlements;
 /// Guarda só o hash do segredo (o link completo aparece uma vez, ao criar). Vale até <see cref="ExpiresAt"/> ou até ser
 /// revogado; criar outro para a mesma tag revoga o anterior.
 /// </summary>
-public sealed class StatementLink : TenantEntity
+/// <remarks>
+/// Como os tokens de redefinir senha, não é <see cref="TenantEntity"/>: a página aberta sem conta acha o link só pelo hash,
+/// sem Espaço no contexto. O Espaço fica em <see cref="TenantId"/> e as consultas da dona filtram por ele explicitamente.
+/// </remarks>
+public sealed class StatementLink : IEntity
 {
     public const int TokenHashLength = 64;
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(90);
@@ -15,6 +19,12 @@ public sealed class StatementLink : TenantEntity
     private StatementLink()
     {
     }
+
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
+
+    public Guid TenantId { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
 
     public Guid TagId { get; private set; }
 
@@ -28,8 +38,10 @@ public sealed class StatementLink : TenantEntity
 
     public DateTimeOffset? RevokedAt { get; private set; }
 
-    public static StatementLink Create(Guid tagId, Guid ownerUserId, string tokenHash, DateTimeOffset now) => new()
+    public static StatementLink Create(Guid tenantId, Guid tagId, Guid ownerUserId, string tokenHash, DateTimeOffset now) => new()
     {
+        TenantId = tenantId,
+        CreatedAt = now,
         TagId = tagId,
         OwnerUserId = ownerUserId,
         TokenHash = tokenHash,
