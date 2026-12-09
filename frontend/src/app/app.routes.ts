@@ -104,6 +104,11 @@ export const routes: Routes = [
         redirectTo: () => `/mes/${today().slice(0, 7)}`,
       },
       {
+        path: 'mes/:mes/fechamento',
+        loadComponent: () =>
+          import('./features/fechamento/fechamento.page').then((m) => m.FechamentoPage),
+      },
+      {
         path: 'mes/:mes',
         loadComponent: () => import('./features/mes/mes.page').then((m) => m.MesPage),
       },

@@ -4,7 +4,7 @@ import { Icone } from '@/shared/ui/icone';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { problemMessage } from '../../core/errors/problem-details';
-import { BrlPipe, today } from '../../core/money';
+import { BrlPipe, monthLabel, previousMonth, today } from '../../core/money';
 import { ChartAnual } from '../../shared/chart-anual/chart-anual';
 import { AnaliseCategoriasComponent } from '../../shared/analise/analise-categorias';
 import { AnaliseCategorias } from '../../shared/analise/analise.models';
@@ -86,6 +86,17 @@ export class PainelPage {
     return hoje === null ? null : mesDeHojeNoAno(hoje, this.ano());
   });
   protected readonly mesAtual = computed(() => (this.agora()?.today ?? today()).slice(0, 7));
+
+  /** Na primeira semana do mês, o fechamento do mês anterior fica em destaque no topo. */
+  protected readonly fechamentoPronto = computed(() => {
+    const hoje = this.agora()?.today;
+    if (!hoje || Number(hoje.slice(8, 10)) > 7) return null;
+    return previousMonth(hoje.slice(0, 7));
+  });
+
+  protected rotuloMesCurto(mes: string): string {
+    return monthLabel(mes);
+  }
   protected readonly descricaoGrafico = computed(() =>
     this.leitura() === 'planned'
       ? t('Previsto de {ano}', { ano: this.ano() })

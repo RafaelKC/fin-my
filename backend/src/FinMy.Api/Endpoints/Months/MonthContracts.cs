@@ -118,7 +118,7 @@ public sealed record MonthViewDto(
     private static MonthTimelineItemDto From(MonthTimelineItem i) => new(
         SnakeCase(i.Kind.ToString()), i.RefId, i.Date, i.PlannedCents, i.ActualCents, i.PlannedBalanceCents, i.ActualBalanceCents);
 
-    private static SummaryColumnDto From(SummaryColumn c) => new(
+    internal static SummaryColumnDto From(SummaryColumn c) => new(
         c.OpeningBalanceCents,
         c.WalletsInitialBalanceCents,
         c.IncomeCents,
@@ -171,4 +171,34 @@ public sealed record MonthViewDto(
         i.PaidOn);
 
     private static string SnakeCase(string name) => name.ToLowerInvariant();
+}
+
+public sealed record ClosingExpenseDto(string Description, long AmountCents, DateOnly Date, Guid? CategoryId, Guid? WalletId, Guid? CreditCardId);
+
+public sealed record ClosingCategoryDto(Guid CategoryId, string Name, string Icon, string Color, long Cents);
+
+public sealed record ClosingDebtDto(Guid TagId, string TagName, string TagColor, long AccumulatedCents);
+
+/// <summary>Resposta de <c>GET /months/{month}/closing</c> ("Fechamento do mês").</summary>
+public sealed record MonthClosingDto(
+    string Month,
+    DateOnly Today,
+    SummaryColumnDto Planned,
+    SummaryColumnDto Actual,
+    SummaryColumnDto PreviousActual,
+    IReadOnlyList<ClosingExpenseDto> TopExpenses,
+    IReadOnlyList<ClosingCategoryDto> TopCategories,
+    PendingDto Pending,
+    IReadOnlyList<ClosingDebtDto> Debts)
+{
+    public static MonthClosingDto From(MonthClosingResult r) => new(
+        r.Month.ToString(),
+        r.Today,
+        MonthViewDto.From(r.Summary.Planned),
+        MonthViewDto.From(r.Summary.Actual),
+        MonthViewDto.From(r.PreviousActual),
+        r.TopExpenses.Select(e => new ClosingExpenseDto(e.Description, e.AmountCents, e.Date, e.CategoryId, e.WalletId, e.CreditCardId)).ToList(),
+        r.TopCategories.Select(c => new ClosingCategoryDto(c.CategoryId, c.Name, c.Icon, c.Color, c.Cents)).ToList(),
+        new PendingDto(r.Pending.Count, r.Pending.ToReceiveCents, r.Pending.ToPayCents),
+        r.Debts.Select(d => new ClosingDebtDto(d.TagId, d.TagName, d.TagColor, d.AccumulatedCents)).ToList());
 }

@@ -27,6 +27,14 @@
       <app-icone nome="chevron_right" />
     </button>
   </header>
+  <a
+    class="link-fechamento"
+    [routerLink]="['/mes', mes(), 'fechamento']"
+    data-testid="mes-fechamento"
+  >
+    <app-icone nome="calendar_check" tamanho="1rem" />
+    {{ 'Fechamento do mês' | t }}
+  </a>
 
   <app-filtros-mes
     [filtros]="filtros()"

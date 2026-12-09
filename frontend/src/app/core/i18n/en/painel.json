@@ -33,5 +33,7 @@
   "Por categoria": "By category",
   "Por mês (5 maiores categorias)": "By month (top 5 categories)",
   "Recebidos": "Received",
-  "Tudo": "All"
+  "Tudo": "All",
+  "Fechamento de {mes}": "{mes} in review",
+  "Quanto entrou e saiu, maiores gastos e quem ainda deve.": "Money in and out, biggest expenses and who still owes you."
 }
