@@ -44,6 +44,21 @@ export class SettlementsService {
     });
   }
 
+  /** Link do extrato da tag: o ativo (sem o segredo), gerar um novo (revoga o anterior) e revogar. */
+  linkExtrato(
+    tagId: string,
+  ): Observable<{ active: boolean; createdAt: string | null; expiresAt: string | null }> {
+    return this.api.get(`/settlements/tags/${tagId}/statement-link`);
+  }
+
+  gerarLinkExtrato(tagId: string): Observable<{ token: string; expiresAt: string }> {
+    return this.api.post(`/settlements/tags/${tagId}/statement-link`, {});
+  }
+
+  revogarLinkExtrato(tagId: string): Observable<void> {
+    return this.api.delete<void>(`/settlements/tags/${tagId}/statement-link`);
+  }
+
   /** Pix de quem cobra (chave, nome e cidade), para o QR Code do extrato. */
   pix(): Observable<PixConfig> {
     return this.api.get<PixConfig>('/me/pix');

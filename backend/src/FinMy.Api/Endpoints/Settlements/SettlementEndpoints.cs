@@ -88,6 +88,25 @@ public sealed class SettlementEndpoints : IEndpointModule
             return Results.Ok(items.Select(PendingChargeItemResponse.From));
         });
 
+        // Link do extrato (página só de leitura, sem conta): criar (revoga o anterior), ver o ativo e revogar.
+        group.MapPost("/tags/{tagId:guid}/statement-link", async (Guid tagId, CreateStatementLinkHandler handler, CancellationToken cancellationToken) =>
+        {
+            var created = await handler.HandleAsync(tagId, cancellationToken);
+            return Results.Ok(new { token = created.Token, expiresAt = created.ExpiresAt });
+        });
+
+        group.MapGet("/tags/{tagId:guid}/statement-link", async (Guid tagId, GetStatementLinkHandler handler, CancellationToken cancellationToken) =>
+        {
+            var status = await handler.HandleAsync(tagId, cancellationToken);
+            return Results.Ok(new { active = status is not null, createdAt = status?.CreatedAt, expiresAt = status?.ExpiresAt });
+        });
+
+        group.MapDelete("/tags/{tagId:guid}/statement-link", async (Guid tagId, RevokeStatementLinkHandler handler, CancellationToken cancellationToken) =>
+        {
+            await handler.HandleAsync(tagId, cancellationToken);
+            return Results.NoContent();
+        });
+
         group.MapPost("/tags/{tagId:guid}/settled-items", async (Guid tagId, SettledItemsRequest body, MarkSettledItemsHandler handler, CancellationToken cancellationToken) =>
         {
             var items = body.Items?.Select(i => new ChargedItemRef(i.Type ?? string.Empty, i.Id)).ToList();
