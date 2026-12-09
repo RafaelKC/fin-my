@@ -104,6 +104,14 @@ public sealed class EntryStore(FinMyDbContext db) : IEntryStore
         return ToView(entry, VersionOf(entry), TagLinks.All(entry.SettlementTagId, current), SplitCounts.Of(entry.SplitGroupId, counts));
     }
 
+    public async Task<IReadOnlyList<PlannedIncomeCandidate>> ListPlannedIncomesAsync(
+        DateOnly fromDate, DateOnly toDate, long minCents, long maxCents, CancellationToken cancellationToken) =>
+        await db.Set<Entry>().AsNoTracking()
+            .Where(e => e.Kind == EntryKind.Income && e.Status == EntryStatus.Planned)
+            .Where(e => e.EntryDate >= fromDate && e.EntryDate <= toDate && e.AmountCents >= minCents && e.AmountCents <= maxCents)
+            .Select(e => new PlannedIncomeCandidate(e.Id, e.Description, e.AmountCents, e.EntryDate, e.WalletId, e.SettlementTagId))
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<EntryView>> ListPendingAsync(YearMonth currentMonth, CancellationToken cancellationToken)
     {
         var firstDay = currentMonth.FirstDay;

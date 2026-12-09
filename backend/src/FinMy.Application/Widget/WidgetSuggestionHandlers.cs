@@ -29,15 +29,24 @@ public static class WidgetSuggestionErrors
 /// Resolve o plano com os mesmos padrões do formulário pré-preenchido do app: cartão/carteira do mesmo banco da notificação
 /// e, sem eles, os padrões de criação do Claude e do relógio (<see cref="CreationDefaults"/>).
 /// </summary>
-public sealed class WidgetSuggestionPlanner(ISuggestionStore store, SuggestionTargets targets, CreationDefaults defaults, CatalogResolver catalog)
+/// <remarks>
+/// Pix recebido que paga uma Entrada Prevista (<see cref="PlannedIncomeMatcher"/>): o plano é <c>planned_entry</c>, com a
+/// Entrada como alvo, e "Adicionar" a marca como recebida em vez de lançar outra.
+/// </remarks>
+public sealed class WidgetSuggestionPlanner(
+    ISuggestionStore store, SuggestionTargets targets, CreationDefaults defaults, CatalogResolver catalog, PlannedIncomeMatcher matcher)
 {
     private static readonly TimeZoneInfo SaoPaulo = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+
+    /// <summary>Dia da notificação no fuso do app.</summary>
+    public static DateOnly DayOf(Suggestion suggestion) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(suggestion.OccurredAt, SaoPaulo).DateTime);
 
     public async Task<(Suggestion Suggestion, WidgetSuggestionPlan Plan)> PlanAsync(Guid id, CancellationToken cancellationToken)
     {
         var suggestion = await store.FindAsync(id, cancellationToken) ?? throw new DomainException(SuggestionErrors.NotFound);
         var view = (await targets.LoadAsync(cancellationToken))(suggestion);
-        var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(suggestion.OccurredAt, SaoPaulo).DateTime);
+        var date = DayOf(suggestion);
         var names = await catalog.LoadNamesAsync(cancellationToken);
 
         WidgetSuggestionPlan Plan(string targetKind, Guid targetId, string targetName) => new(
@@ -47,6 +56,16 @@ public sealed class WidgetSuggestionPlanner(ISuggestionStore store, SuggestionTa
         {
             var card = view.SuggestedCreditCardId ?? (await defaults.CreditCardAsync(suggestion.Description, cancellationToken)).Id;
             return (suggestion, Plan("credit_card", card, names.CreditCard(card)));
+        }
+
+        if (await matcher.FindAsync(suggestion, cancellationToken) is { } match)
+        {
+            return (suggestion, Plan("planned_entry", match.Id, match.Description) with
+            {
+                Description = match.Description,
+                AmountCents = match.AmountCents,
+                Date = match.Date,
+            });
         }
 
         var kind = suggestion.Kind == "income" ? EntryKind.Income : EntryKind.Expense;
@@ -68,8 +87,13 @@ public sealed class GetWidgetSuggestionHandler(WidgetSuggestionPlanner planner)
 /// "Adicionar com descrição" (resposta na própria notificação) manda a <paramref name="description"/> digitada; vazia mantém
 /// a da notificação. Ela passa pelas mesmas regras do lançamento (obrigatória, até 80 caracteres → 422).
 /// </summary>
+/// <remarks>
+/// Plano <c>planned_entry</c> (Pix que paga uma Entrada Prevista): marca a Entrada como recebida e liga a sugestão a ela.
+/// Com descrição digitada, a pessoa quer outro lançamento: lança uma Entrada nova, como sem a previsão.
+/// </remarks>
 public sealed class AcceptWidgetSuggestionHandler(
-    WidgetSuggestionPlanner planner, ISuggestionStore store, CreateEntryHandler createEntry, CreateCardPurchaseHandler createPurchase)
+    WidgetSuggestionPlanner planner, ISuggestionStore store, CreateEntryHandler createEntry, CreateCardPurchaseHandler createPurchase,
+    ChangeEntryStatusHandler changeStatus, CreationDefaults defaults, CatalogResolver catalog)
 {
     public async Task<WidgetAcceptedSuggestion> HandleAsync(Guid id, string? description, CancellationToken cancellationToken)
     {
@@ -77,6 +101,28 @@ public sealed class AcceptWidgetSuggestionHandler(
         if (suggestion.Status != SuggestionStatus.Pending)
         {
             throw new DomainException(WidgetSuggestionErrors.AlreadyResolved);
+        }
+
+        if (plan.TargetKind == "planned_entry" && string.IsNullOrWhiteSpace(description))
+        {
+            await changeStatus.HandleAsync(plan.TargetId, "settled", cancellationToken);
+            suggestion.MarkAdded(plan.TargetId);
+            await store.SaveAsync(cancellationToken);
+            return new WidgetAcceptedSuggestion(plan with { Status = "added" }, plan.TargetId);
+        }
+
+        if (plan.TargetKind == "planned_entry")
+        {
+            var wallet = (await defaults.WalletAsync(EntryKind.Income, suggestion.Description, cancellationToken)).Id;
+            var names = await catalog.LoadNamesAsync(cancellationToken);
+            plan = plan with
+            {
+                AmountCents = suggestion.AmountCents,
+                Date = WidgetSuggestionPlanner.DayOf(suggestion),
+                TargetKind = "wallet",
+                TargetId = wallet,
+                TargetName = names.Wallet(wallet),
+            };
         }
 
         if (!string.IsNullOrWhiteSpace(description))

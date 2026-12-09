@@ -16,6 +16,17 @@ export interface Sugestao {
   status: string;
   suggestedCreditCardId: string | null;
   suggestedWalletId: string | null;
+  /** Entrada Prevista que este Pix recebido provavelmente paga ("baixa pelo Pix recebido"). */
+  matchedEntry?: EntradaCasada | null;
+}
+
+/** Entrada Prevista de mesmo valor e data perto do Pix recebido. */
+export interface EntradaCasada {
+  id: string;
+  description: string;
+  amountCents: number;
+  date: string;
+  walletId: string;
 }
 
 @Injectable({ providedIn: 'root' })
