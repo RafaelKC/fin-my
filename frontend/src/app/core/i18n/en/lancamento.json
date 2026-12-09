@@ -105,5 +105,7 @@
   "Informe de 1 a {n} ocorrências.": "Enter 1 to {n} occurrences.",
   "Agora este lançamento se repete todo mês.": "This entry now repeats every month.",
   "Informe a nova data.": "Enter the new date.",
-  "Lançamento duplicado.": "Entry duplicated."
+  "Lançamento duplicado.": "Entry duplicated.",
+  "{nome}: passou do orçamento ({gasto} de {orcamento}).": "{nome}: over budget ({gasto} of {orcamento}).",
+  "{nome}: já usou {pct}% do orçamento ({gasto} de {orcamento}).": "{nome}: {pct}% of the budget used ({gasto} of {orcamento})."
 }

@@ -90,6 +90,23 @@
         />
       </div>
 
+      @if (f.tipo === 'expense') {
+        <label class="rotulo" for="orcamento">{{ 'Orçamento mensal (opcional)' | t }}</label>
+        <input
+          appCampo
+          id="orcamento"
+          name="orcamento"
+          inputmode="decimal"
+          data-testid="orcamento"
+          [placeholder]="'Ex.: 800,00' | t"
+          [ngModel]="f.orcamento"
+          (ngModelChange)="atualizar({ orcamento: $event })"
+        />
+        <p class="ajuda">
+          {{ 'O Painel mostra quanto já foi usado e o app avisa a partir de 80%.' | t }}
+        </p>
+      }
+
       @if (erro(); as mensagem) {
         <p class="erro" role="alert" data-testid="erro">{{ mensagem | t }}</p>
       }
@@ -156,6 +173,11 @@
               <app-icone-categoria [icone]="c.icon" [tamanho]="18" />
             </span>
             <span class="nome">{{ c.name }}</span>
+            @if (c.monthlyBudgetCents) {
+              <span class="selo" data-testid="selo-orcamento">{{
+                '{valor}/mês' | t: { valor: (c.monthlyBudgetCents | brl) }
+              }}</span>
+            }
             @if (c.isDefault) {
               <span class="selo">{{ 'padrão' | t }}</span>
             }

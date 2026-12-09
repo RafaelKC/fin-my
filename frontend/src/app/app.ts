@@ -12,6 +12,7 @@ import { AtualizacaoAppService } from './core/native/app-update.service';
 import { VoltarService } from './core/native/voltar.service';
 import { WidgetBridgeService } from './core/native/widget-bridge.service';
 import { AcentoService } from './core/tema/acento.service';
+import { OrcamentoAvisoService } from './shared/orcamentos/orcamento-aviso.service';
 import { t } from '@/core/i18n';
 import { PreferenciasService } from './core/i18n/preferencias.service';
 import { TPipe } from '@/core/i18n';
@@ -40,6 +41,8 @@ export class App {
   constructor() {
     // App Android: o Voltar fecha o diálogo aberto (o Lançar) e só sai do app na primeira tela.
     inject(VoltarService).iniciar();
+    // Depois de lançar uma Saída com categoria, avisa se ela passou de 80% do orçamento do mês.
+    inject(OrcamentoAvisoService).iniciar();
     // Idioma, formato de data e separador decimal da pessoa (servidor + cache local).
     inject(PreferenciasService);
     // App Android: avisa (no máximo uma vez por dia) quando há versão nova do APK.

@@ -42,7 +42,39 @@ describe('PainelPage', () => {
     });
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // O bloco "Orçamentos do mês" carrega à parte, quando o Agora aparece.
+    http
+      .match((r) => r.url.startsWith('/api/v1/budgets/'))
+      .forEach((r) => r.flush({ month: '2026-03', lines: [] }));
+    http.verify();
+  });
+
+  it('Orçamentos do mês: barra por categoria com o nível de uso', async () => {
+    const { fixture, el } = await abrir();
+    http.expectOne('/api/v1/budgets/2026-03').flush({
+      month: '2026-03',
+      lines: [
+        {
+          categoryId: 'c1',
+          name: 'Mercado',
+          icon: 'shopping-cart',
+          color: '#2E7D6B',
+          budgetCents: 50000,
+          spentCents: 41000,
+          settledCents: 15000,
+          percent: 82,
+          level: 'warning',
+        },
+      ],
+    });
+    fixture.detectChanges();
+    const item = el.querySelector('[data-testid="orcamento"]')!;
+    expect(item.getAttribute('data-nivel')).toBe('warning');
+    expect(item.textContent).toContain('Mercado');
+    expect(item.textContent).toContain('R$ 410,00');
+    expect(item.textContent).toContain('R$ 500,00');
+  });
 
   it('US1.1: 12 linhas JAN–DEZ com os valores do Previsto e a linha de total', async () => {
     const { el, limpo, linha } = await abrir();
