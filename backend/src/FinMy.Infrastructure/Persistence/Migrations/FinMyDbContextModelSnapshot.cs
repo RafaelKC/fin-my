@@ -1731,6 +1731,59 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                     b.ToTable("recurrence_tags", (string)null);
                 });
 
+            modelBuilder.Entity("FinMy.Domain.Settlements.StatementLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tag_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_statement_links");
+
+                    b.HasIndex("TagId")
+                        .HasDatabaseName("ix_statement_links_tag_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_statement_links_token_hash");
+
+                    b.HasIndex("TenantId", "TagId")
+                        .HasDatabaseName("ix_statement_links_tenant_id_tag_id");
+
+                    b.ToTable("statement_links", (string)null);
+                });
+
             modelBuilder.Entity("FinMy.Domain.Suggestions.Suggestion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2849,6 +2902,23 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_recurrence_tags_tag_tenant_id_tag_id");
+                });
+
+            modelBuilder.Entity("FinMy.Domain.Settlements.StatementLink", b =>
+                {
+                    b.HasOne("FinMy.Domain.Tags.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_statement_links_tag_tag_id");
+
+                    b.HasOne("FinMy.Domain.Identity.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_statement_links_tenant_tenant_id");
                 });
 
             modelBuilder.Entity("FinMy.Domain.Suggestions.Suggestion", b =>

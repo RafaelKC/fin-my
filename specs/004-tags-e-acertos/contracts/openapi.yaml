@@ -157,6 +157,36 @@ paths:
         '404': { description: 'tag inexistente ou de outro Espaço' }
         '422': { description: 'month.invalid' }
 
+  /settlements/tags/{tagId}/statement-link:
+    parameters:
+      - { name: tagId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Link do extrato ativo da Tag de acerto (sem o segredo)
+      responses:
+        '200': { description: '{ active, createdAt, expiresAt }' }
+        '404': { description: 'tag inexistente ou de outro Espaço' }
+    post:
+      summary: Cria o link do extrato (vale 90 dias) e revoga o anterior; o segredo só aparece aqui
+      responses:
+        '200': { description: '{ token, expiresAt }; o endereço é /extrato/{token}' }
+        '404': { description: 'tag inexistente ou de outro Espaço' }
+        '422': { description: 'statement_link.not_settlement (tag comum)' }
+    delete:
+      summary: Revoga o link do extrato
+      responses:
+        '204': { description: 'revogado' }
+        '404': { description: 'tag inexistente ou de outro Espaço' }
+
+  /public/statements/{token}:
+    get:
+      summary: Extrato aberto pelo link, sem conta (só leitura, com limite de chamadas, no-store, noindex)
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: '{ tagName, today, owedCents, pix, expiresAt, months[{ month, spentCents, paidCents, items[{ kind: spent|paid, description, date, cents }] }] }' }
+        '404': { description: 'statement_link.not_found (inexistente, vencido ou revogado; sempre o mesmo erro)' }
+
   /settlements/tags/{tagId}/settled-items:
     post:
       summary: '"Já acertado": gastos pagos por fora saem dos pendentes, sem mudar nenhum número'

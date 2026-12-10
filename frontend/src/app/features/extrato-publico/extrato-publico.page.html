@@ -1,0 +1,78 @@
+<main class="pagina">
+  @if (erro(); as mensagem) {
+    <section class="cartao vazio" role="alert" data-testid="extrato-erro">
+      <app-icone nome="link_off" tamanho="2rem" />
+      <p>{{ mensagem }}</p>
+    </section>
+  } @else if (dados(); as d) {
+    <header class="topo">
+      <p class="sobre">{{ 'Extrato' | t }}</p>
+      <h1 data-testid="extrato-nome">{{ d.tagName }}</h1>
+    </header>
+
+    <section class="cartao destaque" data-testid="extrato-saldo">
+      @if (d.owedCents > 0) {
+        <span class="rotulo">{{ 'Você deve' | t }}</span>
+        <strong>{{ d.owedCents | brl }}</strong>
+      } @else if (d.owedCents < 0) {
+        <span class="rotulo">{{ 'Você tem crédito de' | t }}</span>
+        <strong>{{ abs(d.owedCents) | brl }}</strong>
+      } @else {
+        <strong>{{ 'Tudo certo, nada a pagar.' | t }}</strong>
+      }
+    </section>
+
+    @if (codigoPix(); as codigo) {
+      <section class="cartao pix" data-testid="extrato-pix">
+        <h2>{{ 'Pagar com Pix' | t }}</h2>
+        @if (qr(); as src) {
+          <img [src]="src" width="220" height="220" [alt]="'QR code do Pix' | t" />
+        }
+        <p class="ajuda">
+          {{
+            'Para {nome}. Abra o app do banco, escolha Pix copia e cola e cole o código.'
+              | t: { nome: d.pix?.name ?? '' }
+          }}
+        </p>
+        <code class="codigo">{{ codigo }}</code>
+        <button type="button" class="botao" data-testid="extrato-copiar" (click)="copiar()">
+          <app-icone nome="content_copy" />
+          {{ copiado() ? ('Copiado!' | t) : ('Copiar Pix copia e cola' | t) }}
+        </button>
+      </section>
+    }
+
+    @for (m of d.months; track m.month) {
+      <section class="cartao" data-testid="extrato-mes">
+        <h2>{{ rotuloMes(m.month) }}</h2>
+        @if (m.items.length === 0) {
+          <p class="ajuda">{{ 'Nada neste mês.' | t }}</p>
+        } @else {
+          <ul class="lista">
+            @for (i of m.items; track $index) {
+              <li [class.pago]="i.kind === 'paid'">
+                <span class="descricao">
+                  {{ i.description }}
+                  <small
+                    >{{ dia(i.date) }} ·
+                    {{ (i.kind === 'paid' ? 'Pagamento' : 'Gasto') | t }}</small
+                  >
+                </span>
+                <span class="valor">{{ i.kind === 'paid' ? '−' : '' }}{{ i.cents | brl }}</span>
+              </li>
+            }
+          </ul>
+          <p class="totais">
+            {{
+              'Gastos {g} · Pagamentos {p}' | t: { g: (m.spentCents | brl), p: (m.paidCents | brl) }
+            }}
+          </p>
+        }
+      </section>
+    }
+
+    <p class="rodape">{{ 'Página só de leitura gerada pelo Fin-My.' | t }}</p>
+  } @else {
+    <p role="status">{{ 'Carregando…' | t }}</p>
+  }
+</main>

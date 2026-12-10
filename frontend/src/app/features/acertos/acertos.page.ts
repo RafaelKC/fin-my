@@ -33,6 +33,7 @@ import {
 import { SettlementItem, SettlementRow } from './settlement.models';
 import { SettlementsService } from './settlements.service';
 import { CobrancaData, CobrancaDialog, CobrancaResultado } from './cobranca/cobranca.dialog';
+import { LinkExtratoData, LinkExtratoDialog } from './cobranca/link-extrato.dialog';
 import { montarCobrancaDosItens } from './cobranca/cobranca-logic';
 import { Dialogo } from '@/shared/ui/dialogo';
 import { PendenciasService } from '../mes/pendencias/pendencias.service';
@@ -202,6 +203,13 @@ export class AcertosPage {
             : montarCobranca(row, mes, today()),
         );
       });
+  }
+
+  protected linkExtrato(row: SettlementRow): void {
+    this.dialogo.open<LinkExtratoDialog, LinkExtratoData, null>(LinkExtratoDialog, {
+      data: { row },
+      width: '28rem',
+    });
   }
 
   protected linhaAberta(row: SettlementRow): boolean {

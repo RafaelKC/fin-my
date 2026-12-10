@@ -26,6 +26,12 @@ export const routes: Routes = [
       import('./features/auth/esqueci-senha/esqueci-senha.page').then((m) => m.EsqueciSenhaPage),
   },
   {
+    // Extrato aberto pelo link da cobrança: sem conta e sem o shell, com ou sem sessão aberta.
+    path: 'extrato/:token',
+    loadComponent: () =>
+      import('./features/extrato-publico/extrato-publico.page').then((m) => m.ExtratoPublicoPage),
+  },
+  {
     // Sem publicGuard: o link do e-mail precisa funcionar mesmo com outra sessão aberta.
     path: 'redefinir-senha',
     loadComponent: () =>

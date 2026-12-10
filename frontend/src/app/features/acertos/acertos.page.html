@@ -114,6 +114,19 @@
           </div>
         </dl>
 
+        @if (!row.archived) {
+          <button
+            z-button
+            zType="ghost"
+            type="button"
+            class="botao"
+            data-testid="link-extrato"
+            (click)="linkExtrato(row)"
+          >
+            {{ 'Link do extrato' | t }}
+          </button>
+        }
+
         @if (podeGerarCobranca(row)) {
           <button
             z-button
