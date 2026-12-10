@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FinMy.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(FinMyDbContext))]
-    [Migration("20261209193124_StatementLinks")]
+    [Migration("20261210014313_StatementLinks")]
     partial class StatementLinks
     {
         /// <inheritdoc />
@@ -845,6 +845,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
                         .HasColumnName("kind");
+
+                    b.Property<long?>("MonthlyBudgetCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("monthly_budget_cents");
 
                     b.Property<string>("Name")
                         .IsRequired()
