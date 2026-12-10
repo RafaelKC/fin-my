@@ -1,0 +1,130 @@
+:host {
+  display: block;
+}
+.pagina {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.titulos {
+  text-align: center;
+}
+.sobre {
+  margin: 0;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.seta {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: inherit;
+}
+.seta:hover {
+  background: var(--muted);
+}
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+}
+.numero,
+.bloco {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.875rem 1rem;
+  background: var(--card);
+}
+.numero {
+  display: grid;
+  gap: 0.125rem;
+}
+.rotulo,
+.detalhe {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+.numero strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.negativo {
+  color: var(--destructive);
+}
+.variacao {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.bloco h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.lista li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.descricao {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.descricao small {
+  color: var(--muted-foreground);
+}
+.valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.bolha {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  color: var(--cor);
+  background: color-mix(in srgb, var(--cor) 16%, transparent);
+}
+.barra {
+  display: block;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--muted);
+  overflow: hidden;
+  margin-top: 0.25rem;
+}
+.barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.vazio {
+  color: var(--muted-foreground);
+  margin: 0;
+}
+.erro {
+  color: var(--destructive);
+}

@@ -76,6 +76,18 @@ describe('PainelPage', () => {
     expect(item.textContent).toContain('R$ 500,00');
   });
 
+  it('na primeira semana do mês mostra o fechamento do mês anterior', async () => {
+    const { el } = await abrir({ ...agora(), today: '2026-03-05' });
+    const link = el.querySelector('[data-testid="fechamento-pronto"]')!;
+    expect(link.textContent).toContain('Fevereiro de 2026');
+    expect(link.getAttribute('href')).toBe('/mes/2026-02/fechamento');
+  });
+
+  it('depois da primeira semana não mostra o fechamento', async () => {
+    const { el } = await abrir();
+    expect(el.querySelector('[data-testid="fechamento-pronto"]')).toBeNull();
+  });
+
   it('US1.1: 12 linhas JAN–DEZ com os valores do Previsto e a linha de total', async () => {
     const { el, limpo, linha } = await abrir();
     expect(limpo(el.querySelector('[data-testid="painel-titulo"]'))).toBe('2026');
