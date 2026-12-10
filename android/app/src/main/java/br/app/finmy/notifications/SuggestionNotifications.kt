@@ -129,13 +129,18 @@ object SuggestionNotifications {
 
     fun cancel(context: Context, info: SuggestionInfo) = NotificationManagerCompat.from(context).cancel(notificationId(info.id))
 
-    fun confirmTitle(plan: SuggestionPlan): String = "Confirmar ${plan.amount.text} ${preposition(plan)} ${plan.targetName}?"
+    /** Pix que paga uma Entrada Prevista (`planned_entry`): "Adicionar" marca a Entrada como recebida. */
+    fun confirmTitle(plan: SuggestionPlan): String =
+        if (plan.targetKind == PLANNED_ENTRY) "Marcar ${plan.targetName} (${plan.amount.text}) como recebida?"
+        else "Confirmar ${plan.amount.text} ${preposition(plan)} ${plan.targetName}?"
 
-    fun doneTitle(plan: SuggestionPlan): String = when (plan.kind) {
+    fun doneTitle(plan: SuggestionPlan): String = if (plan.targetKind == PLANNED_ENTRY) "${plan.targetName} marcada como recebida" else when (plan.kind) {
         "income" -> "Entrada de ${plan.amount.text} lançada ${preposition(plan)} ${plan.targetName}"
         "card_purchase" -> "Compra de ${plan.amount.text} lançada ${preposition(plan)} ${plan.targetName}"
         else -> "Saída de ${plan.amount.text} lançada ${preposition(plan)} ${plan.targetName}"
     }
+
+    private const val PLANNED_ENTRY = "planned_entry"
 
     private fun preposition(plan: SuggestionPlan) = if (plan.targetKind == "credit_card") "no cartão" else "na carteira"
 

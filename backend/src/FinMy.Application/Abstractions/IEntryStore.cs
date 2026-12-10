@@ -28,6 +28,9 @@ public sealed record EntryView(
     bool RecurrenceModified = false,
     Guid? CategoryId = null);
 
+/// <summary>Entrada Prevista que pode ser a de um Pix recebido (ver <c>PlannedIncomeMatcher</c>).</summary>
+public sealed record PlannedIncomeCandidate(Guid Id, string Description, long AmountCents, DateOnly Date, Guid WalletId, Guid? SettlementTagId);
+
 /// <summary>Carteira do Espaço do contexto, só com o que os lançamentos precisam saber.</summary>
 public sealed record WalletRef(Guid Id, bool IsArchived);
 
@@ -74,6 +77,13 @@ public interface IEntryStore
     /// </summary>
     Task<IReadOnlyList<EntrySuggestion>> SuggestAsync(
         string normalizedText, EntryKind? kind, DateOnly notBefore, int limit, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Entradas Previstas com data entre <paramref name="fromDate"/> e <paramref name="toDate"/> e valor entre
+    /// <paramref name="minCents"/> e <paramref name="maxCents"/>: candidatas a "baixa" por um Pix recebido.
+    /// </summary>
+    Task<IReadOnlyList<PlannedIncomeCandidate>> ListPlannedIncomesAsync(
+        DateOnly fromDate, DateOnly toDate, long minCents, long maxCents, CancellationToken cancellationToken);
 
     /// <summary>Entradas/Saídas Previstas com Mês de referência anterior a <paramref name="currentMonth"/>, na ordem RT-12 (data, depois criação).</summary>
     Task<IReadOnlyList<EntryView>> ListPendingAsync(YearMonth currentMonth, CancellationToken cancellationToken);
