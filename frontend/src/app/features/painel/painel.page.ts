@@ -26,6 +26,7 @@ import {
 } from './painel-logic';
 import { NowView, YearPanel } from './panel.models';
 import { PanelService } from './panel.service';
+import { OrcamentosBloco } from '../../shared/orcamentos/orcamentos-bloco';
 import { TPipe, t } from '@/core/i18n';
 
 /**
@@ -36,7 +37,15 @@ import { TPipe, t } from '@/core/i18n';
 @Component({
   selector: 'app-painel-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, BrlPipe, ChartAnual, AnaliseCategoriasComponent, Icone, RouterLink],
+  imports: [
+    TPipe,
+    BrlPipe,
+    ChartAnual,
+    AnaliseCategoriasComponent,
+    Icone,
+    RouterLink,
+    OrcamentosBloco,
+  ],
   templateUrl: './painel.page.html',
   styleUrl: './painel.page.scss',
 })

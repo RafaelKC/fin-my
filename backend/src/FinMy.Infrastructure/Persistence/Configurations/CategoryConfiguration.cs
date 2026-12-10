@@ -18,6 +18,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.HasKey(c => c.Id);
 
         builder.Property(c => c.Name).HasMaxLength(Category.NameMaxLength).IsRequired();
+        builder.Property(c => c.MonthlyBudgetCents);
         builder.Property(c => c.NameNormalized).HasMaxLength(Category.NameMaxLength).IsRequired();
         builder.Property(c => c.Kind).HasConversion(k => k == CategoryKind.Income ? "income" : "expense", t => t == "income" ? CategoryKind.Income : CategoryKind.Expense)
             .HasMaxLength(10).IsRequired();

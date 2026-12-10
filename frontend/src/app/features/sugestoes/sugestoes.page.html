@@ -40,11 +40,34 @@
               >{{ s.kind === 'income' ? '+' : '' }}{{ s.amountText }}</span
             >
           </div>
+          @if (s.matchedEntry; as entrada) {
+            <p class="casada" data-testid="sugestao-casada">
+              <app-icone nome="check_circle" />
+              {{
+                'Parece o pagamento de {descricao} (previsto para {dia}).'
+                  | t: { descricao: entrada.description, dia: rotuloDia(entrada.date) }
+              }}
+            </p>
+          }
           <div class="acoes">
             <button type="button" class="descartar" (click)="descartar(s)">
               {{ 'Descartar' | t }}
             </button>
-            <button type="button" class="lancar" (click)="lancar(s)">{{ 'Lançar' | t }}</button>
+            @if (s.matchedEntry) {
+              <button type="button" class="descartar" (click)="lancar(s)">
+                {{ 'Lançar nova' | t }}
+              </button>
+              <button
+                type="button"
+                class="lancar"
+                data-testid="sugestao-receber"
+                (click)="receber(s)"
+              >
+                {{ 'Marcar como recebida' | t }}
+              </button>
+            } @else {
+              <button type="button" class="lancar" (click)="lancar(s)">{{ 'Lançar' | t }}</button>
+            }
           </div>
         </li>
       }

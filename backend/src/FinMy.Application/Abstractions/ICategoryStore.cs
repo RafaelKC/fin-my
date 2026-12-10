@@ -3,7 +3,7 @@ using FinMy.Domain.Categories;
 namespace FinMy.Application.Abstractions;
 
 /// <summary>Categoria como a API devolve.</summary>
-public sealed record CategoryView(Guid Id, string Name, CategoryKind Kind, string Icon, string Color, bool IsDefault, bool Archived, long Version);
+public sealed record CategoryView(Guid Id, string Name, CategoryKind Kind, string Icon, string Color, bool IsDefault, bool Archived, long Version, long? MonthlyBudgetCents = null);
 
 /// <summary>Persistência de <see cref="Category"/>.</summary>
 public interface ICategoryStore

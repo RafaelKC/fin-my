@@ -10,6 +10,8 @@ export interface Categoria {
   isDefault: boolean;
   archived: boolean;
   version: number;
+  /** Orçamento mensal (só Saídas); nulo = sem orçamento. */
+  monthlyBudgetCents?: number | null;
 }
 
 export interface CategoriaInput {

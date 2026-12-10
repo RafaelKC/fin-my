@@ -11,5 +11,9 @@
   "Outra cor": "Other color",
   "padrão": "default",
   "Os lançamentos com esta categoria voltam para \"Entrada\".": "Entries with this category go back to \"Income\".",
-  "Os lançamentos com esta categoria voltam para \"Saída\".": "Entries with this category go back to \"Expense\"."
+  "Os lançamentos com esta categoria voltam para \"Saída\".": "Entries with this category go back to \"Expense\".",
+  "Orçamento mensal (opcional)": "Monthly budget (optional)",
+  "Ex.: 800,00": "E.g. 800.00",
+  "O Painel mostra quanto já foi usado e o app avisa a partir de 80%.": "The Dashboard shows how much has been used, and the app warns you from 80%.",
+  "{valor}/mês": "{valor}/month"
 }

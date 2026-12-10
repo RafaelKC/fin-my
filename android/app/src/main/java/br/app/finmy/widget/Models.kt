@@ -68,7 +68,8 @@ data class Tokens(val accessToken: String, val refreshToken: String?, val expire
 
 /**
  * Contrato `GET /api/v1/widget/suggestions/{id}` e `POST .../accept` (010): o que "Adicionar" grava. [targetKind] é
- * `credit_card` (compra no cartão) ou `wallet` (entrada/saída); [status] é `pending`, `added` ou `dismissed`.
+ * `credit_card` (compra no cartão), `wallet` (entrada/saída) ou `planned_entry` (Pix que paga uma Entrada Prevista,
+ * que "Adicionar" marca como recebida); [status] é `pending`, `added` ou `dismissed`.
  */
 @Serializable
 data class SuggestionPlan(
