@@ -421,7 +421,7 @@ PK `(tenant_id, key)` (`key uuid`, o valor do cabeçalho `Idempotency-Key`); `us
 | notes | varchar(500) | sim | |
 | settlement_tag_id | uuid | sim | FK → tags; a tag MUST ter `is_settlement = true` (validado na aplicação) — 004 FR-002 |
 | charged_by_entry_id | uuid | sim | Só em Saídas: a cobrança (Entrada com a mesma tag de acerto) que já a cobrou. Sem FK: vale enquanto a cobrança existir (excluída, o gasto volta a pendente); índice parcial `(tenant_id, charged_by_entry_id)` |
-| settled_without_charge | boolean | não | padrão false; "Já acertado": pago por fora, sem cobrança; sai dos pendentes do "Gerar cobrança" e do A cobrar, A receber e Saldo acumulado (continua no Gasto) |
+| settled_without_charge | boolean | não | padrão false; "Já acertado": pago por fora, sem cobrança; sai dos pendentes do "Gerar cobrança" sem mudar números |
 | split_group_id | uuid | sim | partes de uma divisão (004 FR-014) |
 | recurrence_id | uuid | sim | FK → recurrences |
 | recurrence_month | date | sim | `CHECK ((recurrence_id IS NULL) = (recurrence_month IS NULL))` |
