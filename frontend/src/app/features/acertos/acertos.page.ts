@@ -153,6 +153,7 @@ export class AcertosPage {
       this.entries.alterados$,
       this.exclusao.mudou$,
       this.pendencias.alteradas$,
+      this.settlements.acertadosMudou$,
     )
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.recarregar$.next());
