@@ -116,3 +116,12 @@ h1 {
   margin-bottom: 12px;
   color: var(--destructive);
 }
+
+.casada {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--cor-sucesso, var(--color-success, #2e7d32));
+}

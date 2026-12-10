@@ -4,12 +4,17 @@ namespace FinMy.Api.Endpoints.Suggestions;
 
 public sealed record SuggestionResponse(
     Guid Id, string Source, string? Bank, string Kind, string Description, long AmountCents, string AmountText,
-    DateTimeOffset OccurredAt, string? CardLast4, string Status, Guid? SuggestedCreditCardId, Guid? SuggestedWalletId)
+    DateTimeOffset OccurredAt, string? CardLast4, string Status, Guid? SuggestedCreditCardId, Guid? SuggestedWalletId,
+    MatchedEntryResponse? MatchedEntry)
 {
     public static SuggestionResponse From(SuggestionView v) => new(
         v.Id, v.Source, v.Bank, v.Kind, v.Description, v.AmountCents, FinMy.Application.Cards.InvoiceErrors.FormatBrl(v.AmountCents),
-        v.OccurredAt, v.CardLast4, v.Status, v.SuggestedCreditCardId, v.SuggestedWalletId);
+        v.OccurredAt, v.CardLast4, v.Status, v.SuggestedCreditCardId, v.SuggestedWalletId,
+        v.MatchedEntry is { } m ? new MatchedEntryResponse(m.Id, m.Description, m.AmountCents, m.Date, m.WalletId) : null);
 }
+
+/// <summary>Entrada Prevista que o Pix recebido provavelmente paga ("baixa pelo Pix recebido").</summary>
+public sealed record MatchedEntryResponse(Guid Id, string Description, long AmountCents, DateOnly Date, Guid WalletId);
 
 public sealed record ResolveSuggestionRequest(Guid? LinkedId);
 

@@ -199,6 +199,17 @@ class SuggestionActionsTest {
     }
 
     @Test
+    fun `Pix que paga uma entrada prevista pergunta se marca como recebida e confirma`() {
+        server.enqueue(json(plan(kind = "income", targetKind = "planned_entry", target = "NICOLAS | PC")))
+        handle(SuggestionNotifications.ACTION_ADD)
+        assertEquals("Marcar NICOLAS | PC (R$ 45,90) como recebida?", title(posted()))
+
+        server.enqueue(json(plan(status = "added", kind = "income", targetKind = "planned_entry", target = "NICOLAS | PC"), 201))
+        handle(SuggestionNotifications.ACTION_CONFIRM)
+        assertEquals("NICOLAS | PC marcada como recebida", title(posted()))
+    }
+
+    @Test
     fun `Confirmar grava pela rota do widget e mostra o sucesso sem botoes`() {
         server.enqueue(json(plan(status = "added", kind = "expense", targetKind = "wallet", target = "Cofre"), 201))
 

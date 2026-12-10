@@ -4,6 +4,8 @@ import { problemMessage } from '../../core/errors/problem-details';
 import { Icone } from '@/shared/ui/icone';
 import { BancoLogo } from '../../shared/bancos/banco-logo';
 import { LancamentoLauncher } from '../lancamento/lancamento.launcher';
+import { EntriesService } from '../lancamento/entries.service';
+import { switchMap } from 'rxjs';
 import { Sugestao, SugestoesService } from './sugestoes.service';
 import { TPipe, formatarDiaMes, t } from '@/core/i18n';
 
@@ -30,6 +32,7 @@ export class SugestoesPage {
   private readonly servico = inject(SugestoesService);
   private readonly lancamento = inject(LancamentoLauncher);
   private readonly router = inject(Router);
+  private readonly entries = inject(EntriesService);
 
   protected readonly itens = signal<Sugestao[]>([]);
   protected readonly carregando = signal(true);
@@ -61,6 +64,23 @@ export class SugestoesPage {
       aoSalvar: (linkedId) =>
         this.servico.lancada(s.id, linkedId).subscribe({ next: () => this.remover(s.id) }),
     });
+  }
+
+  /** Pix que paga uma Entrada Prevista: marca a Entrada como recebida e liga a sugestão a ela, sem lançar outra. */
+  protected receber(s: Sugestao): void {
+    const entrada = s.matchedEntry;
+    if (!entrada) return;
+    this.entries
+      .setStatus(entrada.id, 'settled')
+      .pipe(switchMap(() => this.servico.lancada(s.id, entrada.id)))
+      .subscribe({
+        next: () => this.remover(s.id),
+        error: (error: unknown) => this.erro.set(problemMessage(error)),
+      });
+  }
+
+  protected rotuloDia(data: string): string {
+    return formatarDiaMes(data);
   }
 
   protected descartar(s: Sugestao): void {

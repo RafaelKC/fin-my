@@ -26,7 +26,7 @@ describe('SugestoesPage (010)', () => {
   let http: HttpTestingController;
   let abertas: EntradaPreenchida[];
 
-  function abrir(id: string | null = null) {
+  function abrir(id: string | null = null, lista: Sugestao[] = [SUGESTAO]) {
     abertas = [];
     TestBed.configureTestingModule({
       providers: [
@@ -46,7 +46,7 @@ describe('SugestoesPage (010)', () => {
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(SugestoesPage);
     fixture.detectChanges();
-    http.expectOne('/api/v1/suggestions').flush([SUGESTAO]);
+    http.expectOne('/api/v1/suggestions').flush(lista);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -94,5 +94,35 @@ describe('SugestoesPage (010)', () => {
   it('/sugestoes/:id (toque na notificação) abre direto o formulário daquela sugestão', () => {
     abrir('s1');
     expect(abertas.map((p) => p.description)).toEqual(['Padaria X']);
+  });
+
+  it('Pix que paga uma entrada prevista: Marcar como recebida baixa a entrada e tira da lista', () => {
+    const pix: Sugestao = {
+      ...SUGESTAO,
+      kind: 'income',
+      description: 'Pix recebido',
+      amountCents: 52390,
+      amountText: 'R$ 523,90',
+      matchedEntry: {
+        id: 'e-pc',
+        description: 'NICOLAS | PC',
+        amountCents: 52390,
+        date: '2026-03-31',
+        walletId: 'w1',
+      },
+    };
+    const el = abrir(null, [pix]);
+    expect(el.querySelector('[data-testid="sugestao-casada"]')!.textContent).toContain(
+      'NICOLAS | PC',
+    );
+
+    el.querySelector<HTMLButtonElement>('[data-testid="sugestao-receber"]')!.click();
+    const status = http.expectOne('/api/v1/entries/e-pc/status');
+    expect(status.request.body).toEqual({ status: 'settled' });
+    status.flush({ id: 'e-pc' });
+    const added = http.expectOne('/api/v1/suggestions/s1/added');
+    expect(added.request.body).toEqual({ linkedId: 'e-pc' });
+    added.flush(null);
+    expect(abertas).toHaveLength(0);
   });
 });

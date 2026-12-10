@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
+import { centavosParaTexto } from '@/core/i18n/formatos';
+import { BrlPipe } from '../../core/money';
+import { OrcamentosService } from '../../shared/orcamentos/orcamentos.service';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { CampoDirective } from '@/shared/ui/campo.directive';
 import { problemMessage } from '../../core/errors/problem-details';
@@ -34,6 +37,8 @@ interface Formulario {
   tipo: TipoCategoria;
   icone: string;
   cor: string;
+  /** Orçamento mensal digitado ("800,00"); vazio = sem orçamento. Só Saídas. */
+  orcamento: string;
   excluindo: boolean;
 }
 
@@ -41,12 +46,13 @@ interface Formulario {
 @Component({
   selector: 'app-categorias-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, FormsModule, ZardButtonComponent, CampoDirective, IconeCategoria],
+  imports: [TPipe, BrlPipe, FormsModule, ZardButtonComponent, CampoDirective, IconeCategoria],
   templateUrl: './categorias.page.html',
   styleUrl: './categorias.page.scss',
 })
 export class CategoriasPage {
   private readonly service = inject(CategoriasService);
+  private readonly orcamentos = inject(OrcamentosService);
 
   protected readonly nomeMax = CATEGORIA_NOME_MAX;
   protected readonly icones = ICONES_CATEGORIA;
@@ -94,6 +100,7 @@ export class CategoriasPage {
       tipo,
       icone: 'tag',
       cor: tipo === 'income' ? '#2E7D32' : '#1E88E5',
+      orcamento: '',
       excluindo: false,
     });
   }
@@ -106,6 +113,7 @@ export class CategoriasPage {
       tipo: c.kind,
       icone: c.icon,
       cor: c.color,
+      orcamento: c.monthlyBudgetCents ? centavosParaTexto(c.monthlyBudgetCents) : '',
       excluindo: false,
     });
   }
@@ -129,10 +137,18 @@ export class CategoriasPage {
       return;
     }
     const input = { name: nome, kind: f.tipo, icon: f.icone, color: f.cor };
+    const salva = f.categoria
+      ? this.service.update(f.categoria.id, { ...input, version: f.categoria.version })
+      : this.service.create(input);
+    const orcamento = f.orcamento.trim();
+    const antes = f.categoria?.monthlyBudgetCents
+      ? centavosParaTexto(f.categoria.monthlyBudgetCents)
+      : '';
+    const mudouOrcamento = f.tipo === 'expense' && orcamento !== antes;
     this.executar(
-      f.categoria
-        ? this.service.update(f.categoria.id, { ...input, version: f.categoria.version })
-        : this.service.create(input),
+      salva.pipe(
+        switchMap((c) => (mudouOrcamento ? this.orcamentos.definir(c.id, orcamento) : of(c))),
+      ),
     );
   }
 

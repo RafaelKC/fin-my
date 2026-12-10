@@ -233,4 +233,83 @@ public class SuggestionTests(PostgresFixture postgres) : ApiTestBase(postgres)
         (await app.GetFromJsonAsync<JsonElement>("/api/v1/suggestions")).GetArrayLength().ShouldBe(0);
         (await WidgetAsync(HttpMethod.Post, widget, $"/api/v1/widget/suggestions/{id}/accept")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
+
+    // ---- Baixa pelo Pix recebido: Entrada Prevista de mesmo valor e data perto ----
+
+    private static object Pix(string key, long amountCents, string occurredAt = "2026-03-20T14:05:00Z") => new
+    {
+        source = "PicPay",
+        bank = "380",
+        kind = "income",
+        description = "Pix recebido de Nicolas",
+        amountCents,
+        occurredAt,
+        rawText = "Você recebeu um Pix",
+        dedupeKey = key,
+    };
+
+    private static async Task<Guid> PlannedIncomeAsync(HttpClient app, Guid walletId, string description, string amount, string date, Guid? tagId = null)
+    {
+        var response = await app.PostAsJsonAsync("/api/v1/entries", new
+        {
+            kind = "income",
+            description,
+            amount,
+            date,
+            walletId,
+            status = "planned",
+            tagIds = tagId is { } t ? new[] { t } : Array.Empty<Guid>(),
+        });
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+    }
+
+    [Fact]
+    public async Task Pix_recebido_acha_a_entrada_prevista_e_adicionar_marca_ela_como_recebida()
+    {
+        var (app, widget, _) = await SetupAsync();
+        var wallet = await CardTestSupport.CreateWalletAsync(app, "Nubank");
+        var tag = await app.PostAsJsonAsync("/api/v1/tags", new { name = "Nicolas", isSettlement = true });
+        var tagId = (await tag.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        await PlannedIncomeAsync(app, wallet.Id, "Outra entrada", "523,90", "2026-03-25"); // sem tag de acerto: perde
+        var cobranca = await PlannedIncomeAsync(app, wallet.Id, "NICOLAS | PC", "523,90", "2026-03-31", tagId);
+        await PlannedIncomeAsync(app, wallet.Id, "Longe demais", "523,91", "2026-05-31", tagId);
+
+        var id = await SubmittedIdAsync(widget, Pix("pix-1", 52391));
+
+        var listed = (await app.GetFromJsonAsync<JsonElement>("/api/v1/suggestions"))[0].GetProperty("matchedEntry");
+        listed.GetProperty("id").GetGuid().ShouldBe(cobranca);
+        listed.GetProperty("description").GetString().ShouldBe("NICOLAS | PC");
+
+        var plan = await (await WidgetAsync(HttpMethod.Get, widget, $"/api/v1/widget/suggestions/{id}")).Content.ReadFromJsonAsync<JsonElement>();
+        plan.GetProperty("targetKind").GetString().ShouldBe("planned_entry");
+        plan.GetProperty("targetId").GetGuid().ShouldBe(cobranca);
+        plan.GetProperty("targetName").GetString().ShouldBe("NICOLAS | PC");
+
+        var accept = await WidgetAsync(HttpMethod.Post, widget, $"/api/v1/widget/suggestions/{id}/accept");
+        accept.StatusCode.ShouldBe(HttpStatusCode.Created, await accept.Content.ReadAsStringAsync());
+        (await accept.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("linkedId").GetGuid().ShouldBe(cobranca);
+        (await app.GetFromJsonAsync<JsonElement>($"/api/v1/entries/{cobranca}")).GetProperty("status").GetString().ShouldBe("settled");
+        (await app.GetFromJsonAsync<JsonElement>("/api/v1/suggestions")).GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Pix_sem_entrada_prevista_parecida_lanca_entrada_nova_e_com_descricao_tambem()
+    {
+        var (app, widget, _) = await SetupAsync();
+        var wallet = await CardTestSupport.CreateWalletAsync(app, "Nubank");
+        var prevista = await PlannedIncomeAsync(app, wallet.Id, "Aluguel", "100,00", "2026-03-20");
+
+        var semPar = await SubmittedIdAsync(widget, Pix("pix-2", 10500)); // R$ 5,00 a mais: fora da tolerância
+        var plan = await (await WidgetAsync(HttpMethod.Get, widget, $"/api/v1/widget/suggestions/{semPar}")).Content.ReadFromJsonAsync<JsonElement>();
+        plan.GetProperty("targetKind").GetString().ShouldBe("wallet");
+
+        var comPar = await SubmittedIdAsync(widget, Pix("pix-3", 10000));
+        var accept = await WidgetJsonAsync(widget, $"/api/v1/widget/suggestions/{comPar}/accept", new { description = "Outra coisa" });
+        accept.StatusCode.ShouldBe(HttpStatusCode.Created, await accept.Content.ReadAsStringAsync());
+        var body = await accept.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("targetKind").GetString().ShouldBe("wallet");
+        body.GetProperty("linkedId").GetGuid().ShouldNotBe(prevista);
+        (await app.GetFromJsonAsync<JsonElement>($"/api/v1/entries/{prevista}")).GetProperty("status").GetString().ShouldBe("planned");
+    }
 }

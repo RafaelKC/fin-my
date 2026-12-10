@@ -843,6 +843,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("kind");
 
+                    b.Property<long?>("MonthlyBudgetCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("monthly_budget_cents");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(30)
