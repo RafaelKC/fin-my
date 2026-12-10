@@ -12,24 +12,19 @@ namespace FinMy.Domain.Settlements;
 /// <param name="CardCreditCents">Σ Compras de Crédito (estornos) com a tag em faturas com vencimento no mês.</param>
 /// <param name="ChargedCents">Σ Entradas com a tag (qualquer situação).</param>
 /// <param name="ReceivedCents">Σ Entradas Recebidas com a tag.</param>
-/// <param name="SettledOutsideCents">
-/// Σ dos gastos marcados como "Já acertado" (Saídas + Débitos − Créditos): a pessoa já acertou fora do app, então
-/// saem do A cobrar, do A receber e do Saldo acumulado, mas continuam no Gasto.
-/// </param>
 public readonly record struct SettlementMonthInput(
     long ExpenseCents,
     long CardDebitCents,
     long CardCreditCents,
     long ChargedCents,
-    long ReceivedCents,
-    long SettledOutsideCents = 0);
+    long ReceivedCents);
 
 /// <summary>Números de uma Tag de acerto em um mês (004 FR-006..FR-008).</summary>
 /// <param name="SpentCents">Gasto = Saídas + Débitos − Créditos.</param>
 /// <param name="ChargedCents">Cobrado = Σ Entradas.</param>
 /// <param name="ReceivedCents">Recebido = Σ Entradas Recebidas.</param>
-/// <param name="ToChargeCents">A cobrar = Gasto − Já acertado − Cobrado.</param>
-/// <param name="ToReceiveCents">A receber = Gasto − Já acertado − Recebido.</param>
+/// <param name="ToChargeCents">A cobrar = Gasto − Cobrado.</param>
+/// <param name="ToReceiveCents">A receber = Gasto − Recebido.</param>
 /// <param name="AccumulatedToReceiveCents">Saldo acumulado = Σ A receber de todos os meses ≤ o mês; negativo é crédito da pessoa.</param>
 public readonly record struct SettlementResult(
     long SpentCents,
@@ -46,13 +41,12 @@ public static class SettlementCalculator
     public static SettlementResult ForMonth(SettlementMonthInput input)
     {
         var spent = checked(input.ExpenseCents + input.CardDebitCents - input.CardCreditCents);
-        var owed = checked(spent - input.SettledOutsideCents);
-        var toReceive = checked(owed - input.ReceivedCents);
+        var toReceive = checked(spent - input.ReceivedCents);
         return new SettlementResult(
             spent,
             input.ChargedCents,
             input.ReceivedCents,
-            checked(owed - input.ChargedCents),
+            checked(spent - input.ChargedCents),
             toReceive,
             toReceive);
     }

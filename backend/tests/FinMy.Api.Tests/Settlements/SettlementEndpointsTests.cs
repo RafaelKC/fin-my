@@ -308,7 +308,7 @@ public class SettlementEndpointsTests(PostgresFixture postgres) : ApiTestBase(po
     }
 
     [Fact]
-    public async Task Ja_acertado_tira_o_gasto_dos_pendentes_e_do_saldo_mantendo_o_gasto_e_pode_ser_desfeito()
+    public async Task Ja_acertado_tira_o_gasto_dos_pendentes_sem_mudar_os_numeros_e_pode_ser_desfeito()
     {
         var s = await NewSpaceAsync();
         var carla = await TagAsync(s.Http, "Carla", isSettlement: true);
@@ -322,11 +322,7 @@ public class SettlementEndpointsTests(PostgresFixture postgres) : ApiTestBase(po
             new { items = new object[] { new { type = "expense", id = pizza }, new { type = "card_purchase", id = cinema } } }));
         marked.GetProperty("affected").GetInt32().ShouldBe(2);
         (await PendingAsync(s, "2026-03")).ShouldBeEmpty();
-        var after = await RowAsync(s, "2026-03", s.Bruna);
-        after.GetProperty("spentCents").GetInt64().ShouldBe(before.GetProperty("spentCents").GetInt64());
-        after.GetProperty("toChargeCents").GetInt64().ShouldBe(before.GetProperty("toChargeCents").GetInt64() - 8000);
-        after.GetProperty("toReceiveCents").GetInt64().ShouldBe(before.GetProperty("toReceiveCents").GetInt64() - 8000);
-        after.GetProperty("accumulatedCents").GetInt64().ShouldBe(before.GetProperty("accumulatedCents").GetInt64() - 8000);
+        (await RowAsync(s, "2026-03", s.Bruna)).GetRawText().ShouldBe(before.GetRawText());
 
         var foreign = await s.Http.PostAsJsonAsync(
             $"/api/v1/settlements/tags/{s.Bruna}/settled-items", new { items = new[] { new { type = "expense", id = outra } } });
@@ -336,7 +332,5 @@ public class SettlementEndpointsTests(PostgresFixture postgres) : ApiTestBase(po
             $"/api/v1/settlements/tags/{s.Bruna}/settled-items",
             new { items = new[] { new { type = "expense", id = pizza } }, settled = false }));
         (await PendingAsync(s, "2026-03")).Select(i => i.GetProperty("id").GetGuid()).ShouldBe([pizza]);
-        (await RowAsync(s, "2026-03", s.Bruna)).GetProperty("toReceiveCents").GetInt64()
-            .ShouldBe(before.GetProperty("toReceiveCents").GetInt64() - 3000);
     }
 }
