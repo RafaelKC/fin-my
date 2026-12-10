@@ -73,5 +73,5 @@ internal sealed class CategoryStore(FinMyDbContext db) : ICategoryStore
     }
 
     private static CategoryView View(Category c, uint version) =>
-        new(c.Id, c.Name, c.Kind, c.Icon, c.Color, c.IsDefault, c.ArchivedAt is not null, version);
+        new(c.Id, c.Name, c.Kind, c.Icon, c.Color, c.IsDefault, c.ArchivedAt is not null, version, c.MonthlyBudgetCents);
 }

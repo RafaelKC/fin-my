@@ -57,6 +57,23 @@ public sealed partial class Category : TenantEntity, IArchivable
 
     public bool IsArchived => ArchivedAt is not null;
 
+    /// <summary>Orçamento mensal (só categorias de Saída); <c>null</c> = sem orçamento.</summary>
+    public long? MonthlyBudgetCents { get; private set; }
+
+    public void ChangeMonthlyBudget(long? cents)
+    {
+        if (cents is not null && (Kind != CategoryKind.Expense || cents <= 0))
+        {
+            throw new DomainException(new DomainError(
+                "category.budget.invalid",
+                Kind != CategoryKind.Expense ? "Orçamento só vale para categorias de Saída." : "O orçamento deve ser maior que zero.",
+                DomainErrorKind.Validation,
+                new Dictionary<string, string[]> { ["amount"] = ["Orçamento inválido"] }));
+        }
+
+        MonthlyBudgetCents = cents;
+    }
+
     public static Category Create(string name, CategoryKind kind, string icon, string color) => new(name, kind, icon, color, isDefault: false);
 
     public static Category CreateDefault(CategoryKind kind) => kind == CategoryKind.Income

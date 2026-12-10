@@ -12,10 +12,11 @@ public sealed record CategoryRequest(string? Name, string? Kind, string? Icon, s
 }
 
 /// <summary>Resposta <c>Category</c>.</summary>
-public sealed record CategoryResponse(Guid Id, string Name, string Kind, string Icon, string Color, bool IsDefault, bool Archived, long Version)
+public sealed record CategoryResponse(
+    Guid Id, string Name, string Kind, string Icon, string Color, bool IsDefault, bool Archived, long Version, long? MonthlyBudgetCents)
 {
     public static CategoryResponse From(CategoryView c) =>
-        new(c.Id, c.Name, CategoryErrors.ToText(c.Kind), c.Icon, c.Color, c.IsDefault, c.Archived, c.Version);
+        new(c.Id, c.Name, CategoryErrors.ToText(c.Kind), c.Icon, c.Color, c.IsDefault, c.Archived, c.Version, c.MonthlyBudgetCents);
 }
 
 /// <summary>Categorias: <c>/categories*</c>. Lançamento sem categoria conta como a padrão do tipo.</summary>

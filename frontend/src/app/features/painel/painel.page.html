@@ -106,6 +106,10 @@
           }
         </section>
 
+        <section class="bloco" aria-labelledby="agora-orcamentos" data-testid="agora-orcamentos">
+          <app-orcamentos-bloco [mes]="mesAtual()" />
+        </section>
+
         <section class="bloco" aria-labelledby="agora-acertos" data-testid="agora-acertos">
           <h3 id="agora-acertos">{{ 'Acertos' | t }}</h3>
           @if (a.settlements.length === 0) {
