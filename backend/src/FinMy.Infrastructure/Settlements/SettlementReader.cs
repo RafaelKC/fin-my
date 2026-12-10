@@ -26,15 +26,15 @@ public sealed class SettlementReader(FinMyDbContext db) : ISettlementReader
 
         var entryRows = await db.Set<Entry>().AsNoTracking()
             .Where(e => e.SettlementTagId != null && e.ReferenceMonth <= first)
-            .GroupBy(e => new { TagId = e.SettlementTagId!.Value, e.ReferenceMonth, e.Kind, e.Status })
-            .Select(g => new { g.Key.TagId, g.Key.ReferenceMonth, g.Key.Kind, g.Key.Status, Cents = g.Sum(e => e.AmountCents) })
+            .GroupBy(e => new { TagId = e.SettlementTagId!.Value, e.ReferenceMonth, e.Kind, e.Status, e.SettledWithoutCharge })
+            .Select(g => new { g.Key.TagId, g.Key.ReferenceMonth, g.Key.Kind, g.Key.Status, g.Key.SettledWithoutCharge, Cents = g.Sum(e => e.AmountCents) })
             .ToListAsync(cancellationToken);
 
         var purchaseRows = await db.Set<CardPurchase>().AsNoTracking()
             .Where(p => p.SettlementTagId != null)
             .Join(db.Set<Invoice>().AsNoTracking().Where(i => i.DueMonth <= first), p => p.InvoiceId, i => i.Id, (p, i) => new { p, i.DueMonth })
-            .GroupBy(r => new { TagId = r.p.SettlementTagId!.Value, r.DueMonth, r.p.Nature })
-            .Select(g => new { g.Key.TagId, g.Key.DueMonth, g.Key.Nature, Cents = g.Sum(r => r.p.AmountCents) })
+            .GroupBy(r => new { TagId = r.p.SettlementTagId!.Value, r.DueMonth, r.p.Nature, r.p.SettledWithoutCharge })
+            .Select(g => new { g.Key.TagId, g.Key.DueMonth, g.Key.Nature, g.Key.SettledWithoutCharge, Cents = g.Sum(r => r.p.AmountCents) })
             .ToListAsync(cancellationToken);
 
         var sums = new Dictionary<(Guid TagId, YearMonth Month), Sums>();
@@ -48,6 +48,10 @@ public sealed class SettlementReader(FinMyDbContext db) : ISettlementReader
             if (r.Kind == EntryKind.Expense)
             {
                 s.Expense += r.Cents;
+                if (r.SettledWithoutCharge)
+                {
+                    s.SettledOutside += r.Cents;
+                }
             }
             else
             {
@@ -62,6 +66,7 @@ public sealed class SettlementReader(FinMyDbContext db) : ISettlementReader
         foreach (var r in purchaseRows)
         {
             var s = For(r.TagId, r.DueMonth);
+            var signed = r.Nature == PurchaseNature.Credit ? -r.Cents : r.Cents;
             if (r.Nature == PurchaseNature.Credit)
             {
                 s.CardCredit += r.Cents;
@@ -69,6 +74,11 @@ public sealed class SettlementReader(FinMyDbContext db) : ISettlementReader
             else
             {
                 s.CardDebit += r.Cents;
+            }
+
+            if (r.SettledWithoutCharge)
+            {
+                s.SettledOutside += signed;
             }
         }
 
@@ -80,7 +90,7 @@ public sealed class SettlementReader(FinMyDbContext db) : ISettlementReader
                 t.Archived,
                 sums.Where(kv => kv.Key.TagId == t.Id)
                     .ToDictionary(kv => kv.Key.Month, kv => new SettlementMonthInput(
-                        kv.Value.Expense, kv.Value.CardDebit, kv.Value.CardCredit, kv.Value.Charged, kv.Value.Received))))
+                        kv.Value.Expense, kv.Value.CardDebit, kv.Value.CardCredit, kv.Value.Charged, kv.Value.Received, kv.Value.SettledOutside))))
             .ToList();
     }
 
@@ -178,6 +188,8 @@ public sealed class SettlementReader(FinMyDbContext db) : ISettlementReader
         public long CardCredit { get; set; }
 
         public long Charged { get; set; }
+
+        public long SettledOutside { get; set; }
 
         public long Received { get; set; }
     }

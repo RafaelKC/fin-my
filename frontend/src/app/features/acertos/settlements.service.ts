@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
 import {
   ChargedItemRef,
@@ -13,6 +13,10 @@ import { PixConfig } from './cobranca/pix';
 @Injectable({ providedIn: 'root' })
 export class SettlementsService {
   private readonly api = inject(ApiClient);
+  private readonly acertados = new Subject<void>();
+
+  /** Emite quando gastos são marcados (ou desmarcados) como "Já acertado": os números da tag mudam. */
+  readonly acertadosMudou$ = this.acertados.asObservable();
 
   /** Uma linha por Tag de acerto ativa, mais as arquivadas com algum valor no mês. */
   list(month: string): Observable<SettlementRow[]> {
@@ -38,10 +42,9 @@ export class SettlementsService {
     items: ChargedItemRef[],
     settled = true,
   ): Observable<{ affected: number }> {
-    return this.api.post<{ affected: number }>(`/settlements/tags/${tagId}/settled-items`, {
-      items,
-      settled,
-    });
+    return this.api
+      .post<{ affected: number }>(`/settlements/tags/${tagId}/settled-items`, { items, settled })
+      .pipe(tap(() => this.acertados.next()));
   }
 
   /** Link do extrato da tag: o ativo (sem o segredo), gerar um novo (revoga o anterior) e revogar. */

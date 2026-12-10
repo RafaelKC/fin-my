@@ -35,13 +35,11 @@ describe('LinkExtratoDialog', () => {
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(LinkExtratoDialog);
     fixture.detectChanges();
-    http
-      .expectOne('/api/v1/settlements/tags/t-bruna/statement-link')
-      .flush({
-        active: true,
-        createdAt: '2026-03-01T00:00:00Z',
-        expiresAt: '2026-05-30T00:00:00Z',
-      });
+    http.expectOne('/api/v1/settlements/tags/t-bruna/statement-link').flush({
+      active: true,
+      createdAt: '2026-03-01T00:00:00Z',
+      expiresAt: '2026-05-30T00:00:00Z',
+    });
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="link-ativo"]')!.textContent).toContain('30/05/2026');

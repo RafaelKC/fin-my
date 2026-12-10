@@ -199,6 +199,8 @@ describe('AcertosPage', () => {
       settled: true,
     });
     req.flush({ affected: 1 });
+    // Os números da tag mudam ("Já acertado" sai do A cobrar e do saldo): a tela recarrega.
+    http.expectOne('/api/v1/settlements/2026-03').flush([linha({ toChargeCents: 0 })]);
     fixture.detectChanges();
     await fixture.whenStable();
 
