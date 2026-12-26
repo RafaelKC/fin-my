@@ -1,0 +1,164 @@
+<main class="pagina">
+  <header class="cabecalho">
+    <a
+      class="seta"
+      [routerLink]="['/mes', anterior(), 'fechamento']"
+      [attr.aria-label]="'Mês anterior' | t"
+      data-testid="fechamento-anterior"
+      ><app-icone nome="chevron_left"
+    /></a>
+    <div class="titulos">
+      <p class="sobre">{{ 'Fechamento do mês' | t }}</p>
+      <h1 data-testid="fechamento-titulo">{{ rotulo() }}</h1>
+    </div>
+    <a
+      class="seta"
+      [routerLink]="['/mes', seguinte(), 'fechamento']"
+      [attr.aria-label]="'Próximo mês' | t"
+      data-testid="fechamento-seguinte"
+      ><app-icone nome="chevron_right"
+    /></a>
+  </header>
+
+  @if (erro(); as mensagem) {
+    <p class="erro" role="alert">{{ mensagem | t }}</p>
+  }
+
+  @if (dados(); as f) {
+    <section class="numeros" data-testid="fechamento-resumo">
+      @for (
+        n of [
+          {
+            chave: 'entradas',
+            titulo: 'Entradas',
+            real: f.actual.incomeCents,
+            previsto: f.planned.incomeCents,
+            antes: f.previousActual.incomeCents,
+          },
+          {
+            chave: 'saidas',
+            titulo: 'Saídas',
+            real: f.actual.expenseCents,
+            previsto: f.planned.expenseCents,
+            antes: f.previousActual.expenseCents,
+          },
+          {
+            chave: 'resultado',
+            titulo: 'Resultado',
+            real: f.actual.resultCents,
+            previsto: f.planned.resultCents,
+            antes: f.previousActual.resultCents,
+          },
+        ];
+        track n.chave
+      ) {
+        <div class="numero" [attr.data-testid]="'fechamento-' + n.chave">
+          <span class="rotulo">{{ n.titulo | t }}</span>
+          <strong [class.negativo]="n.real < 0">{{ n.real | brl }}</strong>
+          <span class="detalhe">{{ 'Previsto {v}' | t: { v: (n.previsto | brl) } }}</span>
+          @if (variacao(n.real, n.antes); as v) {
+            <span class="variacao" [class.subiu]="v > 0">
+              {{
+                (v > 0 ? '{p}% a mais que o mês anterior' : '{p}% a menos que o mês anterior')
+                  | t: { p: abs(v) }
+              }}
+            </span>
+          }
+        </div>
+      }
+      <div class="numero" data-testid="fechamento-saldo">
+        <span class="rotulo">{{ 'Saldo final' | t }}</span>
+        <strong [class.negativo]="f.actual.finalBalanceCents < 0">{{
+          f.actual.finalBalanceCents | brl
+        }}</strong>
+        <span class="detalhe">{{
+          'Previsto {v}' | t: { v: (f.planned.finalBalanceCents | brl) }
+        }}</span>
+      </div>
+    </section>
+
+    <section class="bloco" data-testid="fechamento-gastos">
+      <h2>{{ 'Maiores gastos' | t }}</h2>
+      @if (f.topExpenses.length === 0) {
+        <p class="vazio">{{ 'Nenhum gasto neste mês.' | t }}</p>
+      } @else {
+        <ol class="lista">
+          @for (g of f.topExpenses; track $index) {
+            <li data-testid="fechamento-gasto">
+              <span class="descricao">
+                {{ g.description }}
+                <small
+                  >{{ dia(g.date) }} · {{ (g.creditCardId ? 'Cartão' : 'Carteira') | t }}</small
+                >
+              </span>
+              <span class="valor">{{ g.amountCents | brl }}</span>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    <section class="bloco" data-testid="fechamento-categorias">
+      <h2>{{ 'Onde foi o dinheiro' | t }}</h2>
+      @if (f.topCategories.length === 0) {
+        <p class="vazio">{{ 'Nenhum gasto neste mês.' | t }}</p>
+      } @else {
+        <ul class="lista categorias">
+          @for (c of f.topCategories; track c.categoryId) {
+            <li data-testid="fechamento-categoria">
+              <span class="bolha" [style.--cor]="c.color">
+                <app-icone-categoria [icone]="c.icon" [tamanho]="14" />
+              </span>
+              <span class="descricao">
+                {{ c.name }}
+                <span class="barra"
+                  ><span [style.width.%]="largura(c.cents)" [style.background]="c.color"></span
+                ></span>
+              </span>
+              <span class="valor">{{ c.cents | brl }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="bloco" data-testid="fechamento-pendencias">
+      <h2>{{ 'Ficou pendente' | t }}</h2>
+      @if (f.pending.count === 0) {
+        <p class="vazio">{{ 'Nada pendente. Tudo em dia.' | t }}</p>
+      } @else {
+        <p>
+          {{
+            '{n} lançamentos: {receber} a receber e {pagar} a pagar.'
+              | t
+                : {
+                    n: f.pending.count,
+                    receber: (f.pending.toReceiveCents | brl),
+                    pagar: (f.pending.toPayCents | brl),
+                  }
+          }}
+        </p>
+        <a [routerLink]="['/mes', f.today.slice(0, 7)]">{{ 'Ver pendências' | t }}</a>
+      }
+    </section>
+
+    <section class="bloco" data-testid="fechamento-dividas">
+      <h2>{{ 'Quem ainda deve' | t }}</h2>
+      @if (f.debts.length === 0) {
+        <p class="vazio">{{ 'Ninguém te deve nada.' | t }}</p>
+      } @else {
+        <ul class="lista">
+          @for (d of f.debts; track d.tagId) {
+            <li data-testid="fechamento-divida">
+              <span class="descricao">{{ d.tagName }}</span>
+              <span class="valor">{{ d.accumulatedCents | brl }}</span>
+            </li>
+          }
+        </ul>
+        <a [routerLink]="['/acertos', f.month]">{{ 'Ir para Acertos' | t }}</a>
+      }
+    </section>
+  } @else if (!erro()) {
+    <p role="status">{{ 'Carregando…' | t }}</p>
+  }
+</main>

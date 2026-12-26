@@ -17,5 +17,13 @@ public sealed class MonthEndpoints : IEndpointModule
             http.Response.Headers.CacheControl = "no-store";
             return Results.Ok(MonthViewDto.From(result));
         });
+
+        // "Fechamento do mês": resumo, comparação com o mês anterior, maiores gastos, categorias, pendências e quem deve.
+        group.MapGet("/{month}/closing", async (string month, GetMonthClosingHandler handler, HttpContext http, CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(month, cancellationToken);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(MonthClosingDto.From(result));
+        });
     }
 }

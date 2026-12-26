@@ -54,4 +54,26 @@ public sealed class AnalysisReader(FinMyDbContext db) : IAnalysisReader
 
         return entries.Concat(purchases).ToList();
     }
+
+    public async Task<IReadOnlyList<TopExpenseRow>> ReadTopExpensesAsync(YearMonth month, int limit, CancellationToken cancellationToken)
+    {
+        var first = month.FirstDay;
+        var entries = await db.Set<Entry>().AsNoTracking()
+            .Where(e => e.ReferenceMonth == first && e.Kind == EntryKind.Expense)
+            .OrderByDescending(e => e.AmountCents).ThenBy(e => e.Id)
+            .Take(limit)
+            .Select(e => new TopExpenseRow(e.Description, e.AmountCents, e.EntryDate, e.CategoryId, e.WalletId, null))
+            .ToListAsync(cancellationToken);
+
+        var purchases = (await db.Set<CardPurchase>().AsNoTracking()
+                .Where(p => p.Origin != PurchaseOrigin.CarryOver && p.Nature == PurchaseNature.Debit)
+                .Join(db.Set<Invoice>().AsNoTracking().Where(i => i.DueMonth == first), p => p.InvoiceId, i => i.Id, (p, i) => p)
+                .OrderByDescending(p => p.AmountCents).ThenBy(p => p.Id)
+                .Take(limit)
+                .ToListAsync(cancellationToken))
+            .Select(p => new TopExpenseRow(p.DisplayDescription, p.AmountCents, p.PurchaseDate, p.CategoryId, null, p.CreditCardId));
+
+        return entries.Concat(purchases).OrderByDescending(r => r.AmountCents).Take(limit).ToList();
+    }
+
 }

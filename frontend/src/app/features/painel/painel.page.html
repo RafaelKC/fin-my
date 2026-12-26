@@ -9,6 +9,22 @@
     </a>
   }
 
+  @if (fechamentoPronto(); as mes) {
+    <a
+      class="continuar-config"
+      [routerLink]="['/mes', mes, 'fechamento']"
+      data-testid="fechamento-pronto"
+    >
+      <app-icone nome="calendar_check" />
+      <span>
+        <strong>{{ 'Fechamento de {mes}' | t: { mes: rotuloMesCurto(mes) } }}</strong>
+        <span class="nota">{{
+          'Quanto entrou e saiu, maiores gastos e quem ainda deve.' | t
+        }}</span>
+      </span>
+    </a>
+  }
+
   <section class="agora" aria-labelledby="titulo-agora" data-testid="agora">
     <h2 id="titulo-agora">{{ 'Agora' | t }}</h2>
     @if (erroAgora(); as mensagem) {

@@ -12,7 +12,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Icone } from '@/shared/ui/icone';
 import { ZardSkeletonComponent } from '@/shared/components/skeleton';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, combineLatest, merge, of, switchMap, tap } from 'rxjs';
 import { problemMessage } from '../../core/errors/problem-details';
 import {
@@ -124,6 +124,7 @@ interface LinhaResumo {
     FiltrosMesComponent,
     SeloViaClaude,
     SeloRecorrencia,
+    RouterLink,
   ],
   templateUrl: './mes.page.html',
   styleUrl: './mes.page.scss',

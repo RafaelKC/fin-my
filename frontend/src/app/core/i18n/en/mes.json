@@ -64,5 +64,18 @@
   "Menor saldo: {valor} no dia {dia}": "Lowest balance: {valor} on day {dia}",
   "Previsto × realizado": "Planned × actual",
   "Realizado {real} de {previsto}": "Actual {real} of {previsto}",
-  "Saldo dia a dia": "Day-by-day balance"
+  "Saldo dia a dia": "Day-by-day balance",
+  "Fechamento do mês": "Month in review",
+  "Previsto {v}": "Planned {v}",
+  "{p}% a mais que o mês anterior": "{p}% more than last month",
+  "{p}% a menos que o mês anterior": "{p}% less than last month",
+  "Maiores gastos": "Biggest expenses",
+  "Nenhum gasto neste mês.": "No expenses this month.",
+  "Onde foi o dinheiro": "Where the money went",
+  "Ficou pendente": "Still pending",
+  "Nada pendente. Tudo em dia.": "Nothing pending. All up to date.",
+  "{n} lançamentos: {receber} a receber e {pagar} a pagar.": "{n} transactions: {receber} to receive and {pagar} to pay.",
+  "Quem ainda deve": "Who still owes you",
+  "Ninguém te deve nada.": "Nobody owes you anything.",
+  "Ir para Acertos": "Go to Settlements"
 }
