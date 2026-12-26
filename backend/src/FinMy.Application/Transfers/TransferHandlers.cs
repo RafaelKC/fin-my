@@ -138,8 +138,40 @@ public sealed class UpdateTransferHandler(ITransferStore store)
         }
 
         var (outcome, updated) = await store.UpdateAsync(
-            id, version.Value, t => t.Update(from, to, amount, date, input.Description, input.Notes), cancellationToken);
+            id,
+            version.Value,
+            t =>
+            {
+                var before = (t.FromWalletId, t.ToWalletId, t.AmountCents, t.TransferDate, t.Description, t.Notes);
+                t.Update(from, to, amount, date, input.Description, input.Notes);
+                if (before != (t.FromWalletId, t.ToWalletId, t.AmountCents, t.TransferDate, t.Description, t.Notes))
+                {
+                    t.MarkRecurrenceModified(); // ocorrência de aporte editada à mão (005 FR-005)
+                }
+            },
+            cancellationToken);
 
+        return outcome switch
+        {
+            TransferUpdateOutcome.Updated => updated!,
+            TransferUpdateOutcome.VersionConflict => throw new DomainException(TransferErrors.VersionConflict),
+            _ => throw new DomainException(TransferErrors.NotFound),
+        };
+    }
+}
+
+/// <summary>
+/// Muda a situação de uma transferência (issue #287): confirma um aporte/saque Previsto (só o efetivado mexe no saldo) ou o volta a
+/// Previsto. Não marca a ocorrência de recorrência como alterada (pagar não a torna diferente).
+/// </summary>
+public sealed class SetTransferStatusHandler(ITransferStore store)
+{
+    public async Task<TransferView> HandleAsync(Guid id, string? status, long? version, CancellationToken cancellationToken)
+    {
+        var current = await store.GetAsync(id, cancellationToken) ?? throw new DomainException(TransferErrors.NotFound);
+        var parsed = Entries.EntryInput.ParseStatus(status);
+        var expected = version ?? current.Version;
+        var (outcome, updated) = await store.UpdateAsync(id, expected, t => t.ChangeStatus(parsed), cancellationToken);
         return outcome switch
         {
             TransferUpdateOutcome.Updated => updated!,

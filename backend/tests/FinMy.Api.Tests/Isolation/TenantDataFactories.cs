@@ -63,6 +63,11 @@ public static class TenantDataFactories
             [typeof(InstallmentPlan)] = label => [.. CardGraph(label).Take(4)],
             [typeof(CardPurchase)] = label => [.. CardGraph(label).Take(5)],
             [typeof(InvoicePayment)] = label => CardGraph(label),
+            [typeof(FinMy.Domain.Investments.InvestmentMovement)] = label =>
+            {
+                var item = Wallet.CreateInvestment(label, FinMy.Domain.Investments.InvestmentType.Reserve, "#1E88E5", Money.Zero, Today);
+                return [item, FinMy.Domain.Investments.InvestmentMovement.Create(item.Id, FinMy.Domain.Investments.InvestmentMovementKind.Valuation, Money.FromCents(1_000), Today, label)];
+            },
             [typeof(PlannedCardItem)] = label =>
             {
                 var graph = CardGraph(label).Take(3).ToList();

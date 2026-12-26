@@ -86,8 +86,9 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
                 .OrderBy(t => t.TransferDate).ThenBy(t => t.CreatedAt).ThenBy(t => t.Id)
                 .Select(t => new MonthTransferItem(
                     t.Id, t.FromWalletId, t.ToWalletId, t.AmountCents, t.TransferDate, t.Description, t.Notes,
-                    t.CreatedAt, t.CreatedVia, EF.Property<uint>(t, "xmin")))
+                    t.CreatedAt, t.CreatedVia, EF.Property<uint>(t, "xmin"), t.Status, t.RecurrenceId, t.RecurrenceMonth, t.RecurrenceModified))
                 .ToListAsync(cancellationToken);
+        transferItems = await InvestmentNames.AttachAsync(db, transferItems, cancellationToken);
 
         var purchaseItems = listFiltered ? await ReadPurchasesAsync(month, tagIds, categories, cancellationToken) : [];
 
@@ -153,10 +154,10 @@ public sealed class MonthReader(FinMyDbContext db) : IMonthReader
 
         var transferTotals = (await db.Set<Transfer>().AsNoTracking()
                 .Where(t => (selected.Contains(t.FromWalletId) || selected.Contains(t.ToWalletId)) && t.TransferDate <= last)
-                .GroupBy(t => new { t.TransferDate.Year, t.TransferDate.Month, t.FromWalletId, t.ToWalletId })
-                .Select(g => new { g.Key.Year, g.Key.Month, g.Key.FromWalletId, g.Key.ToWalletId, Cents = g.Sum(t => t.AmountCents) })
+                .GroupBy(t => new { t.TransferDate.Year, t.TransferDate.Month, t.FromWalletId, t.ToWalletId, t.Status })
+                .Select(g => new { g.Key.Year, g.Key.Month, g.Key.FromWalletId, g.Key.ToWalletId, g.Key.Status, Cents = g.Sum(t => t.AmountCents) })
                 .ToListAsync(cancellationToken))
-            .Select(r => new TransferTotal(YearMonth.Of(r.Year, r.Month), r.FromWalletId, r.ToWalletId, r.Cents))
+            .Select(r => new TransferTotal(YearMonth.Of(r.Year, r.Month), r.FromWalletId, r.ToWalletId, r.Cents, r.Status == EntryStatus.Settled))
             .ToList();
 
         var invoices = await ReadInvoicesAsync(first, month, selected, filtered: walletIds is not null, today, cancellationToken);

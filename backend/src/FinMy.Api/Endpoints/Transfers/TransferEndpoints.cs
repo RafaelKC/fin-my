@@ -24,6 +24,9 @@ public sealed class TransferEndpoints : IEndpointModule
         group.MapPut("/{id:guid}", async (Guid id, UpdateTransferRequest body, UpdateTransferHandler handler, CancellationToken cancellationToken) =>
             Results.Ok(TransferResponse.From(await handler.HandleAsync(id, body.ToInput(), body.Version, cancellationToken))));
 
+        group.MapPatch("/{id:guid}/status", async (Guid id, TransferStatusRequest body, SetTransferStatusHandler handler, CancellationToken cancellationToken) =>
+            Results.Ok(TransferResponse.From(await handler.HandleAsync(id, body.Status, body.Version, cancellationToken))));
+
         group.MapDelete("/{id:guid}", async (Guid id, DeleteTransferHandler handler, CancellationToken cancellationToken) =>
             Results.Ok(new DeletionResponse(await handler.HandleAsync(id, cancellationToken))));
     }

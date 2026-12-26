@@ -1,6 +1,8 @@
 using FinMy.Api.Endpoints.Cards;
+using FinMy.Application.Entries;
 using FinMy.Application.Months;
 using FinMy.Domain.Cards;
+using FinMy.Domain.Monetary;
 using FinMy.Domain.Months;
 
 namespace FinMy.Api.Endpoints.Months;
@@ -48,7 +50,13 @@ public sealed record TransferDto(
     string? Notes,
     DateTimeOffset CreatedAt,
     string CreatedVia,
-    long Version);
+    long Version,
+    string Status = "settled",
+    Guid? RecurrenceId = null,
+    string? RecurrenceMonth = null,
+    bool RecurrenceModified = false,
+    Guid? InvestmentId = null,
+    string? InvestmentName = null);
 
 /// <summary>Item de <c>MonthView.invoices</c> (<c>MonthInvoiceLine</c>).</summary>
 public sealed record MonthInvoiceDto(
@@ -151,7 +159,9 @@ public sealed record MonthViewDto(
         e.CategoryId);
 
     private static TransferDto From(MonthTransferItem t) => new(
-        t.Id, t.FromWalletId, t.ToWalletId, t.AmountCents, t.Date, t.Description, t.Notes, t.CreatedAt, ChannelText.Of(t.CreatedVia), t.Version);
+        t.Id, t.FromWalletId, t.ToWalletId, t.AmountCents, t.Date, t.Description, t.Notes, t.CreatedAt, ChannelText.Of(t.CreatedVia), t.Version,
+        EntryInput.ToText(t.Status), t.RecurrenceId, t.RecurrenceMonth is { } m ? YearMonth.From(m).ToString() : null, t.RecurrenceModified,
+        t.InvestmentId, t.InvestmentName);
 
     private static MonthInvoiceDto From(MonthInvoiceItem i) => new(
         i.CreditCardId,

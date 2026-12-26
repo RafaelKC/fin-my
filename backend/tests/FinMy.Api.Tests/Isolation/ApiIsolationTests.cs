@@ -107,6 +107,15 @@ public class ApiIsolationTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var recSaidaId = recSaida.GetProperty("id").GetGuid();
         var recCompraId = recCompra.GetProperty("id").GetGuid();
 
+        // Investimento de A (issue #287): item, aporte pela carteira, aporte sem carteira, atualização de valor e recorrência de
+        // aporte. Ids de item e de movimento de A em rotas de /investments e em corpo de B batem em linhas reais.
+        var reserva = await CreateJsonAsync(asA, "/api/v1/investments", new { name = "Caixinha Segredo da Alice", type = "reserve", color = "#43A047", initialBalance = "100", initialBalanceDate = "2026-03-01" });
+        var reservaId = reserva.GetProperty("id").GetGuid();
+        var aporte = await CreateJsonAsync(asA, $"/api/v1/investments/{reservaId}/contributions", new { amount = "50", date = "2026-03-05", walletId = azulId, description = "Aporte Segredo da Alice" });
+        var externo = await CreateJsonAsync(asA, $"/api/v1/investments/{reservaId}/contributions", new { amount = "30", date = "2026-03-06", notes = "Externo Segredo da Alice" });
+        var valor = await CreateJsonAsync(asA, $"/api/v1/investments/{reservaId}/valuations", new { balance = "181", date = "2026-03-10" });
+        var recAporte = await CreateJsonAsync(asA, "/api/v1/recurrences", new { kind = "investment_contribution", description = "Aporte Mensal Segredo da Alice", amount = "25", dayOfMonth = 10, walletId = azulId, investmentId = reservaId, startMonth = "2026-04", endType = "none" });
+
         // Estimativa de fatura de A (007): o cartão e o mês dela entram na grade, na cópia e na visão do mês.
         using var estimativa = await asA.PutAsJsonAsync($"/api/v1/credit-cards/{cartaoId}/invoices/2026-04/estimate", new { amount = "800" });
         estimativa.EnsureSuccessStatusCode();
@@ -118,6 +127,7 @@ public class ApiIsolationTests(PostgresFixture postgres) : ApiTestBase(postgres)
             "Cartão Segredo da Alice", "Casa Segredo da Alice", "Nota do Cartão da Alice",
             "Bruna Segredo da Alice", "Ifood Segredo da Alice", "Jantar Segredo da Alice", "Mercado Segredo da Alice", "Dividida Segredo da Alice",
             "Academia Segredo da Alice", "Streaming Segredo da Alice",
+            "Caixinha Segredo da Alice", "Aporte Segredo da Alice", "Externo Segredo da Alice", "Aporte Mensal Segredo da Alice",
         };
         var ids = new[]
         {
@@ -126,6 +136,8 @@ public class ApiIsolationTests(PostgresFixture postgres) : ApiTestBase(postgres)
             cartaoId, compraId, planoId, pagamentoId,
             brunaId, ifoodId, comTags.GetProperty("id").GetGuid(), compraComTags.GetProperty("purchases")[0].GetProperty("id").GetGuid(),
             recSaidaId, recCompraId,
+            reservaId, aporte.GetProperty("movement").GetProperty("id").GetGuid(), externo.GetProperty("movement").GetProperty("id").GetGuid(),
+            valor.GetProperty("movement").GetProperty("id").GetGuid(), recAporte.GetProperty("id").GetGuid(),
         };
         _ = dividida;
         return new ContaDeA(a, second.AccessToken, sessionId, secrets, ids, azulId, verdeId, cartaoId, brunaId, ifoodId, entry.GetProperty("id").GetGuid());

@@ -2,6 +2,7 @@ using FinMy.Domain.Cards;
 using FinMy.Domain.Entries;
 using FinMy.Domain.Monetary;
 using FinMy.Domain.Recurrences;
+using FinMy.Domain.Transfers;
 
 namespace FinMy.Application.Abstractions;
 
@@ -39,6 +40,15 @@ public interface IRecurrenceStore
 
     /// <summary>Todas as compras não excluídas ligadas à recorrência, rastreadas, por mês da ocorrência.</summary>
     Task<IReadOnlyList<CardPurchase>> ListPurchaseOccurrencesAsync(Guid recurrenceId, CancellationToken cancellationToken);
+
+    /// <summary>Todos os aportes não excluídos ligados à recorrência (issue #287), rastreados, por mês da ocorrência.</summary>
+    Task<IReadOnlyList<Transfer>> ListTransferOccurrencesAsync(Guid recurrenceId, CancellationToken cancellationToken);
+
+    /// <summary>Acrescenta uma ocorrência de aporte (grava em <see cref="SaveAsync"/>).</summary>
+    void AddOccurrence(Transfer transfer);
+
+    /// <summary>Exclusão lógica no lote corrente do contexto (grava em <see cref="SaveAsync"/>).</summary>
+    void Remove(Transfer transfer);
 
     /// <summary>Faz as ligações da recorrência serem exatamente as <paramref name="commonTagIds"/> (grava em <see cref="SaveAsync"/>).</summary>
     Task ReplaceTagsAsync(Recurrence recurrence, IReadOnlyCollection<Guid> commonTagIds, CancellationToken cancellationToken);

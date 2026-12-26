@@ -172,6 +172,9 @@ public sealed class CatalogResolver(IWalletStore wallets, ICreditCardStore cards
     /// <summary>Categoria ativa do tipo pelo nome (sem caixa/acento); erro <see cref="ErrorCode"/> com as opções.</summary>
     public static Guid PickCategory(IEnumerable<(Guid Id, string Name)> items, string name, string field) => Pick(items, name, field, Noun.Category);
 
+    /// <summary>Investimento ativo pelo nome (sem caixa/acento; issue #287); erro <see cref="ErrorCode"/> com as opções.</summary>
+    public static Guid PickInvestment(IEnumerable<(Guid Id, string Name)> items, string? name, string field) => Pick(items, name, field, Noun.Investment);
+
     private sealed record Noun(string The, string One)
     {
         public static readonly Noun Category = new("a categoria", "uma categoria");
@@ -179,5 +182,6 @@ public sealed class CatalogResolver(IWalletStore wallets, ICreditCardStore cards
         public static readonly Noun CreditCard = new("o cartão", "um cartão");
         public static readonly Noun Tag = new("a tag", "uma tag");
         public static readonly Noun SettlementTag = new("a tag de acerto", "uma tag de acerto");
+        public static readonly Noun Investment = new("o investimento", "um investimento");
     }
 }

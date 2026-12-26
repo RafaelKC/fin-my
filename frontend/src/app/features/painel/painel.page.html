@@ -56,6 +56,12 @@
                 </li>
               }
             }
+            @if (a.savedCents) {
+              <li class="fora" data-testid="agora-guardado">
+                <a class="nome" routerLink="/investimentos">{{ 'Guardado (fora do total)' | t }}</a>
+                <strong>{{ a.savedCents | brl }}</strong>
+              </li>
+            }
           </ul>
         </section>
 

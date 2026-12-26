@@ -2,6 +2,7 @@ using FinMy.Application.Abstractions;
 using FinMy.Domain.Cards;
 using FinMy.Domain.Entries;
 using FinMy.Domain.Recurrences;
+using FinMy.Domain.Transfers;
 
 namespace FinMy.Application.Recurrences;
 
@@ -50,7 +51,16 @@ public sealed class RecurrenceGenerator(
         var commonTagIds = tagIds.Where(t => t != recurrence.SettlementTagId).ToList();
         foreach (var occurrence in occurrences)
         {
-            if (card is null)
+            if (recurrence.IsContribution)
+            {
+                // Aporte (issue #287): transferência Prevista da carteira para o item; só entra no saldo ao ser confirmada.
+                var transfer = Transfer.Create(
+                    recurrence.WalletId!.Value, recurrence.InvestmentWalletId!.Value, recurrence.Amount, occurrence.Date, recurrence.Description, null);
+                transfer.ChangeStatus(EntryStatus.Planned);
+                transfer.LinkToRecurrence(recurrence.Id, occurrence.Month);
+                store.AddOccurrence(transfer);
+            }
+            else if (card is null)
             {
                 var entry = Entry.Create(
                     recurrence.Kind == RecurrenceKind.Income ? EntryKind.Income : EntryKind.Expense,

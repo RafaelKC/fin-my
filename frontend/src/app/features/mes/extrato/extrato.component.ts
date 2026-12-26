@@ -146,6 +146,11 @@ export class ExtratoComponent {
     return this.porCarteira().get(id)?.name ?? '';
   }
 
+  /** Lado da transferência: a carteira, ou o investimento do aporte/saque (que não está entre as carteiras). */
+  protected ladoTransferencia(t: Transfer, id: string): string {
+    return id === t.investmentId ? (t.investmentName ?? '') : this.nomeCarteira(id);
+  }
+
   protected corCarteira(id: string): string {
     return this.porCarteira().get(id)?.color ?? 'transparent';
   }
@@ -199,6 +204,8 @@ export class ExtratoComponent {
 
   /** Com uma carteira filtrada a transferência é "enviada" ou "recebida"; senão, só "Transferência". */
   protected rotuloTransferencia(transf: Transfer): string {
+    if (transf.investmentId)
+      return transf.toWalletId === transf.investmentId ? t('Aporte') : t('Saque');
     const selecionadas = this.carteirasSelecionadas();
     if (selecionadas.length !== 1) return t('Transferência');
     return transf.fromWalletId === selecionadas[0]

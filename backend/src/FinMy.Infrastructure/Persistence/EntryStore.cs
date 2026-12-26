@@ -17,7 +17,7 @@ public sealed class EntryStore(FinMyDbContext db) : IEntryStore
 
     public async Task<WalletRef?> GetWalletAsync(Guid walletId, CancellationToken cancellationToken) =>
         await db.Set<Wallet>().AsNoTracking()
-            .Where(w => w.Id == walletId)
+            .Where(w => w.Id == walletId && w.InvestmentType == null) // investimento (issue #287) não recebe lançamento
             .Select(w => new WalletRef(w.Id, w.ArchivedAt != null))
             .SingleOrDefaultAsync(cancellationToken);
 

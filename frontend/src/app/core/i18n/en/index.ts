@@ -15,6 +15,7 @@ import recorrencias from './recorrencias.json';
 import sugestoes from './sugestoes.json';
 import tags from './tags.json';
 import erros from './erros.json';
+import investimentos from './investimentos.json';
 
 /**
  * Dicionário inglês: chave = texto exato em pt-BR, valor = texto em inglês. Um JSON por área,
@@ -37,5 +38,6 @@ export const EN: Readonly<Record<string, string>> = {
   ...recorrencias,
   ...sugestoes,
   ...tags,
+  ...investimentos,
   ...erros,
 };

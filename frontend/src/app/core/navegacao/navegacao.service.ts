@@ -28,6 +28,12 @@ export const ITENS_DE_MENU: readonly ItemDeMenu[] = [
     rota: '/carteiras',
   },
   {
+    id: 'investimentos',
+    rotulo: traduzivel('Investimentos'),
+    icone: 'savings',
+    rota: '/investimentos',
+  },
+  {
     id: 'recorrencias',
     rotulo: traduzivel('Recorrências'),
     icone: 'repeat',

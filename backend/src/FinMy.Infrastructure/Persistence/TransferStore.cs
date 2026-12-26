@@ -11,7 +11,7 @@ public sealed class TransferStore(FinMyDbContext db) : ITransferStore
     public async Task<WalletAvailability> GetWalletAvailabilityAsync(Guid walletId, CancellationToken cancellationToken)
     {
         var archivedAt = await db.Set<Wallet>().AsNoTracking()
-            .Where(w => w.Id == walletId)
+            .Where(w => w.Id == walletId && w.InvestmentType == null) // aporte e saque têm rotas próprias (issue #287)
             .Select(w => new { w.ArchivedAt })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -87,8 +87,9 @@ public sealed class TransferStore(FinMyDbContext db) : ITransferStore
 
     private TransferView ToView(Transfer transfer) => ToView(transfer, VersionOf(transfer));
 
-    private static TransferView ToView(Transfer t, long version) => new(
-        t.Id, t.FromWalletId, t.ToWalletId, t.AmountCents, t.TransferDate, t.Description, t.Notes, ToMicroseconds(t.CreatedAt), t.CreatedVia, version);
+    internal static TransferView ToView(Transfer t, long version) => new(
+        t.Id, t.FromWalletId, t.ToWalletId, t.AmountCents, t.TransferDate, t.Description, t.Notes, ToMicroseconds(t.CreatedAt), t.CreatedVia, version,
+        t.Status, t.RecurrenceId, t.RecurrenceMonth, t.RecurrenceModified);
 
     // O PostgreSQL guarda microssegundos: sem truncar, o POST devolveria mais casas do que um GET depois.
     private static DateTimeOffset ToMicroseconds(DateTimeOffset value) => value.AddTicks(-(value.Ticks % 10));

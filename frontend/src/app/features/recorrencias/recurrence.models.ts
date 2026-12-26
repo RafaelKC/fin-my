@@ -1,10 +1,11 @@
 import { traduzivel } from '@/core/i18n';
 import type { DayRule } from '../../shared/dia-regra/dia-regra-logic';
-export type RecurrenceKind = 'income' | 'expense' | 'card_purchase';
+export type RecurrenceKind = 'income' | 'expense' | 'card_purchase' | 'investment_contribution';
 export type RecurrenceEndType = 'none' | 'until_month' | 'after_count';
 export type ReferenceMonthRule = 'same_month' | 'next_month';
 export type RecurrenceStatus = 'active' | 'ended';
-export type RecurrenceReviewReason = 'wallet_archived' | 'card_archived' | 'tag_archived';
+export type RecurrenceReviewReason =
+  'wallet_archived' | 'card_archived' | 'tag_archived' | 'investment_archived';
 
 /** `Recurrence` do contrato (specs/005-recorrencias/contracts/api.md). */
 export interface Recurrence {
@@ -15,6 +16,8 @@ export interface Recurrence {
   dayOfMonth: number;
   walletId: string | null;
   creditCardId: string | null;
+  /** Aporte recorrente (issue #287): o investimento que recebe; a carteira é de onde sai. */
+  investmentId?: string | null;
   tagIds: string[];
   startMonth: string;
   endType: RecurrenceEndType;
@@ -41,6 +44,8 @@ export interface RecurrenceInput {
   dayOfMonth: number;
   walletId?: string | null;
   creditCardId?: string | null;
+  /** Só no aporte recorrente. */
+  investmentId?: string | null;
   tagIds: string[];
   startMonth: string;
   endType: RecurrenceEndType;
@@ -87,6 +92,8 @@ export interface RecurrenceList {
   items: Recurrence[];
   monthlyIncomeCents: number;
   monthlyExpenseCents: number;
+  /** Total mensal dos aportes recorrentes ativos (issue #287). */
+  monthlyContributionCents?: number;
 }
 
 export interface RecurrenceUpdated extends Recurrence {
@@ -108,6 +115,7 @@ export const RECURRENCE_KINDS: readonly { value: RecurrenceKind; label: string }
   { value: 'expense', label: traduzivel('Saída') },
   { value: 'income', label: traduzivel('Entrada') },
   { value: 'card_purchase', label: traduzivel('Compra no cartão') },
+  { value: 'investment_contribution', label: traduzivel('Aporte em investimento') },
 ];
 
 export const RECURRENCE_END_TYPES: readonly { value: RecurrenceEndType; label: string }[] = [
@@ -125,6 +133,7 @@ export const REVIEW_MESSAGES: Record<RecurrenceReviewReason, string> = {
   wallet_archived: traduzivel('Revise: carteira arquivada'),
   card_archived: traduzivel('Revise: cartão arquivado'),
   tag_archived: traduzivel('Revise: tag arquivada'),
+  investment_archived: traduzivel('Revise: investimento arquivado'),
 };
 
 export const OCORRENCIAS_MAX = 360;

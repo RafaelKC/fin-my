@@ -28,7 +28,9 @@
               ? ('Revise: cartão arquivado' | t)
               : r.reviewReason === 'tag_archived'
                 ? ('Revise: tag arquivada' | t)
-                : ('Revise: carteira arquivada' | t)
+                : r.reviewReason === 'investment_archived'
+                  ? ('Revise: investimento arquivado' | t)
+                  : ('Revise: carteira arquivada' | t)
           }}</span>
         }
       </p>
@@ -52,7 +54,7 @@
           [attr.aria-label]="'Tipo' | t"
           [attr.aria-describedby]="edicao ? 'ajuda-tipo' : null"
         >
-          @for (t of tipos; track t.value) {
+          @for (t of tipos(); track t.value) {
             <button
               type="button"
               role="radio"
@@ -142,7 +144,9 @@
         </div>
       } @else {
         <div class="campo">
-          <label for="carteira">{{ 'Carteira' | t }}</label>
+          <label for="carteira">{{
+            (kind() === 'investment_contribution' ? 'Sai da carteira' : 'Carteira') | t
+          }}</label>
           <select
             z-native-select
             id="carteira"
@@ -158,19 +162,45 @@
           }
         </div>
 
-        <div class="campo">
-          <label for="regra">{{ 'Mês de referência' | t }}</label>
-          <select z-native-select id="regra" (change)="escolherRegra($any($event.target).value)">
-            @for (r of regras; track r.value) {
-              <option [value]="r.value" [selected]="r.value === referenceMonthRule()">
-                {{ r.label | t }}
-              </option>
+        @if (kind() === 'investment_contribution') {
+          <div class="campo">
+            <label for="investimento">{{ 'Investimento' | t }}</label>
+            <select
+              z-native-select
+              id="investimento"
+              data-testid="recorrencia-investimento"
+              (change)="investmentId.set($any($event.target).value)"
+            >
+              <option value="">{{ 'Escolha o investimento' | t }}</option>
+              @for (i of investimentos(); track i.id) {
+                <option [value]="i.id" [selected]="i.id === investmentId()">{{ i.name }}</option>
+              }
+            </select>
+            @if (erros().investment; as mensagem) {
+              <span class="erro" data-testid="erro-investimento">{{ mensagem | t }}</span>
             }
-          </select>
-        </div>
+            <span class="ajuda">{{
+              'Cada mês fica Previsto na carteira e no investimento; só entra no saldo ao confirmar.'
+                | t
+            }}</span>
+          </div>
+        } @else {
+          <div class="campo">
+            <label for="regra">{{ 'Mês de referência' | t }}</label>
+            <select z-native-select id="regra" (change)="escolherRegra($any($event.target).value)">
+              @for (r of regras; track r.value) {
+                <option [value]="r.value" [selected]="r.value === referenceMonthRule()">
+                  {{ r.label | t }}
+                </option>
+              }
+            </select>
+          </div>
+        }
       }
 
-      <app-tag-picker [(ids)]="tagIds" />
+      @if (kind() !== 'investment_contribution') {
+        <app-tag-picker [(ids)]="tagIds" />
+      }
 
       <div class="campo">
         <label for="mes-inicial">{{ 'Mês inicial' | t }}</label>
@@ -255,6 +285,25 @@
 
     @if (recorrencia(); as r) {
       <section class="acoes" [attr.aria-label]="'Ações da recorrência' | t">
+        @if (r.kind === 'expense') {
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            class="acao"
+            data-testid="converter-aporte"
+            [disabled]="ocupado()"
+            (click)="converterEmAporte()"
+          >
+            {{ 'Converter em aporte' | t }}
+          </button>
+          <p class="ajuda">
+            {{
+              'É dinheiro guardado? Vira aporte num investimento, com as ocorrências, sem duplicar.'
+                | t
+            }}
+          </p>
+        }
         @if (r.status === 'active') {
           <button
             z-button

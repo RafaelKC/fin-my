@@ -138,6 +138,30 @@ export const routes: Routes = [
           import('./features/carteiras/carteira-form.page').then((m) => m.CarteiraFormPage),
       },
       {
+        path: 'investimentos',
+        loadComponent: () =>
+          import('./features/investimentos/investimentos.page').then((m) => m.InvestimentosPage),
+      },
+      {
+        path: 'investimentos/novo',
+        loadComponent: () =>
+          import('./features/investimentos/investimento-form.page').then(
+            (m) => m.InvestimentoFormPage,
+          ),
+      },
+      {
+        path: 'investimentos/:id/editar',
+        loadComponent: () =>
+          import('./features/investimentos/investimento-form.page').then(
+            (m) => m.InvestimentoFormPage,
+          ),
+      },
+      {
+        path: 'investimentos/:id',
+        loadComponent: () =>
+          import('./features/investimentos/investimento.page').then((m) => m.InvestimentoPage),
+      },
+      {
         path: 'cartoes',
         loadComponent: () => import('./features/cartoes/cartoes.page').then((m) => m.CartoesPage),
       },
