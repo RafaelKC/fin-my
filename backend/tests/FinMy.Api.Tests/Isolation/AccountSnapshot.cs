@@ -24,6 +24,7 @@ public static class AccountSnapshot
         [typeof(RefreshToken)] = (nameof(RefreshToken.UserId), false),
         [typeof(PasswordResetToken)] = (nameof(PasswordResetToken.UserId), false),
         [typeof(IdempotencyKey)] = (nameof(IdempotencyKey.TenantId), true),
+        [typeof(FinMy.Domain.Settlements.StatementLink)] = (nameof(FinMy.Domain.Settlements.StatementLink.TenantId), true),
         [typeof(OAuthConsentTicket)] = (nameof(OAuthConsentTicket.UserId), false),
         [typeof(OAuthAuthorizationUsage)] = (nameof(OAuthAuthorizationUsage.UserId), false),
     };

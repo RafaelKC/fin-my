@@ -157,7 +157,7 @@ A pessoa renomeia, troca a cor, marca/desmarca como Tag de acerto, arquiva e jun
 - **FR-006**: **Gasto(T, M)** = soma das Saídas com T e Mês de referência M (qualquer situação) + soma das Compras de Débito com T em faturas com vencimento em M − soma das Compras de Crédito com T em faturas com vencimento em M.
 - **FR-007**: **Cobrado(T, M)** = soma das Entradas com T e Mês de referência M (qualquer situação). **Recebido(T, M)** = soma das Entradas Recebidas com T e Mês de referência M.
 - **FR-008**: **A cobrar(T, M)** = Gasto − Cobrado. **A receber(T, M)** = Gasto − Recebido. **Saldo acumulado(T, M)** = soma de A receber(T, m) para todos os meses m ≤ M.
-- **FR-009**: A tela "Acertos" MUST mostrar, para o mês escolhido, uma linha por Tag de acerto ativa (e arquivadas com valores no mês) com os valores de FR-006 a FR-008, e permitir abrir a lista de lançamentos que compõem cada número.
+- **FR-009**: A tela "Acertos" MUST mostrar, para o mês escolhido, uma linha por Tag de acerto ativa (arquivar a tag a tira dos Acertos) com os valores de FR-006 a FR-008, e permitir abrir a lista de lançamentos que compõem cada número.
 - **FR-010**: "Gerar cobrança" (visível quando A cobrar > 0) MUST abrir o formulário de Entrada preenchido conforme os cenários 3.1 e 3.2; nada é salvo sem a confirmação da pessoa.
 - **FR-011**: A fatura MUST mostrar subtotais por Tag de acerto e "Sem tag de acerto" (cada subtotal = Débitos − Créditos das compras daquela tag), cuja soma é o Total da fatura.
 

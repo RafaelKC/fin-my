@@ -90,6 +90,11 @@ import { ZardNativeSelectDirective } from '@/shared/components/native-select';
 import { TPipe, t, traduzivel } from '@/core/i18n';
 import { ChargedItemRef } from '../acertos/settlement.models';
 import { FiltroValor } from '@/shared/amount-input/filtro-valor.directive';
+import {
+  ConverterAporteData,
+  ConverterAporteDialog,
+} from '../investimentos/converter-aporte.dialog';
+import { ConversionResult } from '../investimentos/investment.models';
 
 export const MENSAGEM_SEM_CONEXAO_LANCAMENTO = traduzivel(
   'Sem conexão. O lançamento não foi salvo; tente de novo.',
@@ -1296,6 +1301,25 @@ export class LancamentoSheet {
         this.erroDuplicar.set(problemMessage(error));
       },
     });
+  }
+
+  /** Saída avulsa que é dinheiro guardado: vira aporte num investimento (issue #287), sem ficar duplicada. */
+  protected get podeConverterEmAporte(): boolean {
+    const a = this.atual;
+    return a !== null && a.kind === 'expense' && !a.recurrenceId && !a.splitGroupId;
+  }
+
+  protected converterEmAporte(): void {
+    const origem = this.atual;
+    if (origem === null || this.ocupado()) return;
+    this.dialog
+      .open<ConverterAporteDialog, ConverterAporteData, ConversionResult>(ConverterAporteDialog, {
+        data: { entryId: origem.id, descricao: origem.description },
+      })
+      .afterClosed()
+      .subscribe((resultado) => {
+        if (resultado) this.ref.close(undefined);
+      });
   }
 
   /** RT-09: exclui, fecha o formulário e oferece "Desfazer" por 8 s. */

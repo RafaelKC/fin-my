@@ -68,7 +68,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ITagStore, TagStore>();
         services.AddScoped<ICategoryStore, CategoryStore>();
         services.AddScoped<ISuggestionStore, SuggestionStore>();
+        services.AddScoped<IStatementLinkStore, StatementLinkStore>();
         services.AddScoped<ITransferStore, TransferStore>();
+        services.AddScoped<IInvestmentStore, InvestmentStore>();
         services.AddScoped<ICreditCardStore, CreditCardStore>();
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         services.AddScoped<IInvoiceStore, InvoiceStore>();

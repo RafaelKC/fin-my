@@ -404,6 +404,23 @@ PK `(tenant_id, key)` (`key uuid`, o valor do cabeçalho `Idempotency-Key`); `us
 | initial_balance_date | date | não | |
 | is_primary | boolean | não | `UNIQUE (tenant_id) WHERE is_primary AND archived_at IS NULL AND deleted_at IS NULL` |
 | archived_at | timestamptz | sim | RT-11; `CHECK (NOT (is_primary AND archived_at IS NOT NULL))` |
+| exclude_from_total | boolean | não | padrão false; fora do saldo total (VR/VA, #272; sempre true em investimento) |
+| investment_type | text | sim | #287: preenchido = **investimento/reserva** (`reserve, fixed_income, stocks_funds, other`); `CHECK (investment_type IS NULL OR (exclude_from_total AND NOT is_primary))`. Fica fora das listas e escolhas de carteira e só recebe aporte/saque |
+| goal_cents | bigint | sim | meta do investimento (> 0) |
+| goal_date | date | sim | data da meta; só com `goal_cents` |
+
+### `investment_movements` — Aporte/saque sem carteira e atualização de valor, #287
+
+| Coluna | Tipo | Nulo | Regras |
+|---|---|---|---|
+| [padrão] | | | |
+| investment_id | uuid | não | FK composta → wallets (o investimento) |
+| kind | text | não | `contribution, withdrawal, valuation` |
+| amount_cents | bigint | não | aporte/saque: > 0; `valuation`: **saldo absoluto** informado (≥ 0) |
+| movement_date | date | não | índice `(tenant_id, investment_id, movement_date)` |
+| notes | varchar(500) | sim | |
+
+Aporte/saque **com carteira** é uma linha de `transfers` (um lado é o investimento). O saldo inicial vale no começo do dia; a atualização de valor vale no fim do dia (inclui os aportes/saques desse dia).
 
 ### `entries` — Entrada/Saída, 002, 004, 005
 
@@ -421,7 +438,7 @@ PK `(tenant_id, key)` (`key uuid`, o valor do cabeçalho `Idempotency-Key`); `us
 | notes | varchar(500) | sim | |
 | settlement_tag_id | uuid | sim | FK → tags; a tag MUST ter `is_settlement = true` (validado na aplicação) — 004 FR-002 |
 | charged_by_entry_id | uuid | sim | Só em Saídas: a cobrança (Entrada com a mesma tag de acerto) que já a cobrou. Sem FK: vale enquanto a cobrança existir (excluída, o gasto volta a pendente); índice parcial `(tenant_id, charged_by_entry_id)` |
-| settled_without_charge | boolean | não | padrão false; "Já acertado": pago por fora, sem cobrança; sai dos pendentes do "Gerar cobrança" sem mudar números |
+| settled_without_charge | boolean | não | padrão false; "Já acertado": pago por fora, sem cobrança; sai dos pendentes do "Gerar cobrança" e do A cobrar, A receber e Saldo acumulado (continua no Gasto) |
 | split_group_id | uuid | sim | partes de uma divisão (004 FR-014) |
 | recurrence_id | uuid | sim | FK → recurrences |
 | recurrence_month | date | sim | `CHECK ((recurrence_id IS NULL) = (recurrence_month IS NULL))` |
@@ -439,6 +456,10 @@ PK `(tenant_id, key)` (`key uuid`, o valor do cabeçalho `Idempotency-Key`); `us
 | description | varchar(80) | não | padrão "Transferência" |
 | description_normalized | varchar(80) | não | `description` sem acento/caixa (mesma normalização de `entries`); a busca (002 FR-025) lê esta coluna |
 | notes | varchar(500) | sim | observação livre |
+| status | text | não | #287: `planned, settled` (padrão `settled`); prevista só entra no Previsto e não mexe no saldo |
+| recurrence_id | uuid | sim | FK → recurrences (aporte recorrente) |
+| recurrence_month | date | sim | `CHECK ((recurrence_id IS NULL) = (recurrence_month IS NULL))`; `UNIQUE (tenant_id, recurrence_id, recurrence_month) WHERE deleted_at IS NULL AND recurrence_id IS NOT NULL` |
+| recurrence_modified | boolean | não | padrão false: editada à mão, a recorrência não a altera |
 
 ### `credit_cards` — Cartão, 003 FR-001
 
@@ -569,12 +590,13 @@ Os números do acerto (Gasto, Cobrado, Recebido, A cobrar, Saldo acumulado) são
 | Coluna | Tipo | Nulo | Regras |
 |---|---|---|---|
 | [padrão] | | | |
-| kind | text | não | `income, expense, card_purchase` |
+| kind | text | não | `income, expense, card_purchase, investment_contribution` |
 | description | varchar(80) | não | |
 | amount_cents | bigint | não | > 0 |
 | day_of_month | smallint | não | 1–31 |
 | wallet_id | uuid | sim | FK → wallets; obrigatório se `kind <> 'card_purchase'` |
 | credit_card_id | uuid | sim | FK → credit_cards; obrigatório se `kind = 'card_purchase'`; `CHECK` exclusividade |
+| investment_wallet_id | uuid | sim | #287: FK → wallets (o investimento); obrigatório e só em `investment_contribution` (com `wallet_id` de onde sai, diferente dele; sem tag de acerto e sem `reference_month_rule`). Gera `transfers` previstas |
 | settlement_tag_id | uuid | sim | FK → tags |
 | start_month | date | não | dia 1 |
 | end_type | text | não | `none, until_month, after_count` |
@@ -598,6 +620,7 @@ Encerrar (005 FR-007): `end_type = 'until_month'`, `end_month = M − 1`.
 | Limite disponível | | 003 FR-026 |
 | Gasto/Cobrado/Recebido por Tag de acerto | | 004 FR-006..008 |
 | Linhas da grade do ano | agrupamento por `description_normalized` | 007 FR-002 |
+| Saldo, rendimento (R$) e rentabilidade (%) do investimento | saldo = último valor conhecido + aportes − saques depois dele; rendimento = fim − início − aportes + saques; % por Dietz modificado, encadeado entre atualizações de valor (`decimal`); base ≤ 0 = sem % ("—") | #287 |
 
 ## Consultas críticas e índices
 

@@ -38,11 +38,13 @@ internal sealed class RecurrenceConfiguration : IEntityTypeConfiguration<Recurre
                 "ck_recurrences_occurrence_limit",
                 "(end_type = 'after_count' AND occurrence_limit BETWEEN 1 AND 360) OR (end_type <> 'after_count' AND occurrence_limit IS NULL)");
 
-            // Carteira (entrada/saída) e cartão (compra) são exclusivos, e a regra de mês só existe para entrada/saída.
+            // Carteira (entrada/saída) e cartão (compra) são exclusivos, e a regra de mês só existe para entrada/saída. Aporte
+            // (issue #287) tem carteira de origem e o investimento, sem cartão nem regra de mês.
             t.HasCheckConstraint(
                 "ck_recurrences_target",
-                "(kind = 'card_purchase' AND credit_card_id IS NOT NULL AND wallet_id IS NULL AND reference_month_rule IS NULL) "
-                + "OR (kind <> 'card_purchase' AND wallet_id IS NOT NULL AND credit_card_id IS NULL AND reference_month_rule IS NOT NULL)");
+                "(kind = 'card_purchase' AND credit_card_id IS NOT NULL AND wallet_id IS NULL AND reference_month_rule IS NULL AND investment_wallet_id IS NULL) "
+                + "OR (kind = 'investment_contribution' AND wallet_id IS NOT NULL AND investment_wallet_id IS NOT NULL AND credit_card_id IS NULL AND reference_month_rule IS NULL) "
+                + "OR (kind IN ('income', 'expense') AND wallet_id IS NOT NULL AND credit_card_id IS NULL AND reference_month_rule IS NOT NULL AND investment_wallet_id IS NULL)");
         });
 
         builder.HasKey(r => r.Id);
@@ -73,12 +75,17 @@ internal sealed class RecurrenceConfiguration : IEntityTypeConfiguration<Recurre
         builder.Ignore(r => r.StartYearMonth);
         builder.Ignore(r => r.EndYearMonth);
         builder.Ignore(r => r.GeneratedUntil);
+        builder.Ignore(r => r.IsContribution);
 
         builder.HasOne<Tenant>().WithMany().HasForeignKey(r => r.TenantId).OnDelete(DeleteBehavior.Restrict);
 
         // FKs compostas opcionais; HasTenantForeignKey só aceita chave não nula.
         builder.HasOne<Wallet>().WithMany()
             .HasForeignKey(nameof(Recurrence.TenantId), nameof(Recurrence.WalletId))
+            .HasPrincipalKey(nameof(Wallet.TenantId), nameof(Wallet.Id))
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Wallet>().WithMany()
+            .HasForeignKey(nameof(Recurrence.TenantId), nameof(Recurrence.InvestmentWalletId))
             .HasPrincipalKey(nameof(Wallet.TenantId), nameof(Wallet.Id))
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<CreditCard>().WithMany()
@@ -92,6 +99,7 @@ internal sealed class RecurrenceConfiguration : IEntityTypeConfiguration<Recurre
 
         builder.HasIndex(r => new { r.TenantId, r.WalletId });
         builder.HasIndex(r => new { r.TenantId, r.CreditCardId });
+        builder.HasIndex(r => new { r.TenantId, r.InvestmentWalletId });
         builder.HasIndex(r => new { r.TenantId, r.SettlementTagId });
 
         builder.HasOne<Category>().WithMany()

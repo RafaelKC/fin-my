@@ -16,6 +16,12 @@
         <dt>{{ 'Saídas e compras por mês' | t }}</dt>
         <dd data-testid="total-saidas">{{ l.monthlyExpenseCents | brl }}</dd>
       </div>
+      @if (l.monthlyContributionCents) {
+        <div>
+          <dt>{{ 'Aportes por mês' | t }}</dt>
+          <dd data-testid="total-aportes">{{ l.monthlyContributionCents | brl }}</dd>
+        </div>
+      }
     </dl>
   }
 

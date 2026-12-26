@@ -1534,6 +1534,101 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FinMy.Domain.Investments.InvestmentMovement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AmountCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_cents");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("CreatedVia")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_via");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<Guid?>("DeletionBatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deletion_batch_id");
+
+                    b.Property<Guid>("InvestmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("investment_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<DateOnly>("MovementDate")
+                        .HasColumnType("date")
+                        .HasColumnName("movement_date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("UpdatedVia")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("updated_via");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_investment_movements");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_investment_movements_tenant_id_id");
+
+                    b.HasIndex("TenantId", "InvestmentId", "MovementDate")
+                        .HasDatabaseName("ix_investment_movements_tenant_id_investment_id_movement_date");
+
+                    b.ToTable("investment_movements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_investment_movements_amount_cents", "amount_cents <= 999999999 AND (amount_cents > 0 OR (kind = 'valuation' AND amount_cents >= 0))");
+
+                            t.HasCheckConstraint("ck_investment_movements_kind", "kind IN ('contribution', 'withdrawal', 'valuation')");
+
+                            t.HasCheckConstraint("ck_investment_movements_movement_date", "movement_date BETWEEN DATE '2000-01-01' AND DATE '2100-12-31'");
+                        });
+                });
+
             modelBuilder.Entity("FinMy.Domain.Recurrences.Recurrence", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1611,6 +1706,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("generated_until_month");
 
+                    b.Property<Guid?>("InvestmentWalletId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("investment_wallet_id");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1671,6 +1770,9 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "CreditCardId")
                         .HasDatabaseName("ix_recurrences_tenant_id_credit_card_id");
 
+                    b.HasIndex("TenantId", "InvestmentWalletId")
+                        .HasDatabaseName("ix_recurrences_tenant_id_investment_wallet_id");
+
                     b.HasIndex("TenantId", "SettlementTagId")
                         .HasDatabaseName("ix_recurrences_tenant_id_settlement_tag_id");
 
@@ -1693,7 +1795,7 @@ namespace FinMy.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_recurrences_generated_until_month", "generated_until_month IS NULL OR extract(day from generated_until_month) = 1");
 
-                            t.HasCheckConstraint("ck_recurrences_kind", "kind IN ('income', 'expense', 'card_purchase')");
+                            t.HasCheckConstraint("ck_recurrences_kind", "kind IN ('income', 'expense', 'card_purchase', 'investment_contribution')");
 
                             t.HasCheckConstraint("ck_recurrences_occurrence_limit", "(end_type = 'after_count' AND occurrence_limit BETWEEN 1 AND 360) OR (end_type <> 'after_count' AND occurrence_limit IS NULL)");
 
@@ -1701,7 +1803,7 @@ namespace FinMy.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_recurrences_start_month", "extract(day from start_month) = 1 AND start_month BETWEEN DATE '2000-01-01' AND DATE '2100-12-31'");
 
-                            t.HasCheckConstraint("ck_recurrences_target", "(kind = 'card_purchase' AND credit_card_id IS NOT NULL AND wallet_id IS NULL AND reference_month_rule IS NULL) OR (kind <> 'card_purchase' AND wallet_id IS NOT NULL AND credit_card_id IS NULL AND reference_month_rule IS NOT NULL)");
+                            t.HasCheckConstraint("ck_recurrences_target", "(kind = 'card_purchase' AND credit_card_id IS NOT NULL AND wallet_id IS NULL AND reference_month_rule IS NULL AND investment_wallet_id IS NULL) OR (kind = 'investment_contribution' AND wallet_id IS NOT NULL AND investment_wallet_id IS NOT NULL AND credit_card_id IS NULL AND reference_month_rule IS NULL) OR (kind IN ('income', 'expense') AND wallet_id IS NOT NULL AND credit_card_id IS NULL AND reference_month_rule IS NOT NULL AND investment_wallet_id IS NULL)");
                         });
                 });
 
@@ -1729,6 +1831,59 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_recurrence_tags_tenant_id_tag_id");
 
                     b.ToTable("recurrence_tags", (string)null);
+                });
+
+            modelBuilder.Entity("FinMy.Domain.Settlements.StatementLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tag_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_statement_links");
+
+                    b.HasIndex("TagId")
+                        .HasDatabaseName("ix_statement_links_tag_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_statement_links_token_hash");
+
+                    b.HasIndex("TenantId", "TagId")
+                        .HasDatabaseName("ix_statement_links_tenant_id_tag_id");
+
+                    b.ToTable("statement_links", (string)null);
                 });
 
             modelBuilder.Entity("FinMy.Domain.Suggestions.Suggestion", b =>
@@ -2069,6 +2224,27 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("notes");
 
+                    b.Property<Guid?>("RecurrenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurrence_id");
+
+                    b.Property<bool>("RecurrenceModified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("recurrence_modified");
+
+                    b.Property<DateOnly?>("RecurrenceMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("recurrence_month");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("settled")
+                        .HasColumnName("status");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -2115,11 +2291,20 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "TransferDate")
                         .HasDatabaseName("ix_transfers_tenant_id_transfer_date");
 
+                    b.HasIndex("TenantId", "RecurrenceId", "RecurrenceMonth")
+                        .IsUnique()
+                        .HasDatabaseName("ix_transfers_tenant_id_recurrence_id_recurrence_month")
+                        .HasFilter("deleted_at IS NULL AND recurrence_id IS NOT NULL");
+
                     b.ToTable("transfers", null, t =>
                         {
                             t.HasCheckConstraint("ck_transfers_amount_cents", "amount_cents > 0 AND amount_cents <= 999999999");
 
                             t.HasCheckConstraint("ck_transfers_different_wallets", "from_wallet_id <> to_wallet_id");
+
+                            t.HasCheckConstraint("ck_transfers_recurrence", "(recurrence_id IS NULL) = (recurrence_month IS NULL)");
+
+                            t.HasCheckConstraint("ck_transfers_status", "status IN ('planned', 'settled')");
 
                             t.HasCheckConstraint("ck_transfers_transfer_date", "transfer_date BETWEEN DATE '2000-01-01' AND DATE '2100-12-31'");
                         });
@@ -2174,6 +2359,14 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("exclude_from_total");
 
+                    b.Property<long?>("GoalCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("goal_cents");
+
+                    b.Property<DateOnly?>("GoalDate")
+                        .HasColumnType("date")
+                        .HasColumnName("goal_date");
+
                     b.Property<long>("InitialBalanceCents")
                         .HasColumnType("bigint")
                         .HasColumnName("initial_balance_cents");
@@ -2181,6 +2374,10 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("InitialBalanceDate")
                         .HasColumnType("date")
                         .HasColumnName("initial_balance_date");
+
+                    b.Property<string>("InvestmentType")
+                        .HasColumnType("text")
+                        .HasColumnName("investment_type");
 
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("boolean")
@@ -2246,9 +2443,15 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_wallets_color", "color ~ '^#[0-9A-Fa-f]{6}$'");
 
+                            t.HasCheckConstraint("ck_wallets_goal", "(goal_cents IS NULL AND goal_date IS NULL) OR (goal_cents > 0 AND goal_cents <= 999999999)");
+
                             t.HasCheckConstraint("ck_wallets_initial_balance_cents", "abs(initial_balance_cents) <= 999999999");
 
                             t.HasCheckConstraint("ck_wallets_initial_balance_date", "initial_balance_date BETWEEN DATE '2000-01-01' AND DATE '2100-12-31'");
+
+                            t.HasCheckConstraint("ck_wallets_investment_rules", "investment_type IS NULL OR (exclude_from_total AND NOT is_primary)");
+
+                            t.HasCheckConstraint("ck_wallets_investment_type", "investment_type IS NULL OR investment_type IN ('reserve', 'fixed_income', 'stocks_funds', 'other')");
 
                             t.HasCheckConstraint("ck_wallets_primary_not_archived", "NOT (is_primary AND archived_at IS NOT NULL)");
 
@@ -2787,6 +2990,24 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_tenant_members_user_user_id");
                 });
 
+            modelBuilder.Entity("FinMy.Domain.Investments.InvestmentMovement", b =>
+                {
+                    b.HasOne("FinMy.Domain.Identity.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_investment_movements_tenant_tenant_id");
+
+                    b.HasOne("FinMy.Domain.Wallets.Wallet", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "InvestmentId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_investment_movements_wallet_tenant_id_investment_id");
+                });
+
             modelBuilder.Entity("FinMy.Domain.Recurrences.Recurrence", b =>
                 {
                     b.HasOne("FinMy.Domain.Identity.Tenant", null)
@@ -2809,6 +3030,13 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_recurrences_credit_cards_tenant_id_credit_card_id");
+
+                    b.HasOne("FinMy.Domain.Wallets.Wallet", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "InvestmentWalletId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_recurrences_wallet_tenant_id_investment_wallet_id");
 
                     b.HasOne("FinMy.Domain.Tags.Tag", null)
                         .WithMany()
@@ -2849,6 +3077,23 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_recurrence_tags_tag_tenant_id_tag_id");
+                });
+
+            modelBuilder.Entity("FinMy.Domain.Settlements.StatementLink", b =>
+                {
+                    b.HasOne("FinMy.Domain.Tags.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_statement_links_tag_tag_id");
+
+                    b.HasOne("FinMy.Domain.Identity.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_statement_links_tenant_tenant_id");
                 });
 
             modelBuilder.Entity("FinMy.Domain.Suggestions.Suggestion", b =>
@@ -2939,6 +3184,13 @@ namespace FinMy.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_transfers_wallet_tenant_id_from_wallet_id");
+
+                    b.HasOne("FinMy.Domain.Recurrences.Recurrence", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RecurrenceId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_transfers_recurrences_tenant_id_recurrence_id");
 
                     b.HasOne("FinMy.Domain.Wallets.Wallet", null)
                         .WithMany()

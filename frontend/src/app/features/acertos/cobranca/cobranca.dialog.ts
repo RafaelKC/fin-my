@@ -316,7 +316,7 @@ export class CobrancaDialog {
 
   /**
    * "Já acertado": os gastos marcados já foram pagos por fora (ex.: antes de usar o app). Saem da lista e dos pendentes
-   * sem criar lançamento nem mudar nenhum número; o aviso oferece Desfazer.
+   * sem criar lançamento, e saem do A cobrar, A receber e Saldo acumulado; o aviso oferece Desfazer.
    */
   protected marcarAcertados(): void {
     const gastos = this.escolhidos();

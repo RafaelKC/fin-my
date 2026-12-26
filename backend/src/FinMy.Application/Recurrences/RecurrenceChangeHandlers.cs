@@ -8,6 +8,7 @@ using FinMy.Domain.Common;
 using FinMy.Domain.Entries;
 using FinMy.Domain.Monetary;
 using FinMy.Domain.Recurrences;
+using FinMy.Domain.Transfers;
 
 namespace FinMy.Application.Recurrences;
 
@@ -29,7 +30,8 @@ public sealed record UpdateRecurrenceCommand(
     string? FromMonth,
     long? Version,
     Guid? CategoryId = null,
-    string? DayRule = null);
+    string? DayRule = null,
+    Guid? InvestmentId = null);
 
 /// <summary>A recorrência e quantas ocorrências a mudança alcançou (alteradas ou excluídas).</summary>
 public sealed record RecurrenceChangeResult(RecurrenceView Recurrence, int AffectedCount);
@@ -50,7 +52,8 @@ public sealed class UpdateRecurrenceHandler(
     RecurrenceGenerator generator,
     RecurrenceViewBuilder views,
     IClock clock,
-    Categories.CategoryDefaultsHandler? categories = null)
+    Categories.CategoryDefaultsHandler? categories = null,
+    IInvestmentStore? investments = null)
 {
     public async Task<RecurrenceChangeResult> HandleAsync(UpdateRecurrenceCommand command, CancellationToken cancellationToken)
     {
@@ -75,7 +78,7 @@ public sealed class UpdateRecurrenceHandler(
         var endType = RecurrenceInput.ParseEndType(command.EndType);
         var endMonth = RecurrenceInput.ParseOptionalMonth(command.EndMonth, "endMonth");
         var rule = RecurrenceInput.ParseReferenceMonthRule(command.ReferenceMonthRule);
-        if (recurrence.Kind != RecurrenceKind.CardPurchase)
+        if (recurrence.Kind is RecurrenceKind.Income or RecurrenceKind.Expense)
         {
             rule ??= ReferenceMonthRule.SameMonth;
         }
@@ -88,8 +91,10 @@ public sealed class UpdateRecurrenceHandler(
 
         var walletId = command.WalletId is { } w && w != Guid.Empty ? w : (Guid?)null;
         var cardId = command.CreditCardId is { } c && c != Guid.Empty ? c : (Guid?)null;
+        var investmentId = command.InvestmentId is { } inv && inv != Guid.Empty ? inv : (recurrence.IsContribution ? recurrence.InvestmentWalletId : null);
         var previousWalletId = recurrence.WalletId;
         var previousCardId = recurrence.CreditCardId;
+        var previousInvestmentId = recurrence.InvestmentWalletId;
 
         var currentTagIds = (await store.GetTagIdsAsync([recurrence], cancellationToken))[recurrence.Id];
         var selection = await TagSelector.ResolveAsync(tags, command.TagIds, currentTagIds, cancellationToken);
@@ -97,8 +102,13 @@ public sealed class UpdateRecurrenceHandler(
         // Valida as regras da recorrência (tipo × carteira/cartão, dia, término) antes de consultar o banco.
         recurrence.ChangeFrom(
             command.Description!, amount, command.DayOfMonth ?? 0, walletId, cardId, selection.SettlementTagId,
-            endType, endMonth, command.OccurrenceLimit, rule, DayRuleInput.Parse(command.DayRule));
-        if (categories is not null)
+            endType, endMonth, command.OccurrenceLimit, rule, DayRuleInput.Parse(command.DayRule), investmentId);
+        if (investmentId is { } changedInvestment && changedInvestment != previousInvestmentId)
+        {
+            await RecurrenceInvestment.RequireActiveAsync(investments, changedInvestment, cancellationToken);
+        }
+
+        if (categories is not null && !recurrence.IsContribution)
         {
             var recurrenceCategoryKind = recurrence.Kind == RecurrenceKind.Income ? Domain.Categories.CategoryKind.Income : Domain.Categories.CategoryKind.Expense;
 
@@ -159,6 +169,20 @@ public sealed class UpdateRecurrenceHandler(
                 else
                 {
                     purchases.Remove(purchase);
+                }
+            }
+
+            foreach (var transfer in set.EligibleTransferList)
+            {
+                affected++;
+                if (plan.TryGetValue(YearMonth.From(transfer.RecurrenceMonth!.Value), out var occurrence))
+                {
+                    transfer.Update(
+                        recurrence.WalletId!.Value, recurrence.InvestmentWalletId!.Value, recurrence.Amount, occurrence.Date, recurrence.Description, transfer.Notes);
+                }
+                else
+                {
+                    store.Remove(transfer);
                 }
             }
 
@@ -257,10 +281,15 @@ public sealed class EndRecurrenceHandler(
             purchases.Remove(purchase);
         }
 
+        foreach (var transfer in set.EligibleTransferList)
+        {
+            store.Remove(transfer);
+        }
+
         await store.SaveAsync(cancellationToken);
         return new EndRecurrenceResult(
             (await views.BuildAsync([recurrence], cancellationToken))[0],
-            set.EligibleEntries.Count + set.EligiblePurchases.Count,
+            set.EligibleCount,
             batchId);
     }
 }
@@ -306,11 +335,19 @@ public sealed class DeleteRecurrenceHandler(
             purchase.UnlinkFromRecurrence();
         }
 
+        foreach (var transfer in set.EligibleTransferList)
+        {
+            store.Remove(transfer);
+        }
+
+        foreach (var transfer in set.OtherTransferList)
+        {
+            transfer.UnlinkFromRecurrence();
+        }
+
         store.Remove(recurrence);
         await store.SaveAsync(cancellationToken);
-        return new DeleteRecurrenceResult(
-            set.EligibleEntries.Count + set.EligiblePurchases.Count,
-            set.OtherEntries.Count + set.OtherPurchases.Count);
+        return new DeleteRecurrenceResult(set.EligibleCount, set.OtherCount);
     }
 }
 
@@ -365,6 +402,12 @@ public sealed class ConvertRecurrenceHandler(
         }
 
         var (created, selection) = await create.PrepareAsync(command.Recurrence, fromMonth, cancellationToken);
+        if (created.IsContribution || recurrence.IsContribution)
+        {
+            throw new DomainException(RecurrenceErrors.Field(
+                "recurrence.convert_contribution", "kind", "Para virar aporte, use \"Converter em aporte\" no investimento"));
+        }
+
         if ((created.Kind == RecurrenceKind.CardPurchase) == (recurrence.Kind == RecurrenceKind.CardPurchase))
         {
             throw new DomainException(RecurrenceErrors.Field(

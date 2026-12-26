@@ -12,7 +12,8 @@ public static class RecurrenceInput
         "income" => RecurrenceKind.Income,
         "expense" => RecurrenceKind.Expense,
         "card_purchase" => RecurrenceKind.CardPurchase,
-        _ => throw new DomainException(RecurrenceErrors.Field("kind.invalid", "kind", "Escolha Entrada, Saída ou Compra")),
+        "investment_contribution" => RecurrenceKind.InvestmentContribution,
+        _ => throw new DomainException(RecurrenceErrors.Field("kind.invalid", "kind", "Escolha Entrada, Saída, Compra ou Aporte")),
     };
 
     /// <summary>Ausente = sem fim.</summary>
@@ -45,6 +46,7 @@ public static class RecurrenceInput
     {
         RecurrenceKind.Income => "income",
         RecurrenceKind.Expense => "expense",
+        RecurrenceKind.InvestmentContribution => "investment_contribution",
         _ => "card_purchase",
     };
 

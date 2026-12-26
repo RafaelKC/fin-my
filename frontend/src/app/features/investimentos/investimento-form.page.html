@@ -1,0 +1,121 @@
+<main class="pagina">
+  <h1>{{ edicao ? ('Editar investimento' | t) : ('Novo investimento' | t) }}</h1>
+
+  @if (erro(); as mensagem) {
+    <div class="aviso" role="alert" data-testid="erro-investimento">{{ mensagem | t }}</div>
+  }
+
+  @if (carregando()) {
+    <p role="status">{{ 'Carregando…' | t }}</p>
+  } @else if (!edicao || item()) {
+    <form class="form" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <div class="campo">
+        <label for="nome">{{ 'Nome' | t }}</label>
+        <input
+          appCampo
+          id="nome"
+          type="text"
+          formControlName="name"
+          [attr.maxlength]="nomeMax"
+          [attr.aria-invalid]="erroDoNome() ? 'true' : null"
+        />
+        @if (erroDoNome(); as mensagem) {
+          <span class="erro">{{ mensagem | t }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="tipo">{{ 'Tipo' | t }}</label>
+        <select z-native-select id="tipo" formControlName="type">
+          @for (op of tipos; track op.value) {
+            <option [value]="op.value">{{ op.label | t }}</option>
+          }
+        </select>
+      </div>
+
+      <app-banco-picker
+        class="campo"
+        [valor]="form.controls.bank.value"
+        (escolher)="escolherBanco($event)"
+      />
+
+      <fieldset class="campo cores">
+        <legend>{{ 'Cor' | t }}</legend>
+        <div class="paleta" role="radiogroup" [attr.aria-label]="'Cor' | t">
+          @for (cor of cores; track cor.value) {
+            <button
+              type="button"
+              role="radio"
+              class="amostra"
+              [style.background]="cor.value"
+              [attr.aria-checked]="form.controls.color.value === cor.value"
+              [attr.aria-label]="cor.label | t"
+              [class.escolhida]="form.controls.color.value === cor.value"
+              (click)="escolherCor(cor.value)"
+            ></button>
+          }
+        </div>
+      </fieldset>
+
+      <div class="campo">
+        <label for="saldo">{{ 'Saldo inicial' | t }}</label>
+        <input
+          appCampo
+          id="saldo"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          appFiltroValor
+          formControlName="initialBalance"
+          [attr.aria-invalid]="previa().ok ? null : 'true'"
+        />
+        <span [class.erro]="!previa().ok" [class.ajuda]="previa().ok">{{ previa().texto }}</span>
+      </div>
+
+      <div class="campo">
+        <label for="data-saldo">{{ 'Data do saldo inicial' | t }}</label>
+        <app-campo-data inputId="data-saldo" formControlName="initialBalanceDate" />
+      </div>
+
+      <div class="campo">
+        <label for="meta">{{ 'Meta (valor)' | t }}</label>
+        <input
+          appCampo
+          id="meta"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          appFiltroValor
+          formControlName="goalAmount"
+          [attr.aria-invalid]="previaMeta().ok ? null : 'true'"
+          data-testid="meta"
+        />
+        <span [class.erro]="!previaMeta().ok" [class.ajuda]="previaMeta().ok">{{
+          previaMeta().texto
+        }}</span>
+      </div>
+
+      <div class="campo">
+        <label for="meta-data">{{ 'Meta (data)' | t }}</label>
+        <input appCampo id="meta-data" type="date" formControlName="goalDate" />
+      </div>
+
+      <p class="ajuda">
+        {{ 'Investimentos e reservas nunca entram no saldo total: aparecem como "Guardado".' | t }}
+      </p>
+
+      <button
+        z-button
+        type="submit"
+        class="enviar"
+        [disabled]="ocupado()"
+        data-testid="salvar-investimento"
+      >
+        {{ ocupado() ? ('Salvando…' | t) : ('Salvar' | t) }}
+      </button>
+      <a class="voltar" [routerLink]="id ? ['/investimentos', id] : '/investimentos'">{{
+        'Voltar' | t
+      }}</a>
+    </form>
+  }
+</main>

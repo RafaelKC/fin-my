@@ -17,6 +17,8 @@ public static class ApplicationServiceCollectionExtensions
             .AddScoped<Recurrences.RecurrenceViewBuilder>()
             .AddScoped<Recurrences.RecurrenceGenerator>()
             .AddScoped<Recurrences.RecurrenceOccurrenceLoader>()
+            .AddScoped<Investments.InvestmentViewBuilder>()
+            .AddScoped<Investments.InvestmentMovementSupport>()
             .AddScoped<Suggestions.SuggestionTargets>()
             .AddScoped<Suggestions.PlannedIncomeMatcher>()
             .AddScoped<Widget.WidgetSuggestionPlanner>();

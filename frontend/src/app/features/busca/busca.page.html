@@ -182,8 +182,9 @@
             <app-selo-via-claude [via]="t.createdVia" />
             <span class="valor-item">{{ t.amountCents | brl }}</span>
             <span class="meta">
-              {{ nomeCarteira(t.fromWalletId) }} → {{ nomeCarteira(t.toWalletId) }} ·
-              {{ data(t.date) }} · {{ 'Transferência' | t }}
+              {{ nomeCarteira(t.fromWalletId) || ('Investimento' | t) }} →
+              {{ nomeCarteira(t.toWalletId) || ('Investimento' | t) }} · {{ data(t.date) }} ·
+              {{ 'Transferência' | t }}
             </span>
           </div>
           <button

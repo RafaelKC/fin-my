@@ -45,6 +45,9 @@ nada de memória.
 | **Tag** | Etiqueta livre num lançamento (também serve de categoria). |
 | **Tag de acerto** | Tag de alguém que deve devolver dinheiro gasto em seu nome (ex.: "Bruna"). Permite saber quanto cobrar. |
 | **Mês de referência** | Mês em que uma entrada/saída conta na visão mensal. |
+| **Investimento / reserva** | Onde a pessoa guarda dinheiro (reserva, renda fixa, ações e fundos). Nunca entra no saldo total: aparece como **Guardado**. |
+| **Aporte / Saque** | Dinheiro que entra ou sai de um investimento. Com carteira, é como transferência; sem carteira, é dinheiro de fora do app. Não é Entrada nem Saída e não conta nas categorias. |
+| **Atualizar valor** | Informar quanto o investimento vale agora; a diferença é o **rendimento** (pode ser negativo). |
 
 Compras de cartão só entram nos totais do mês **pela fatura** (no mês do vencimento).
 
@@ -65,6 +68,9 @@ Compras de cartão só entram nos totais do mês **pela fatura** (no mês do ven
 | Entrada ou saída ("recebi 150 da Carla", "paguei 80 de luz") | `create_entry` (`kind: income` ou `expense`) |
 | Compra no cartão, à vista ou parcelada, estorno | `create_card_purchase` |
 | Transferência entre carteiras | `create_transfer` |
+| Guardar dinheiro num investimento ou reserva ("guardei 500 na reserva") | `contribute_investment` (`wallet` de onde sai; sem `wallet` = dinheiro de fora do app) |
+| Tirar dinheiro de um investimento | `withdraw_investment` |
+| "A reserva está com 1.313" | `update_investment_value` (`balance` = quanto tem agora); a resposta traz o rendimento desde a atualização anterior |
 | Desfazer lançamento feito agora | `undo_creation` |
 
 - **Divisão** ("metade é da Bruna"): use `split` com `mode: equal` e as partes `[{tag: null}, {tag: "Bruna"}]`
@@ -128,11 +134,14 @@ Para o que não tem ferramenta própria (editar ou excluir lançamentos, compras
 | "Quanto está a fatura do Azul?" / "o que comprei nela?" | `get_invoice` (`includePurchases: true` se pedir a lista) |
 | "Quanto a Bruna me deve?" | `get_settlements` (`tag` opcional) |
 | "O que gastei com Uber em março?" | `search_entries` (`text`, `from`, `to`) |
+| "Quanto tenho guardado?" / "quanto rendeu?" | `get_investments` (`from`, `to`; padrão: do dia 1 do mês até hoje) |
 
 - Resumo do mês: informe **Entradas, Saídas, Resultado e Saldo final**, em **Previsto e Realizado**, e a
   situação das pendências. Não misture as duas colunas.
 - Fatura: situação, total, pago, restante, fechamento e vencimento.
 - Acerto: gasto, cobrado, recebido, **a cobrar / a receber** e acumulado, como vierem.
+- Investimentos: informe o **Guardado** (fora do saldo total) e o rendimento em R$ e % (`periodRate` é fração:
+  0.0103 = 1,03%; `null` = "—"). Diga a data do valor usado ("valor de dd/mm") quando não for o dia pedido.
 - Busca: mostre os itens e o **total devolvido pela ferramenta** (`total*`). Se `totalCount` for maior
   que os itens mostrados, diga que há mais e não some só o que aparece.
 

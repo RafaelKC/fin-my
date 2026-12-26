@@ -1,0 +1,252 @@
+<main class="pagina">
+  <a class="voltar" routerLink="/investimentos"
+    ><app-icone nome="chevron_left" />{{ 'Investimentos' | t }}</a
+  >
+
+  @if (erro(); as mensagem) {
+    <div class="aviso" role="alert" data-testid="erro-investimento">{{ mensagem | t }}</div>
+  }
+
+  @if (carregando()) {
+    <p role="status">{{ 'Carregando…' | t }}</p>
+  } @else if (detalhe(); as d) {
+    <header class="cabecalho">
+      @if (d.investment.bank) {
+        <app-banco-logo [codigo]="d.investment.bank" [tamanho]="40" />
+      } @else {
+        <span class="cor" [style.background]="d.investment.color" aria-hidden="true"
+          ><app-icone nome="savings" tamanho="1.25rem"
+        /></span>
+      }
+      <div class="titulo">
+        <h1>{{ d.investment.name }}</h1>
+        <span class="detalhe">
+          {{ tipo(d.investment.type) | t }}
+          @if (d.investment.archived) {
+            · {{ 'Arquivado' | t }}
+          }
+        </span>
+      </div>
+      <a
+        z-button
+        zType="outline"
+        [routerLink]="['/investimentos', id, 'editar']"
+        data-testid="editar-investimento"
+        >{{ 'Editar' | t }}</a
+      >
+    </header>
+
+    <section class="saldo">
+      <span class="rotulo">{{ 'Saldo' | t }}</span>
+      <strong class="valor" data-testid="saldo-investimento">{{
+        d.investment.balanceCents | brl
+      }}</strong>
+      @if (d.investment.plannedBalanceCents !== d.investment.balanceCents) {
+        <span class="ajuda" data-testid="saldo-previsto">{{
+          'Com os previstos: {valor}' | t: { valor: (d.investment.plannedBalanceCents | brl) }
+        }}</span>
+      }
+      @if (d.investment.lastValuationDate) {
+        <span class="ajuda">{{
+          'valor de {data}' | t: { data: dm(d.investment.lastValuationDate) }
+        }}</span>
+      }
+      @if (meta(d.investment); as pct) {
+        <div class="meta" data-testid="meta-progresso">
+          <span class="trilho"><span class="barra" [style.width.%]="pct"></span></span>
+          <span class="ajuda">
+            {{ 'Meta {valor}' | t: { valor: (d.investment.goalCents! | brl) } }}
+            @if (d.investment.goalDate) {
+              {{ 'até {data}' | t: { data: d.investment.goalDate.split('-').reverse().join('/') } }}
+            }
+            · {{ pct }}%
+          </span>
+        </div>
+      }
+    </section>
+
+    @if (!d.investment.archived) {
+      <div class="acoes">
+        <button z-button type="button" (click)="abrir('contribution')" data-testid="aportar">
+          {{ 'Aportar' | t }}
+        </button>
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          (click)="abrir('withdrawal')"
+          data-testid="sacar"
+        >
+          {{ 'Sacar' | t }}
+        </button>
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          (click)="abrir('valuation')"
+          data-testid="atualizar-valor"
+        >
+          {{ 'Atualizar valor' | t }}
+        </button>
+      </div>
+    }
+
+    <div class="filtros">
+      <select
+        z-native-select
+        class="periodo"
+        [value]="periodo()"
+        (change)="escolherPeriodo($any($event.target).value)"
+        [attr.aria-label]="'Período' | t"
+      >
+        @for (p of periodos; track p.value) {
+          <option [value]="p.value">{{ p.label | t }}</option>
+        }
+      </select>
+    </div>
+
+    <section class="rendimento" data-testid="rendimento-periodo">
+      <div>
+        <span class="rotulo">{{ 'Rendeu' | t }}</span>
+        <strong
+          [class.positivo]="d.investment.period.yieldCents > 0"
+          [class.negativo]="d.investment.period.yieldCents < 0"
+        >
+          {{ d.investment.period.yieldCents | brl }} · {{ taxa(d.investment.period.rate) }}
+        </strong>
+      </div>
+      <div>
+        <span class="rotulo">{{ 'Aportes' | t }}</span><span>{{
+          d.investment.period.contributionsCents | brl
+        }}</span>
+      </div>
+      <div>
+        <span class="rotulo">{{ 'Saques' | t }}</span><span>{{
+          d.investment.period.withdrawalsCents | brl
+        }}</span>
+      </div>
+      <p class="ajuda">
+        {{
+          'De {inicio} (valor de {dataInicio}) a {fim} (valor de {dataFim})'
+            | t
+              : {
+                  inicio: (d.investment.period.startBalanceCents | brl),
+                  dataInicio: dm(d.investment.period.startDate),
+                  fim: (d.investment.period.endBalanceCents | brl),
+                  dataFim: dm(d.investment.period.endDate),
+                }
+        }}
+      </p>
+    </section>
+
+    <app-grafico-investimento [pontos]="pontos()" />
+
+    <section class="extrato" [attr.aria-label]="'Extrato' | t">
+      <h2>{{ 'Extrato' | t }}</h2>
+      @if (d.movements.length === 0) {
+        <p class="ajuda">{{ 'Nenhum movimento ainda.' | t }}</p>
+      } @else {
+        <ul class="movimentos" data-testid="extrato-investimento">
+          @for (m of d.movements; track m.id) {
+            <li class="movimento" [class.previsto]="m.status === 'planned'" data-testid="movimento">
+              <div class="mov-corpo">
+                <span class="mov-titulo">
+                  {{ rotulo(m) }}
+                  @if (m.status === 'planned') {
+                    <span class="selo cinza">{{ 'Previsto' | t }}</span>
+                  }
+                  @if (m.recurrenceId) {
+                    <app-icone
+                      nome="repeat"
+                      tamanho="0.875rem"
+                      [attr.aria-label]="'Recorrente' | t"
+                    />
+                  }
+                </span>
+                <span class="ajuda">
+                  {{ dm(m.date) }}
+                  @if (nomeCarteira(m.walletId); as c) {
+                    ·
+                    {{
+                      (m.kind === 'contribution' ? 'de {carteira}' : 'para {carteira}')
+                        | t: { carteira: c }
+                    }}
+                  }
+                  @if (m.notes) {
+                    · {{ m.notes }}
+                  }
+                </span>
+              </div>
+              <div class="mov-valores">
+                <strong
+                  [class.positivo]="m.kind === 'contribution'"
+                  [class.negativo]="m.kind === 'withdrawal'"
+                  >{{ m.kind === 'withdrawal' ? '−' : m.kind === 'contribution' ? '+' : ''
+                  }}{{ m.amountCents | brl }}</strong
+                >
+                @if (m.kind === 'valuation' && m.yieldCents !== null) {
+                  <span class="ajuda" [class.negativo]="m.yieldCents < 0">{{
+                    'rendeu {valor}' | t: { valor: (m.yieldCents | brl) }
+                  }}</span>
+                }
+              </div>
+              <div class="mov-acoes">
+                @if (m.status === 'planned') {
+                  <button
+                    z-button
+                    zSize="sm"
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="confirmar(m)"
+                    data-testid="confirmar-movimento"
+                  >
+                    {{ 'Confirmar' | t }}
+                  </button>
+                }
+                <button
+                  z-button
+                  zType="ghost"
+                  zSize="sm"
+                  type="button"
+                  (click)="abrir(m.kind, m)"
+                  [attr.aria-label]="'Editar' | t"
+                >
+                  <app-icone nome="edit" />
+                </button>
+                <button
+                  z-button
+                  zType="ghost"
+                  zSize="sm"
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="excluirMovimento(m)"
+                  [attr.aria-label]="'Excluir' | t"
+                  data-testid="excluir-movimento"
+                >
+                  <app-icone nome="delete" />
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="rodape">
+      <button z-button zType="outline" type="button" [disabled]="ocupado()" (click)="arquivar()">
+        {{ (d.investment.archived ? 'Desarquivar' : 'Arquivar') | t }}
+      </button>
+      @if (d.movements.length === 0) {
+        <button
+          z-button
+          zType="destructive"
+          type="button"
+          [disabled]="ocupado()"
+          (click)="excluir()"
+        >
+          {{ 'Excluir' | t }}
+        </button>
+      }
+    </section>
+  }
+</main>

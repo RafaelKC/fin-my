@@ -99,7 +99,7 @@ public abstract class TenantEntity : ITenantEntity, IAudited, ISoftDeletable { .
   ligação N:N (`entry_tags`, `card_purchase_tags`) implementam `ITenantLink : ITenantScoped`: têm
   `tenant_id` e chave composta, sem `Id`, auditoria nem exclusão lógica; recebem o filtro de Espaço e
   o `TenantInterceptor` preenche o `TenantId`. Exceções globais (não pertencem a Espaço): `users`, `tenants`, `tenant_members`,
-  `refresh_tokens`, `password_reset_tokens`, `login_throttles`, `idempotency_keys`, `oauth_consent_tickets`, `oauth_authorization_usage` e as tabelas do OpenIddict (`openiddict_*`, 008). Teste de arquitetura falha se uma
+  `refresh_tokens`, `password_reset_tokens`, `login_throttles`, `idempotency_keys`, `statement_links` (link do extrato: achado só pelo hash na página sem conta; as rotas da dona filtram por `tenant_id` explicitamente), `oauth_consent_tickets`, `oauth_authorization_usage` e as tabelas do OpenIddict (`openiddict_*`, 008). Teste de arquitetura falha se uma
   entidade mapeada não for `ITenantEntity` e não estiver nessa lista.
 - Setters de `TenantId` e dos campos de auditoria são `internal`/privados: só os interceptors os
   preenchem. Código de aplicação MUST NOT atribuí-los.
@@ -185,7 +185,9 @@ GET/PUT/DELETE de id de A como B → 404; POST de B referenciando id de A → 40
   `ValueExpressionParser` (RT-05), `MoneySplitter` (RT-02), `InvoiceCycle` (003 FR-003/004/008),
   `InstallmentGenerator` (003 FR-012..014), `InvoiceStatusRule` (003 FR-006), `InvoiceForecast`
   (003 FR-022 + 007 FR-010), `MonthSummaryCalculator` (002 FR-015), `SettlementCalculator` (004),
-  `RecurrenceScheduler` (005).
+  `RecurrenceScheduler` (005), `InvestmentPerformance` (#287: saldo, rendimento e rentabilidade).
+- Exceção ao "nenhum `decimal`": a **rentabilidade** dos investimentos (#287) é uma fração `decimal`
+  (Dietz modificado, 8 casas), calculada a partir dos centavos e nunca gravada; o dinheiro continua em `long`.
 - Agregações: o banco soma por mês (`GROUP BY reference_month`, faturas por `due_month`); o domínio
   compõe saldos acumulados. Nada de totais desnormalizados gravados em tabelas na v1 (volume
   esperado: poucos milhares de lançamentos/ano por Espaço).
@@ -306,6 +308,10 @@ do horizonte também é executada sob demanda ao abrir um mês/ano além do hori
 | Tag / Tag de acerto | `Tag` (`IsSettlement`) | `tags` |
 | Recorrência / Ocorrência | `Recurrence` / lançamento com `RecurrenceId` | `recurrences` |
 | Divisão | `SplitGroupId` | coluna em `entries` / `card_purchases` |
+| Investimento / reserva | `Wallet` com `InvestmentType` (`Wallet.CreateInvestment`) | `wallets.investment_type` |
+| Aporte / Saque com carteira | `Transfer` (um lado é o investimento; `Status` Prevista/Realizada) | `transfers` |
+| Aporte / Saque sem carteira, Atualizar valor | `InvestmentMovement` (`InvestmentMovementKind`) | `investment_movements` |
+| Aporte recorrente | `Recurrence` (`RecurrenceKind.InvestmentContribution`, `InvestmentWalletId`) | `recurrences` |
 
 ## 12. Integração com o Claude (008) — MCP + skill
 
@@ -512,3 +518,13 @@ Mesma regra: quando uma feature futura mexer em um destes pontos, atualize a lis
 | 43 | Validação sem emulador | Os cenários do quickstart 009 foram provados por testes (backend, front, Robolectric), por `curl` contra a stack real (assetlinks, fluxo OAuth PKCE do `finmy-android`, rotas do widget, desconexão) e pelo APK debug gerado. Instalar o APK, ver o widget e a barra de endereço sumindo continuam passos manuais num aparelho (quickstart passos 4 a 7). | Emulador é pesado e o Chrome só verifica a TWA com HTTPS confiável e a chave real. |
 | 44 | Cabeçalhos só em ASCII | O `WWW-Authenticate` de "token de outro recurso" (Claude no widget, widget no `/mcp`) usa `error_description` em inglês e ASCII. Com "não" o Kestrel lançava `Invalid non-ASCII or control character in header` e a resposta virava 500. `WidgetApiTests` confere que os cabeçalhos dessas 401 são ASCII. | O `TestServer` dos testes não valida caracteres de cabeçalho; só a stack real mostrou o erro (quickstart 009 contra o compose). Texto para a pessoa vai no corpo (`problem+json`), nunca em cabeçalho. |
 | 45 | Atualizar o app pelo app | O deploy publica `version.json` (versionCode, versionName, `apkUrl`, `sha256` do APK) na Release `app-latest`, depois do APK; `GET /api/v1/app/android/latest` (anônima, fora do OpenAPI) o lê pelo link de download, confere e guarda 5 min (falhou → última versão boa; nunca leu → 503). O plugin `AppUpdate` baixa o APK para o cache privado, confere SHA-256, pacote, certificado de assinatura e versionCode e instala por sessão do `PackageInstaller`; a pessoa libera "Instalar apps desconhecidos" uma vez. O relógio segue por `adb`. | Sem loja, o APK novo chega com um toque, sem a API do GitHub (limite e CORS) e sem instalar arquivo trocado; o Android confirma a instalação e o `MY_PACKAGE_REPLACED` religa o leitor de notificações. |
+
+### Issue #287 (investimentos e reservas)
+
+| # | Tema | O que foi feito | Por quê |
+|---|---|---|---|
+| 46 | Investimento é uma carteira | Linha de `wallets` com `investment_type` preenchido, sempre `exclude_from_total` e nunca principal (`CHECK`). Os stores de carteira, lançamento e transferência só enxergam as comuns (investimento = "não encontrado" lá); as rotas próprias são `/api/v1/investments`. | Aporte com carteira vira `Transfer` sem tabela nova, e o saldo total, o widget e o resumo do mês já tiram o que é `exclude_from_total`. |
+| 47 | Transferência com situação | `transfers.status` (`planned`/`settled`, padrão `settled`) e vínculo com recorrência. A prevista entra só no Previsto do mês e não mexe no saldo da carteira nem no do investimento até ser confirmada (`PATCH /transfers/{id}/status` ou do investimento). | Aporte recorrente aparece como Previsto e só conta ao confirmar. |
+| 48 | Rendimento sempre calculado | `investment_movements` guarda aportes/saques sem carteira e o **saldo absoluto** de cada "Atualizar valor"; rendimento e % saem de `InvestmentPerformance` a cada leitura. | Editar ou excluir um movimento antigo recalcula os períodos seguintes sem migração de dados. |
+| 49 | Converter em aporte | `convert-entry` troca a Saída por uma transferência e exclui a Saída numa transação; `convert-recurrence` muda o tipo da recorrência e converte cada ocorrência gerada (mantém situação e "alterada à mão"). O gerador só cria meses depois de `generated_until_month`, então nada duplica. | A pessoa corrige o que lançou como gasto sem refazer o histórico. |
+

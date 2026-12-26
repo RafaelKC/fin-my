@@ -3,8 +3,8 @@ import { API_BASE } from '../api/api-client';
 import { paraExpressaoCanonica } from './formatos';
 import { separadorAtual } from './preferencias';
 
-/** Campos de valor digitado (texto/expressão) nos corpos da API: `amount`, `initialBalance`, `limit`. */
-const CAMPOS_DE_VALOR = new Set(['amount', 'initialBalance', 'limit']);
+/** Campos de valor digitado (texto/expressão) nos corpos da API: `amount`, `initialBalance`, `limit`, `balance`, `goalAmount`. */
+const CAMPOS_DE_VALOR = new Set(['amount', 'initialBalance', 'limit', 'balance', 'goalAmount']);
 
 /**
  * No app, todo texto de valor fica no formato escolhido pela pessoa (`1,234.56` com ponto). A API só

@@ -405,6 +405,11 @@ export class MesPage {
     return this.porId().get(id)?.name ?? '';
   }
 
+  /** Lado da transferência: a carteira, ou o investimento do aporte/saque (que não está entre as carteiras). */
+  protected ladoTransferencia(t: Transfer, id: string): string {
+    return id === t.investmentId ? (t.investmentName ?? '') : this.nomeCarteira(id);
+  }
+
   protected corCarteira(id: string): string {
     return this.porId().get(id)?.color ?? 'transparent';
   }
@@ -494,6 +499,8 @@ export class MesPage {
    * (ou com várias) é só "Transferência": o De → Para já aparece na linha.
    */
   protected rotuloTransferencia(transf: Transfer): string {
+    if (transf.investmentId)
+      return transf.toWalletId === transf.investmentId ? t('Aporte') : t('Saque');
     const selecionadas = this.carteirasSelecionadas();
     if (selecionadas.length !== 1) return t('Transferência');
     return transf.fromWalletId === selecionadas[0]

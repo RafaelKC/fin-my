@@ -20,7 +20,8 @@ public sealed record NowDto(
     IReadOnlyList<NowInvoiceDto> Invoices,
     PendingDto Pending,
     IReadOnlyList<NowSettlementDto> Settlements,
-    long ExcludedBalanceCents)
+    long ExcludedBalanceCents,
+    long SavedCents = 0)
 {
     public static NowDto From(NowResult r) => new(
         r.Today,
@@ -31,7 +32,8 @@ public sealed record NowDto(
             i.CreditCardId, i.CreditCardName, i.DueMonth.ToString(), i.DueDate, i.Status.ToCode(), i.RemainingCents)).ToList(),
         new PendingDto(r.Pending.Count, r.Pending.ToReceiveCents, r.Pending.ToPayCents),
         r.Settlements.Select(s => new NowSettlementDto(s.TagId, s.TagName, s.AccumulatedCents)).ToList(),
-        r.ExcludedBalanceCents);
+        r.ExcludedBalanceCents,
+        r.SavedCents);
 }
 
 /// <summary>Resumo de agora (006 US2): <c>GET /api/v1/now</c>.</summary>

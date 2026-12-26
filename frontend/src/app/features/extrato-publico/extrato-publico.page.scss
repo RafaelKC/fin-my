@@ -1,0 +1,119 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: var(--background);
+}
+.pagina {
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  display: grid;
+  gap: 1rem;
+}
+.topo {
+  text-align: center;
+}
+.sobre {
+  margin: 0;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+}
+h1 {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+}
+.cartao {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem;
+  background: var(--card);
+  display: grid;
+  gap: 0.5rem;
+}
+.cartao h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.destaque {
+  text-align: center;
+}
+.destaque strong {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.rotulo,
+.ajuda,
+.totais,
+.rodape {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  margin: 0;
+}
+.rodape {
+  text-align: center;
+  font-size: 0.75rem;
+}
+.pix {
+  justify-items: center;
+  text-align: center;
+}
+.pix img {
+  image-rendering: pixelated;
+  border-radius: 0.5rem;
+}
+.codigo {
+  display: block;
+  width: 100%;
+  word-break: break-all;
+  font-size: 0.6875rem;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--muted);
+  text-align: left;
+}
+.botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.lista li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.descricao {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.descricao small {
+  color: var(--muted-foreground);
+}
+.valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.pago .valor {
+  color: var(--success, #2e7d32);
+}
+.vazio {
+  justify-items: center;
+  text-align: center;
+}

@@ -28,8 +28,8 @@ internal static class SettlementMonth
 }
 
 /// <summary>
-/// <c>GET /settlements/{month}</c>: uma linha por Tag de acerto ativa mais as arquivadas com algum valor ≠ 0 no mês
-/// (FR-009, research R3), em ordem alfabética.
+/// <c>GET /settlements/{month}</c>: uma linha por Tag de acerto ativa, em ordem alfabética. Arquivar a tag é a
+/// forma de tirá-la dos acertos (ex.: alguém que não vai mais ser cobrado), mesmo com lançamentos no mês.
 /// </summary>
 public sealed class GetSettlementsHandler(ISettlementReader reader)
 {
@@ -40,7 +40,7 @@ public sealed class GetSettlementsHandler(ISettlementReader reader)
 
         return tags
             .Select(t => new SettlementRow(t.TagId, t.Name, t.Color, t.Archived, SettlementCalculator.Calculate(parsed, t.Months)))
-            .Where(r => !r.Archived || r.Figures.SpentCents != 0 || r.Figures.ChargedCents != 0 || r.Figures.ReceivedCents != 0)
+            .Where(r => !r.Archived)
             .OrderBy(r => r.TagName, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(r => r.TagId)
             .ToList();
