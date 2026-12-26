@@ -33,6 +33,8 @@ export interface NowView {
   totalBalanceCents: number;
   /** Saldo das carteiras fora do total (ex.: VR/VA), mostrado à parte. */
   excludedBalanceCents?: number;
+  /** Total guardado em investimentos e reservas (issue #287), fora do saldo total. */
+  savedCents?: number;
   invoices: {
     creditCardId: string;
     creditCardName: string;

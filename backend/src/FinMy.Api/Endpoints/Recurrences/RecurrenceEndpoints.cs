@@ -16,7 +16,7 @@ public sealed class RecurrenceEndpoints : IEndpointModule
         {
             var list = await handler.HandleAsync(status, cancellationToken);
             return Results.Ok(new RecurrenceListResponse(
-                list.Items.Select(RecurrenceResponse.From).ToList(), list.MonthlyIncomeCents, list.MonthlyExpenseCents));
+                list.Items.Select(RecurrenceResponse.From).ToList(), list.MonthlyIncomeCents, list.MonthlyExpenseCents, list.MonthlyContributionCents));
         });
 
         group.MapPost("/", async (RecurrenceRequest body, CreateRecurrenceHandler handler, CancellationToken cancellationToken) =>

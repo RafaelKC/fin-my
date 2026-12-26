@@ -244,9 +244,7 @@ public sealed class LedgerSearchStore(FinMyDbContext db, ICardPurchaseStore purc
 
         return loaded.ToDictionary(
             x => x.Transfer.Id,
-            x => new TransferView(
-                x.Transfer.Id, x.Transfer.FromWalletId, x.Transfer.ToWalletId, x.Transfer.AmountCents, x.Transfer.TransferDate,
-                x.Transfer.Description, x.Transfer.Notes, x.Transfer.CreatedAt, x.Transfer.CreatedVia, x.Version));
+            x => TransferStore.ToView(x.Transfer, x.Version));
     }
 
     /// <summary>Formato comum de Entrada/Saída e Transferência para a união (só o necessário para filtrar, ordenar e somar).</summary>

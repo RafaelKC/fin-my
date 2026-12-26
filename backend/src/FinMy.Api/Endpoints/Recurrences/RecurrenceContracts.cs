@@ -19,10 +19,11 @@ public sealed record RecurrenceRequest(
     int? OccurrenceLimit,
     string? ReferenceMonthRule,
     Guid? CategoryId = null,
-    string? DayRule = null)
+    string? DayRule = null,
+    Guid? InvestmentId = null)
 {
     public CreateRecurrenceCommand ToCreateCommand() => new(
-        Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, StartMonth, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, CategoryId, DayRule);
+        Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, StartMonth, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, CategoryId, DayRule, InvestmentId);
 }
 
 /// <summary>
@@ -46,10 +47,11 @@ public sealed record RecurrenceUpdateRequest(
     string? FromMonth,
     long? Version,
     Guid? CategoryId = null,
-    string? DayRule = null)
+    string? DayRule = null,
+    Guid? InvestmentId = null)
 {
     public UpdateRecurrenceCommand ToCommand(Guid id) => new(
-        id, Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, FromMonth, Version, CategoryId, DayRule);
+        id, Kind, Description, Amount, DayOfMonth, WalletId, CreditCardId, TagIds, EndType, EndMonth, OccurrenceLimit, ReferenceMonthRule, FromMonth, Version, CategoryId, DayRule, InvestmentId);
 }
 
 /// <summary>Corpo de <c>POST /recurrences/from-item</c>: o lançamento a repetir (<c>type</c> <c>entry</c> ou <c>card_purchase</c>) e o término.</summary>
@@ -121,7 +123,8 @@ public sealed record RecurrenceResponse(
     string? ReviewReason,
     long Version,
     Guid? CategoryId,
-    string DayRule)
+    string DayRule,
+    Guid? InvestmentId = null)
 {
     /// <summary>Quantas ocorrências a alteração alcançou; só vem na resposta de <c>PUT /recurrences/{id}</c>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -148,8 +151,10 @@ public sealed record RecurrenceResponse(
         r.ReviewReason,
         r.Version,
         r.CategoryId,
-        DayRuleInput.ToText(r.DayRule));
+        DayRuleInput.ToText(r.DayRule),
+        r.InvestmentId);
 }
 
 /// <summary>Resposta de <c>GET /recurrences</c>: itens e o total mensal previsto das ativas.</summary>
-public sealed record RecurrenceListResponse(IReadOnlyList<RecurrenceResponse> Items, long MonthlyIncomeCents, long MonthlyExpenseCents);
+public sealed record RecurrenceListResponse(
+    IReadOnlyList<RecurrenceResponse> Items, long MonthlyIncomeCents, long MonthlyExpenseCents, long MonthlyContributionCents = 0);

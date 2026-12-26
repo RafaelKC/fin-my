@@ -21,13 +21,16 @@ public sealed record NowResult(
     IReadOnlyList<MonthInvoiceItem> Invoices,
     PendingSummary Pending,
     IReadOnlyList<NowSettlement> Settlements,
-    long ExcludedBalanceCents = 0);
+    long ExcludedBalanceCents = 0,
+    long SavedCents = 0);
 
 /// <summary>
 /// <c>GET /now</c> (006 US2, research R2): saldos atuais, faturas de hoje − 30 a hoje + 30 dias com Restante &gt; 0, pendências e
 /// Saldo acumulado das Tags de acerto até o mês de hoje, tudo reaproveitando as consultas das telas de origem.
 /// </summary>
-public sealed class GetNowHandler(IWalletStore wallets, INowReader now, ISettlementReader settlements, IClock clock)
+/// <para>"Guardado" (issue #287): o saldo dos investimentos e reservas ativos, sempre à parte do saldo total.</para>
+public sealed class GetNowHandler(
+    IWalletStore wallets, INowReader now, ISettlementReader settlements, IClock clock, Investments.InvestmentViewBuilder? investments = null)
 {
     private const int WindowDays = 30;
 
@@ -40,6 +43,8 @@ public sealed class GetNowHandler(IWalletStore wallets, INowReader now, ISettlem
         var pending = await now.ReadPendingAsync(today, cancellationToken);
         var month = YearMonth.From(today);
         var tags = await settlements.ReadAsync(month, cancellationToken);
+
+        var saved = investments is null ? 0 : (await investments.ListAsync(false, today, today, cancellationToken)).SavedCents;
 
         var settlementRows = tags
             .Select(t => new NowSettlement(t.TagId, t.Name, SettlementCalculator.Calculate(month, t.Months).AccumulatedToReceiveCents))
@@ -60,6 +65,7 @@ public sealed class GetNowHandler(IWalletStore wallets, INowReader now, ISettlem
             invoices,
             pending,
             settlementRows,
-            all.Where(w => w.ExcludeFromTotal).Sum(w => w.CurrentBalanceCents));
+            all.Where(w => w.ExcludeFromTotal).Sum(w => w.CurrentBalanceCents),
+            saved);
     }
 }

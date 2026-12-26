@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FinMy.Domain.Common;
+using FinMy.Domain.Investments;
 using FinMy.Domain.Monetary;
 
 namespace FinMy.Domain.Wallets;
@@ -47,7 +48,62 @@ public sealed partial class Wallet : TenantEntity, IArchivable
     /// </summary>
     public bool ExcludeFromTotal { get; private set; }
 
-    public void ChangeExcludeFromTotal(bool exclude) => ExcludeFromTotal = exclude;
+    public void ChangeExcludeFromTotal(bool exclude) => ExcludeFromTotal = exclude || IsInvestment;
+
+    /// <summary>
+    /// Tipo de investimento (issue #287). Preenchido = a carteira é um item de "Investimentos e reservas": nunca entra no saldo
+    /// total, não aparece entre as carteiras comuns e só recebe aporte, saque e atualização de valor.
+    /// </summary>
+    public InvestmentType? InvestmentType { get; private set; }
+
+    public bool IsInvestment => InvestmentType is not null;
+
+    /// <summary>Meta opcional do item, em centavos.</summary>
+    public long? GoalCents { get; private set; }
+
+    /// <summary>Data opcional da meta.</summary>
+    public DateOnly? GoalDate { get; private set; }
+
+    /// <summary>Cria um item de investimento ou reserva: fora do total e nunca principal.</summary>
+    public static Wallet CreateInvestment(string name, InvestmentType type, string color, Money initialBalance, DateOnly initialBalanceDate)
+    {
+        if (initialBalance.Cents < 0)
+        {
+            throw Rules.Invalid("investment.balance_negative", "initialBalance", "O saldo inicial não pode ser negativo");
+        }
+
+        var wallet = new Wallet(name, WalletType.Other, color, initialBalance.Cents, initialBalanceDate, isPrimary: false)
+        {
+            InvestmentType = type,
+            ExcludeFromTotal = true,
+        };
+        return wallet;
+    }
+
+    public void ChangeInvestmentType(InvestmentType type)
+    {
+        if (!IsInvestment)
+        {
+            throw Rules.Invalid("investment.not_found", "investmentType", "Esta carteira não é um investimento");
+        }
+
+        InvestmentType = type;
+    }
+
+    /// <summary>Meta: valor maior que zero (ou nenhum) e data opcional; sem valor, a data é apagada.</summary>
+    public void ChangeGoal(Money? amount, DateOnly? date)
+    {
+        if (amount is { } goal)
+        {
+            GoalCents = Rules.EntryAmount(goal, "goalAmount");
+            GoalDate = date is { } d ? Rules.Date(d, "goalDate") : null;
+        }
+        else
+        {
+            GoalCents = null;
+            GoalDate = null;
+        }
+    }
 
     /// <summary>Saldo inicial em centavos, de qualquer sinal (exceção à RT-02), no máximo R$ 9.999.999,99 em módulo.</summary>
     public long InitialBalanceCents { get; private set; }
@@ -95,6 +151,11 @@ public sealed partial class Wallet : TenantEntity, IArchivable
     /// <summary>Marca como principal; só carteiras ativas podem ser principais.</summary>
     public void MarkPrimary()
     {
+        if (IsInvestment)
+        {
+            throw Rules.Invalid("wallet.investment_not_primary", "walletId", "Um investimento não pode ser a carteira principal");
+        }
+
         if (IsArchived)
         {
             throw Rules.Invalid("wallet.archived", "walletId", "Uma carteira arquivada não pode ser a principal");

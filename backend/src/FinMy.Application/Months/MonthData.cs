@@ -30,7 +30,10 @@ public sealed record MonthEntryItem(
     bool RecurrenceModified,
     Guid? CategoryId = null);
 
-/// <summary>Transferência da lista do mês (contracts/openapi.yaml <c>Transfer</c>).</summary>
+/// <summary>
+/// Transferência da lista do mês (contracts/openapi.yaml <c>Transfer</c>). Aporte/saque de investimento (issue #287) traz
+/// <see cref="InvestmentId"/> e <see cref="InvestmentName"/> (o lado que é o item, fora da lista de carteiras) e pode estar Prevista.
+/// </summary>
 public sealed record MonthTransferItem(
     Guid Id,
     Guid FromWalletId,
@@ -41,7 +44,13 @@ public sealed record MonthTransferItem(
     string? Notes,
     DateTimeOffset CreatedAt,
     Channel CreatedVia,
-    uint Version);
+    uint Version,
+    EntryStatus Status = EntryStatus.Settled,
+    Guid? RecurrenceId = null,
+    DateOnly? RecurrenceMonth = null,
+    bool RecurrenceModified = false,
+    Guid? InvestmentId = null,
+    string? InvestmentName = null);
 
 /// <summary>Aviso de pendências (FR-019): Prevista com Mês de referência anterior ao mês de hoje.</summary>
 public sealed record PendingSummary(int Count, long ToReceiveCents, long ToPayCents);

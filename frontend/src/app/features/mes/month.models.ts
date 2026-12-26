@@ -29,6 +29,12 @@ export interface Transfer {
   /** Canal que criou o lançamento (008 FR-008); ausente = app. */
   createdVia?: CriadoVia;
   version: number;
+  /** Aporte/saque previsto (issue #287): só sai da carteira ao confirmar. Ausente = realizado. */
+  status?: 'planned' | 'settled';
+  recurrenceId?: string | null;
+  /** Investimento de um dos lados (aporte ou saque com carteira). */
+  investmentId?: string | null;
+  investmentName?: string | null;
 }
 
 /**

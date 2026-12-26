@@ -26,6 +26,12 @@ import { CardsService } from '../cartoes/cards.service';
 import { ConfirmarDialog, ConfirmarData, ConfirmarResultado } from '../carteiras/confirmar.dialog';
 import { centavosParaCampo } from '../carteiras/carteira-form.page';
 import { WalletsService } from '../carteiras/wallets.service';
+import { InvestmentsService } from '../investimentos/investments.service';
+import {
+  ConverterAporteData,
+  ConverterAporteDialog,
+} from '../investimentos/converter-aporte.dialog';
+import { ConversionResult } from '../investimentos/investment.models';
 import { DESCRICAO_MAX } from '../lancamento/entry.models';
 import { APartirDeData, APartirDeDialog, APartirDeResultado } from './a-partir-de.dialog';
 import {
@@ -51,7 +57,8 @@ interface Opcao {
   name: string;
 }
 
-type Campo = 'description' | 'amount' | 'dayOfMonth' | 'origin' | 'startMonth' | 'end';
+type Campo =
+  'description' | 'amount' | 'dayOfMonth' | 'origin' | 'startMonth' | 'end' | 'investment';
 
 /**
  * Telas `/recorrencias/nova` e `/recorrencias/:id` (005 US1, US3; FR-001, FR-005–FR-007): tipo, descrição,
@@ -81,6 +88,7 @@ export class RecorrenciaFormPage {
   private readonly recurrences = inject(RecurrencesService);
   private readonly wallets = inject(WalletsService);
   private readonly cards = inject(CardsService);
+  private readonly investments = inject(InvestmentsService);
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialogo);
   private readonly fb = inject(FormBuilder).nonNullable;
@@ -94,7 +102,14 @@ export class RecorrenciaFormPage {
   readonly embutido = input(false);
   readonly salvou = output<void>();
 
-  protected readonly tipos = RECURRENCE_KINDS;
+  /** O aporte recorrente não troca de tipo (vira aporte pelo "Converter em aporte"). */
+  protected readonly tipos = computed(() => {
+    const r = this.recorrencia();
+    if (!r) return RECURRENCE_KINDS;
+    return r.kind === 'investment_contribution'
+      ? RECURRENCE_KINDS.filter((k) => k.value === 'investment_contribution')
+      : RECURRENCE_KINDS.filter((k) => k.value !== 'investment_contribution');
+  });
   protected readonly terminos = RECURRENCE_END_TYPES;
   protected readonly regras = REFERENCE_MONTH_RULES;
   protected readonly descricaoMax = DESCRICAO_MAX;
@@ -117,6 +132,8 @@ export class RecorrenciaFormPage {
   // Escolhas de lista ficam em signals: as opções chegam depois (HTTP) e `[selected]` acerta a marcação.
   protected readonly walletId = signal('');
   protected readonly creditCardId = signal('');
+  protected readonly investmentId = signal('');
+  protected readonly investimentos = signal<Opcao[]>([]);
   protected readonly referenceMonthRule = signal<ReferenceMonthRule>('same_month');
   /** Regra do dia (#273): dia fixo, último dia, último dia útil ou Nº dia útil. */
   protected readonly dayRule = signal<DayRule>('fixed');
@@ -197,6 +214,7 @@ export class RecorrenciaFormPage {
 
   protected escolherTipo(tipo: RecurrenceKind): void {
     this.kind.set(tipo);
+    if (tipo === 'investment_contribution') this.carregarInvestimentos();
     // Na edição a outra origem não veio preenchida: sugere o cartão ativo / a carteira principal.
     if (tipo === 'card_purchase' && !this.creditCardId()) {
       const primeiro = this.todosCartoes.find((c) => !c.archived);
@@ -425,6 +443,8 @@ export class RecorrenciaFormPage {
     const origem = kind === 'card_purchase' ? this.creditCardId() : this.walletId();
     if (!origem)
       erros.origin = kind === 'card_purchase' ? t('Escolha o cartão.') : t('Escolha a carteira.');
+    const aporte = kind === 'investment_contribution';
+    if (aporte && !this.investmentId()) erros.investment = t('Escolha o investimento.');
 
     if (!isYearMonth(v.startMonth)) erros.startMonth = t('Informe o mês inicial.');
 
@@ -449,12 +469,13 @@ export class RecorrenciaFormPage {
       dayRule,
       walletId: kind === 'card_purchase' ? null : this.walletId(),
       creditCardId: kind === 'card_purchase' ? this.creditCardId() : null,
-      tagIds: this.tagIds(),
+      ...(aporte ? { investmentId: this.investmentId() } : {}),
+      tagIds: aporte ? [] : this.tagIds(),
       startMonth: v.startMonth,
       endType,
       endMonth: endType === 'until_month' ? v.endMonth : null,
       occurrenceLimit: endType === 'after_count' ? limite : null,
-      referenceMonthRule: kind === 'card_purchase' ? null : this.referenceMonthRule(),
+      referenceMonthRule: kind === 'card_purchase' || aporte ? null : this.referenceMonthRule(),
     };
   }
 
@@ -473,10 +494,33 @@ export class RecorrenciaFormPage {
     });
     this.walletId.set(r.walletId ?? '');
     this.creditCardId.set(r.creditCardId ?? '');
+    this.investmentId.set(r.investmentId ?? '');
+    if (r.kind === 'investment_contribution') this.carregarInvestimentos();
     this.referenceMonthRule.set(r.referenceMonthRule ?? 'same_month');
     this.dayRule.set(lerRegra(r.dayRule));
     // Carteira/cartão arquivados da recorrência continuam escolhidos (a lista traz todos).
     this.garantirOpcoes();
+  }
+
+  /** "Converter em aporte" (issue #287): a recorrência de Saída e as ocorrências viram aporte num investimento. */
+  protected converterEmAporte(): void {
+    const r = this.recorrencia();
+    if (!r || r.kind !== 'expense') return;
+    this.dialog
+      .open<ConverterAporteDialog, ConverterAporteData, ConversionResult>(ConverterAporteDialog, {
+        data: { recurrenceId: r.id, descricao: r.description },
+      })
+      .afterClosed()
+      .subscribe((resultado) => {
+        if (!resultado) return;
+        this.info.set(
+          t('Convertida em aporte: {n} lançamento(s) agora são aportes em {nome}.', {
+            n: resultado.convertedCount,
+            nome: resultado.investment.name,
+          }),
+        );
+        this.recarregar();
+      });
   }
 
   private recarregar(): void {
@@ -528,6 +572,30 @@ export class RecorrenciaFormPage {
         this.garantirOpcoes();
       },
       error: (error: unknown) => this.erro.set(problemMessage(error)),
+    });
+  }
+
+  private investimentosCarregados = false;
+
+  /** Investimentos só quando o tipo é aporte (issue #287): os outros tipos não precisam da lista. */
+  private carregarInvestimentos(): void {
+    if (this.investimentosCarregados) return;
+    this.investimentosCarregados = true;
+    this.investments.list('all').subscribe({
+      next: (lista) => {
+        const atual = this.recorrencia()?.investmentId;
+        this.investimentos.set(
+          lista.items
+            .filter((i) => !i.archived || i.id === atual)
+            .map((i) => ({
+              id: i.id,
+              name: i.archived ? `${i.name} (${t('arquivado')})` : i.name,
+            })),
+        );
+        if (!this.investmentId() && !this.edicao)
+          this.investmentId.set(lista.items.find((i) => !i.archived)?.id ?? '');
+      },
+      error: () => undefined,
     });
   }
 
