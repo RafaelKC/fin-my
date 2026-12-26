@@ -74,7 +74,7 @@ public static class MonthTimelineBuilder
             var fromSelected = selected.Contains(t.FromWalletId);
             var toSelected = selected.Contains(t.ToWalletId);
             var signed = fromSelected == toSelected ? 0 : toSelected ? t.AmountCents : -t.AmountCents;
-            rows.Add((MonthTimelineKind.Transfer, t.Id, t.Date, 0, t.CreatedAt, signed, signed));
+            rows.Add((MonthTimelineKind.Transfer, t.Id, t.Date, 0, t.CreatedAt, signed, t.Status == EntryStatus.Settled ? signed : 0));
         }
 
         foreach (var p in purchases)

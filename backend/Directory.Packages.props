@@ -19,6 +19,8 @@
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
     <!-- Hangfire.Core 1.8 traz Newtonsoft.Json 11.0.1 (vulnerável, NU1903): fixado numa versão corrigida -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+    <!-- Microsoft.IdentityModel.Tokens (JwtBearer/OpenIddict) traz Microsoft.Bcl.Cryptography 10.0.2 (vulnerável, NU1903): fixado numa versão corrigida -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Autenticação (001): JwtBearer (o PasswordHasher já vem no framework compartilhado) -->
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <!-- OAuth 2.1 do conector do Claude (008): servidor + validação (OpenIddict) com as tabelas no EF Core -->

@@ -37,7 +37,11 @@ public sealed record TransferView(
     string? Notes,
     DateTimeOffset CreatedAt,
     Channel CreatedVia,
-    long Version);
+    long Version,
+    Domain.Entries.EntryStatus Status = Domain.Entries.EntryStatus.Settled,
+    Guid? RecurrenceId = null,
+    DateOnly? RecurrenceMonth = null,
+    bool RecurrenceModified = false);
 
 /// <summary>Persistência das transferências (US5, FR-021..FR-023), sempre dentro do Espaço do contexto.</summary>
 public interface ITransferStore

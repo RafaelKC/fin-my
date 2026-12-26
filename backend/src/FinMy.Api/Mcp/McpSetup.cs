@@ -28,6 +28,7 @@ public static class McpSetup
             .WithTools<CreationTools>()
             .WithTools<ConfirmationTools>()
             .WithTools<SetupTools>()
+            .WithTools<InvestmentTools>()
             .WithTools<ApiTools>();
 
         services.AddScoped<McpIdempotency>();

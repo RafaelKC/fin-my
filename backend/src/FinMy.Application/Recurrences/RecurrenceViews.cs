@@ -27,10 +27,11 @@ public sealed record RecurrenceView(
     string? ReviewReason,
     long Version,
     Guid? CategoryId = null,
-    DayRule DayRule = DayRule.Fixed);
+    DayRule DayRule = DayRule.Fixed,
+    Guid? InvestmentId = null);
 
-/// <summary>Lista de recorrências com o total mensal previsto das ativas (005 FR-009).</summary>
-public sealed record RecurrenceListView(IReadOnlyList<RecurrenceView> Items, long MonthlyIncomeCents, long MonthlyExpenseCents);
+/// <summary>Lista de recorrências com o total mensal previsto das ativas (005 FR-009); aportes (issue #287) à parte, não são gasto.</summary>
+public sealed record RecurrenceListView(IReadOnlyList<RecurrenceView> Items, long MonthlyIncomeCents, long MonthlyExpenseCents, long MonthlyContributionCents = 0);
 
 /// <summary>Monta os <see cref="RecurrenceView"/>: situação, próxima ocorrência e aviso de revisão (research R2, R6).</summary>
 public sealed class RecurrenceViewBuilder(IRecurrenceStore store, RecurrenceReviewer reviewer, IClock clock)
@@ -76,7 +77,8 @@ public sealed class RecurrenceViewBuilder(IRecurrenceStore store, RecurrenceRevi
                 reason,
                 store.VersionOf(r),
                 r.CategoryId,
-                r.DayRule));
+                r.DayRule,
+                r.InvestmentWalletId));
         }
 
         return views;

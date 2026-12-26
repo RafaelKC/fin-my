@@ -1,0 +1,110 @@
+<main class="pagina">
+  <header class="cabecalho">
+    <h1>{{ 'Investimentos e reservas' | t }}</h1>
+    <a class="nova" z-button routerLink="/investimentos/novo" data-testid="novo-investimento"
+      ><app-icone nome="add" />{{ 'Novo' | t }}</a
+    >
+  </header>
+
+  <div class="filtros">
+    <select
+      z-native-select
+      class="periodo"
+      [value]="periodo()"
+      (change)="escolherPeriodo($any($event.target).value)"
+      [attr.aria-label]="'Período' | t"
+      data-testid="periodo"
+    >
+      @for (p of periodos; track p.value) {
+        <option [value]="p.value">{{ p.label | t }}</option>
+      }
+    </select>
+    <label class="filtro">
+      <input type="checkbox" [checked]="arquivados()" (change)="alternarArquivados()" />
+      {{ 'Arquivados' | t }}
+    </label>
+  </div>
+
+  @if (erro(); as mensagem) {
+    <div class="aviso" role="alert">{{ mensagem | t }}</div>
+  }
+
+  @if (carregando() && !dados()) {
+    <p role="status">{{ 'Carregando…' | t }}</p>
+  } @else if (dados(); as d) {
+    @if (!arquivados()) {
+      <section class="resumo" [attr.aria-label]="'Resumo' | t">
+        <div class="bloco">
+          <span class="rotulo">{{ 'Guardado' | t }}</span>
+          <strong class="valor" data-testid="total-guardado">{{ d.savedCents | brl }}</strong>
+          <span class="ajuda">{{ 'Fora do saldo total' | t }}</span>
+        </div>
+        <div class="bloco">
+          <span class="rotulo">{{ 'Rendeu no período' | t }}</span>
+          <strong
+            class="valor"
+            [class.positivo]="d.yieldCents > 0"
+            [class.negativo]="d.yieldCents < 0"
+            data-testid="total-rendido"
+            >{{ d.yieldCents | brl }}</strong
+          >
+          <span class="ajuda">{{ diaMes(d.from) }} – {{ diaMes(d.to) }}</span>
+        </div>
+      </section>
+    }
+
+    @if (d.items.length === 0) {
+      <div class="vazio" data-testid="lista-vazia">
+        <app-icone nome="savings" tamanho="2rem" class="vazio-icone" />
+        <p>
+          {{
+            arquivados()
+              ? ('Nenhum investimento arquivado.' | t)
+              : ('Cadastre sua reserva, caixinha ou investimento para acompanhar quanto rende. Ele não entra no saldo total.'
+                | t)
+          }}
+        </p>
+      </div>
+    } @else {
+      <ul class="lista" data-testid="lista-investimentos">
+        @for (i of d.items; track i.id) {
+          <li>
+            <a class="linha" [routerLink]="['/investimentos', i.id]" data-testid="investimento">
+              @if (i.bank) {
+                <app-banco-logo [codigo]="i.bank" [tamanho]="36" />
+              } @else {
+                <span class="cor" [style.background]="i.color" aria-hidden="true"
+                  ><app-icone nome="savings" tamanho="1.125rem"
+                /></span>
+              }
+              <span class="corpo">
+                <span class="nome">{{ i.name }}</span>
+                <span class="detalhe">
+                  {{ tipo(i.type) | t }}
+                  @if (i.lastValuationDate) {
+                    · {{ 'valor de {data}' | t: { data: diaMes(i.lastValuationDate) } }}
+                  }
+                </span>
+                @if (meta(i); as pct) {
+                  <span class="meta" [attr.aria-label]="'Meta: {pct}%' | t: { pct }">
+                    <span class="barra" [style.width.%]="pct"></span>
+                  </span>
+                }
+              </span>
+              <span class="numeros">
+                <strong class="saldo">{{ i.balanceCents | brl }}</strong>
+                <span
+                  class="rendeu"
+                  [class.positivo]="i.period.yieldCents > 0"
+                  [class.negativo]="i.period.yieldCents < 0"
+                  data-testid="rendeu"
+                  >{{ i.period.yieldCents | brl }} · {{ taxa(i.period.rate) }}</span
+                >
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  }
+</main>

@@ -781,6 +781,19 @@
             {{ 'Repetir todo mês' | t }}
           </button>
         }
+        @if (!editandoCompra && podeConverterEmAporte) {
+          <button
+            z-button
+            zType="secondary"
+            type="button"
+            class="botao secundario"
+            data-testid="converter-aporte"
+            [disabled]="ocupado()"
+            (click)="converterEmAporte()"
+          >
+            {{ 'Converter em aporte' | t }}
+          </button>
+        }
         <button
           z-button
           zType="destructive"

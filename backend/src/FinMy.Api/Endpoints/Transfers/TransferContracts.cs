@@ -39,11 +39,18 @@ public sealed record TransferResponse(
     string? Notes,
     DateTimeOffset CreatedAt,
     string CreatedVia,
-    long Version)
+    long Version,
+    string Status = "settled",
+    Guid? RecurrenceId = null,
+    bool RecurrenceModified = false)
 {
     internal static TransferResponse From(TransferView v) =>
-        new(v.Id, v.FromWalletId, v.ToWalletId, v.AmountCents, v.Date, v.Description, v.Notes, v.CreatedAt, ChannelText.Of(v.CreatedVia), v.Version);
+        new(v.Id, v.FromWalletId, v.ToWalletId, v.AmountCents, v.Date, v.Description, v.Notes, v.CreatedAt, ChannelText.Of(v.CreatedVia), v.Version,
+            Application.Entries.EntryInput.ToText(v.Status), v.RecurrenceId, v.RecurrenceModified);
 }
+
+/// <summary>Corpo de <c>PATCH /api/v1/transfers/{id}/status</c>: confirma (ou volta a Prevista) um aporte/saque (issue #287).</summary>
+public sealed record TransferStatusRequest(string? Status, long? Version);
 
 /// <summary>Resposta de uma exclusão (<c>DeletionResult</c>): o lote para desfazer.</summary>
 public sealed record DeletionResponse(Guid DeletionBatchId);

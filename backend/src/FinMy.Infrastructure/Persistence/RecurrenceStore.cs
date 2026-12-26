@@ -6,6 +6,7 @@ using FinMy.Domain.Entries;
 using FinMy.Domain.Monetary;
 using FinMy.Domain.Recurrences;
 using FinMy.Domain.Tags;
+using FinMy.Domain.Transfers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -67,7 +68,13 @@ public sealed class RecurrenceStore(FinMyDbContext db) : IRecurrenceStore
             .Select(g => new { Id = g.Key, Date = g.Min(p => p.PurchaseDate) })
             .ToListAsync(cancellationToken);
 
-        return entries.Concat(purchases)
+        var transfers = await db.Set<Transfer>().AsNoTracking()
+            .Where(t => t.RecurrenceId != null && ids.Contains(t.RecurrenceId.Value) && t.TransferDate >= today)
+            .GroupBy(t => t.RecurrenceId!.Value)
+            .Select(g => new { Id = g.Key, Date = g.Min(t => t.TransferDate) })
+            .ToListAsync(cancellationToken);
+
+        return entries.Concat(purchases).Concat(transfers)
             .GroupBy(r => r.Id)
             .ToDictionary(g => g.Key, g => g.Min(r => r.Date));
     }
@@ -85,6 +92,13 @@ public sealed class RecurrenceStore(FinMyDbContext db) : IRecurrenceStore
 
     public async Task<IReadOnlyList<CardPurchase>> ListPurchaseOccurrencesAsync(Guid recurrenceId, CancellationToken cancellationToken) =>
         await db.Set<CardPurchase>().Where(p => p.RecurrenceId == recurrenceId).OrderBy(p => p.RecurrenceMonth).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Transfer>> ListTransferOccurrencesAsync(Guid recurrenceId, CancellationToken cancellationToken) =>
+        await db.Set<Transfer>().Where(t => t.RecurrenceId == recurrenceId).OrderBy(t => t.RecurrenceMonth).ToListAsync(cancellationToken);
+
+    public void AddOccurrence(Transfer transfer) => db.Set<Transfer>().Add(transfer);
+
+    public void Remove(Transfer transfer) => db.Set<Transfer>().Remove(transfer);
 
     public async Task ReplaceTagsAsync(Recurrence recurrence, IReadOnlyCollection<Guid> commonTagIds, CancellationToken cancellationToken)
     {

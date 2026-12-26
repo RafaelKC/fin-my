@@ -586,14 +586,19 @@
                       <span class="descricao">
                         <span class="descricao-texto">{{ t.description }}</span>
                         <app-selo-via-claude [via]="t.createdVia" />
+                        @if (t.status === 'planned') {
+                          <span class="selo cinza" data-testid="transferencia-prevista">{{
+                            'Previsto' | t
+                          }}</span>
+                        }
                       </span>
                       <span class="meta">
                         <span class="meta-texto"
                           ><span data-testid="transferencia-rotulo">{{
                             rotuloTransferencia(t)
                           }}</span>
-                          · {{ nomeCarteira(t.fromWalletId) }} → {{ nomeCarteira(t.toWalletId) }} ·
-                          {{ data(t.date) }}</span
+                          · {{ ladoTransferencia(t, t.fromWalletId) }} →
+                          {{ ladoTransferencia(t, t.toWalletId) }} · {{ data(t.date) }}</span
                         >
                       </span>
                     </span>

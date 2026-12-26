@@ -14,6 +14,7 @@ describe('NavegacaoService', () => {
       'painel',
       'planejamento',
       'carteiras',
+      'investimentos',
       'recorrencias',
       'busca',
       'categorias',
@@ -51,7 +52,7 @@ describe('NavegacaoService', () => {
       naBarra: ['tags', 'mes', 'busca', 'painel', 'cartoes', 'xyz'],
     });
     expect(n.ordem[0]).toBe('tags');
-    expect(n.ordem).toHaveLength(11);
+    expect(n.ordem).toHaveLength(12);
     expect(n.naBarra).toHaveLength(4);
     expect(n.naBarra).not.toContain('xyz');
   });

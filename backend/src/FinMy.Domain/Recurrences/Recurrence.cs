@@ -30,11 +30,12 @@ public sealed class Recurrence : TenantEntity
         YearMonth? endMonth,
         int? occurrenceLimit,
         ReferenceMonthRule? referenceMonthRule,
-        DayRule dayRule)
+        DayRule dayRule,
+        Guid? investmentWalletId)
     {
         Kind = kind;
         StartMonth = Rules.Date(startMonth.FirstDay, "startMonth");
-        Configure(description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, endType, endMonth, occurrenceLimit, referenceMonthRule, dayRule);
+        Configure(description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, endType, endMonth, occurrenceLimit, referenceMonthRule, dayRule, investmentWalletId);
     }
 
     public RecurrenceKind Kind { get; private set; }
@@ -63,6 +64,11 @@ public sealed class Recurrence : TenantEntity
     public Guid? CreditCardId { get; private set; }
 
     public Guid? SettlementTagId { get; private set; }
+
+    /// <summary>Item de investimento que recebe o aporte (só em <see cref="RecurrenceKind.InvestmentContribution"/>).</summary>
+    public Guid? InvestmentWalletId { get; private set; }
+
+    public bool IsContribution => Kind == RecurrenceKind.InvestmentContribution;
 
     /// <summary>Categoria; nula = a categoria padrão do tipo ("Entrada" ou "Saída").</summary>
     public Guid? CategoryId { get; private set; }
@@ -106,8 +112,9 @@ public sealed class Recurrence : TenantEntity
         YearMonth? endMonth,
         int? occurrenceLimit,
         ReferenceMonthRule? referenceMonthRule,
-        DayRule dayRule = DayRule.Fixed) =>
-        new(kind, description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, startMonth, endType, endMonth, occurrenceLimit, referenceMonthRule, dayRule);
+        DayRule dayRule = DayRule.Fixed,
+        Guid? investmentWalletId = null) =>
+        new(kind, description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, startMonth, endType, endMonth, occurrenceLimit, referenceMonthRule, dayRule, investmentWalletId);
 
     /// <summary>
     /// Atualiza o modelo (005 FR-006). O mês inicial não muda (o tipo muda à parte, em <see cref="ChangeKind"/>); quem chama
@@ -124,8 +131,9 @@ public sealed class Recurrence : TenantEntity
         YearMonth? endMonth,
         int? occurrenceLimit,
         ReferenceMonthRule? referenceMonthRule,
-        DayRule dayRule = DayRule.Fixed) =>
-        Configure(description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, endType, endMonth, occurrenceLimit, referenceMonthRule, dayRule);
+        DayRule dayRule = DayRule.Fixed,
+        Guid? investmentWalletId = null) =>
+        Configure(description, amount, dayOfMonth, walletId, creditCardId, settlementTagId, endType, endMonth, occurrenceLimit, referenceMonthRule, dayRule, investmentWalletId);
 
     /// <summary>
     /// Troca Entrada ↔ Saída. Entre lançamento na carteira e compra no cartão as ocorrências são de outra espécie: não muda no
@@ -144,7 +152,36 @@ public sealed class Recurrence : TenantEntity
                 "recurrence.kind_immutable", "kind", "Entrada ou saída não vira compra no cartão (nem o contrário): encerre esta e crie outra");
         }
 
+        if (kind == RecurrenceKind.InvestmentContribution || Kind == RecurrenceKind.InvestmentContribution)
+        {
+            throw Rules.Invalid(
+                "recurrence.kind_immutable", "kind", "Para virar aporte, use \"Converter em aporte\" no investimento");
+        }
+
         Kind = kind;
+    }
+
+    /// <summary>
+    /// Converte uma recorrência de Saída em aporte no item (issue #287); quem chama converte as ocorrências. Tags e categoria
+    /// deixam de valer (aporte não é gasto).
+    /// </summary>
+    public void ConvertToContribution(Guid investmentWalletId)
+    {
+        if (Kind != RecurrenceKind.Expense)
+        {
+            throw Rules.Invalid("recurrence.not_expense", "recurrenceId", "Só uma recorrência de Saída pode virar aporte");
+        }
+
+        if (WalletId == investmentWalletId)
+        {
+            throw Rules.Invalid("recurrence.same_wallet", "investmentId", "Escolha um investimento diferente da carteira");
+        }
+
+        Kind = RecurrenceKind.InvestmentContribution;
+        InvestmentWalletId = investmentWalletId;
+        SettlementTagId = null;
+        CategoryId = null;
+        ReferenceMonthRule = null;
     }
 
     /// <summary>Encerra a recorrência: o último mês gerado passa a ser <c>fromMonth − 1</c> (005 FR-007).</summary>
@@ -182,7 +219,8 @@ public sealed class Recurrence : TenantEntity
         YearMonth? endMonth,
         int? occurrenceLimit,
         ReferenceMonthRule? referenceMonthRule,
-        DayRule dayRule)
+        DayRule dayRule,
+        Guid? investmentWalletId)
     {
         var text = Rules.RequiredText(description, Rules.DescriptionMaxLength, "description", "description", "a descrição");
         var cents = Rules.EntryAmount(amount);
@@ -190,7 +228,40 @@ public sealed class Recurrence : TenantEntity
         var day = MonthDay.Create(dayRule, dayOfMonth, "recurrence.day_invalid", "dayOfMonth");
 
         var isCard = Kind == RecurrenceKind.CardPurchase;
-        if (isCard)
+        if (IsContribution)
+        {
+            if (walletId is null)
+            {
+                throw Rules.Invalid("recurrence.wallet_required", "walletId", "Informe a carteira de onde sai o aporte");
+            }
+
+            if (investmentWalletId is null)
+            {
+                throw Rules.Invalid("recurrence.investment_required", "investmentId", "Informe o investimento");
+            }
+
+            if (investmentWalletId == walletId)
+            {
+                throw Rules.Invalid("recurrence.same_wallet", "investmentId", "Escolha um investimento diferente da carteira");
+            }
+
+            if (creditCardId is not null)
+            {
+                throw Rules.Invalid("recurrence.card_not_allowed", "creditCardId", "Aporte não tem cartão");
+            }
+
+            if (settlementTagId is not null)
+            {
+                throw Rules.Invalid("recurrence.tag_not_allowed", "tagIds", "Aporte não tem tag de acerto");
+            }
+
+            referenceMonthRule = null;
+        }
+        else if (investmentWalletId is not null)
+        {
+            throw Rules.Invalid("recurrence.investment_not_allowed", "investmentId", "Só aporte tem investimento");
+        }
+        else if (isCard)
         {
             if (creditCardId is null)
             {
@@ -239,6 +310,7 @@ public sealed class Recurrence : TenantEntity
         EndMonth = resolvedEnd;
         OccurrenceLimit = resolvedLimit;
         ReferenceMonthRule = referenceMonthRule;
+        InvestmentWalletId = investmentWalletId;
     }
 
     private (DateOnly? EndMonth, int? Limit) ResolveEnd(RecurrenceEndType endType, YearMonth? endMonth, int? limit)

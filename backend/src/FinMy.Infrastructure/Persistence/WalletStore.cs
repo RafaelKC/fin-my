@@ -11,19 +11,24 @@ using Npgsql;
 
 namespace FinMy.Infrastructure.Persistence;
 
-/// <summary>Carteiras do Espaço do contexto; saldo atual e "tem lançamentos" vêm de consultas agregadas (research R5).</summary>
+/// <summary>
+/// Carteiras comuns do Espaço do contexto; saldo atual e "tem lançamentos" vêm de consultas agregadas (research R5). Os itens de
+/// investimento (issue #287) também são linhas de <c>wallets</c>, mas ficam de fora daqui: têm rotas e saldo próprios.
+/// </summary>
 public sealed class WalletStore(FinMyDbContext db) : IWalletStore
 {
     private const string VersionColumn = "xmin";
 
+    private IQueryable<Wallet> Regular => db.Set<Wallet>().Where(w => w.InvestmentType == null);
+
     public Task<Wallet?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Set<Wallet>().SingleOrDefaultAsync(w => w.Id == id, cancellationToken);
+        Regular.SingleOrDefaultAsync(w => w.Id == id, cancellationToken);
 
     public Task<Wallet?> FindPrimaryAsync(CancellationToken cancellationToken) =>
-        db.Set<Wallet>().SingleOrDefaultAsync(w => w.IsPrimary && w.ArchivedAt == null, cancellationToken);
+        Regular.SingleOrDefaultAsync(w => w.IsPrimary && w.ArchivedAt == null, cancellationToken);
 
     public Task<bool> AnyActiveAsync(Guid? exceptId, CancellationToken cancellationToken) =>
-        db.Set<Wallet>().AnyAsync(w => w.ArchivedAt == null && (exceptId == null || w.Id != exceptId), cancellationToken);
+        Regular.AnyAsync(w => w.ArchivedAt == null && (exceptId == null || w.Id != exceptId), cancellationToken);
 
     public async Task<bool> HasEntriesAsync(Guid id, CancellationToken cancellationToken) =>
         await db.Set<Entry>().IgnoreQueryFilters([ModelBuilderExtensions.SoftDeleteFilter]).AnyAsync(e => e.WalletId == id, cancellationToken)
@@ -33,11 +38,11 @@ public sealed class WalletStore(FinMyDbContext db) : IWalletStore
             .AnyAsync(p => p.WalletId == id, cancellationToken);
 
     public async Task<WalletView?> GetAsync(Guid id, CancellationToken cancellationToken) =>
-        (await ViewsAsync(db.Set<Wallet>().Where(w => w.Id == id), cancellationToken)).SingleOrDefault();
+        (await ViewsAsync(Regular.Where(w => w.Id == id), cancellationToken)).SingleOrDefault();
 
     public Task<IReadOnlyList<WalletView>> ListAsync(WalletArchivedFilter filter, CancellationToken cancellationToken)
     {
-        var query = db.Set<Wallet>().AsQueryable();
+        var query = Regular;
         query = filter switch
         {
             WalletArchivedFilter.ActiveOnly => query.Where(w => w.ArchivedAt == null),
@@ -89,18 +94,19 @@ public sealed class WalletStore(FinMyDbContext db) : IWalletStore
         var ids = rows.Select(r => r.Wallet.Id).ToList();
 
         // Saldo atual (FR-003): entradas recebidas − saídas pagas + transferências recebidas − enviadas − pagamentos de fatura, sem filtro de data.
+        // Transferência Prevista (aporte futuro, issue #287) ainda não mexeu no saldo.
         var settled = await db.Set<Entry>().AsNoTracking()
             .Where(e => ids.Contains(e.WalletId) && e.Status == EntryStatus.Settled)
             .GroupBy(e => new { e.WalletId, e.Kind })
             .Select(g => new { g.Key.WalletId, g.Key.Kind, Total = g.Sum(e => e.AmountCents) })
             .ToListAsync(cancellationToken);
         var received = await db.Set<Transfer>().AsNoTracking()
-            .Where(t => ids.Contains(t.ToWalletId))
+            .Where(t => ids.Contains(t.ToWalletId) && t.Status == EntryStatus.Settled)
             .GroupBy(t => t.ToWalletId)
             .Select(g => new { WalletId = g.Key, Total = g.Sum(t => t.AmountCents) })
             .ToListAsync(cancellationToken);
         var sent = await db.Set<Transfer>().AsNoTracking()
-            .Where(t => ids.Contains(t.FromWalletId))
+            .Where(t => ids.Contains(t.FromWalletId) && t.Status == EntryStatus.Settled)
             .GroupBy(t => t.FromWalletId)
             .Select(g => new { WalletId = g.Key, Total = g.Sum(t => t.AmountCents) })
             .ToListAsync(cancellationToken);

@@ -8,7 +8,8 @@ namespace FinMy.Domain.Months;
 public sealed record EntryTotal(YearMonth Month, EntryKind Kind, EntryStatus Status, long Cents);
 
 /// <summary>Soma das transferências de um mês (pela data) entre duas Carteiras.</summary>
-public sealed record TransferTotal(YearMonth Month, Guid FromWalletId, Guid ToWalletId, long Cents);
+/// <param name="Settled">Efetivada; a Prevista (aporte futuro, issue #287) só conta no Previsto.</param>
+public sealed record TransferTotal(YearMonth Month, Guid FromWalletId, Guid ToWalletId, long Cents, bool Settled = true);
 
 /// <summary>Saldo inicial de uma Carteira selecionada.</summary>
 public sealed record WalletOpening(Guid WalletId, long Cents, DateOnly Date);
@@ -99,14 +100,14 @@ public static class MonthSummaryCalculator
         var initialUpToMonth = upToMonth.Sum(w => w.Cents);
         var initialInMonth = upToMonth.Where(w => month.Contains(w.Date)).Sum(w => w.Cents);
 
-        // Transferências só pesam quando exatamente um dos lados está selecionado (RT-08).
-        var transfersUpToMonth = transfers.Where(t => t.Month <= month).ToList();
-        var transfersIn = TransfersTotal(transfersUpToMonth, month, t => selected.Contains(t.ToWalletId) && !selected.Contains(t.FromWalletId));
-        var transfersOut = TransfersTotal(transfersUpToMonth, month, t => selected.Contains(t.FromWalletId) && !selected.Contains(t.ToWalletId));
-        var transfersNetUpToMonth = NetUpToMonth(transfersUpToMonth, selected);
-
         SummaryColumn Column(bool settledOnly)
         {
+            // Transferências só pesam quando exatamente um dos lados está selecionado (RT-08); no Realizado, só as efetivadas.
+            var transfersUpToMonth = transfers.Where(t => t.Month <= month && (!settledOnly || t.Settled)).ToList();
+            var transfersIn = TransfersTotal(transfersUpToMonth, month, t => selected.Contains(t.ToWalletId) && !selected.Contains(t.FromWalletId));
+            var transfersOut = TransfersTotal(transfersUpToMonth, month, t => selected.Contains(t.FromWalletId) && !selected.Contains(t.ToWalletId));
+            var transfersNetUpToMonth = NetUpToMonth(transfersUpToMonth, selected);
+
             var invoiceValues = invoices
                 .Where(i => i.DueMonth <= month)
                 .Select(i => (i.DueMonth, Cents: settledOnly ? i.Actual(selected) : i.Planned(selected)))

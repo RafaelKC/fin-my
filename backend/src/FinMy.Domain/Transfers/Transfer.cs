@@ -1,11 +1,13 @@
 using FinMy.Domain.Common;
+using FinMy.Domain.Entries;
 using FinMy.Domain.Monetary;
 
 namespace FinMy.Domain.Transfers;
 
 /// <summary>
 /// Transferência entre duas Carteiras (<c>transfers</c>, 002 FR-021). Não é Entrada nem Saída; o mês
-/// é o da própria data (RT-04).
+/// é o da própria data (RT-04). Aporte e saque de investimento com carteira também são transferências (issue #287); só elas
+/// nascem Previstas (aporte futuro ou recorrente): Prevista conta no Previsto, mas não no saldo nem no Realizado.
 /// </summary>
 public sealed class Transfer : TenantEntity
 {
@@ -37,6 +39,39 @@ public sealed class Transfer : TenantEntity
     public string? Notes { get; private set; }
 
     public Money Amount => new(AmountCents);
+
+    /// <summary>Prevista ou efetivada (padrão). As transferências comuns são sempre efetivadas.</summary>
+    public EntryStatus Status { get; private set; } = EntryStatus.Settled;
+
+    public Guid? RecurrenceId { get; private set; }
+
+    public DateOnly? RecurrenceMonth { get; private set; }
+
+    public bool RecurrenceModified { get; private set; }
+
+    public void ChangeStatus(EntryStatus status) => Status = status;
+
+    public void LinkToRecurrence(Guid recurrenceId, YearMonth month)
+    {
+        RecurrenceId = recurrenceId;
+        RecurrenceMonth = month.FirstDay;
+        RecurrenceModified = false;
+    }
+
+    public void MarkRecurrenceModified()
+    {
+        if (RecurrenceId is not null)
+        {
+            RecurrenceModified = true;
+        }
+    }
+
+    public void UnlinkFromRecurrence()
+    {
+        RecurrenceId = null;
+        RecurrenceMonth = null;
+        RecurrenceModified = false;
+    }
 
     public static Transfer Create(
         Guid fromWalletId,

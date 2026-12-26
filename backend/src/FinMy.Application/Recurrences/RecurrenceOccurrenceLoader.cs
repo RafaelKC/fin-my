@@ -2,6 +2,7 @@ using FinMy.Application.Abstractions;
 using FinMy.Domain.Cards;
 using FinMy.Domain.Entries;
 using FinMy.Domain.Monetary;
+using FinMy.Domain.Transfers;
 
 namespace FinMy.Application.Recurrences;
 
@@ -12,7 +13,19 @@ public sealed record RecurrenceOccurrenceSet(
     IReadOnlyList<Entry> OtherEntries,
     IReadOnlyList<CardPurchase> EligiblePurchases,
     IReadOnlyList<CardPurchase> OtherPurchases,
-    IReadOnlyDictionary<Guid, Invoice> Invoices);
+    IReadOnlyDictionary<Guid, Invoice> Invoices,
+    IReadOnlyList<Transfer>? EligibleTransfers = null,
+    IReadOnlyList<Transfer>? OtherTransfers = null)
+{
+    /// <summary>Aportes Previstos não alterados do mês em diante (recorrência de aporte, issue #287).</summary>
+    public IReadOnlyList<Transfer> EligibleTransferList => EligibleTransfers ?? [];
+
+    public IReadOnlyList<Transfer> OtherTransferList => OtherTransfers ?? [];
+
+    public int EligibleCount => EligibleEntries.Count + EligiblePurchases.Count + EligibleTransferList.Count;
+
+    public int OtherCount => OtherEntries.Count + OtherPurchases.Count + OtherTransferList.Count;
+}
 
 /// <summary>
 /// Elegibilidade única de alterar, encerrar e excluir (005 research R4, FR-006): ocorrência do mês <c>M</c> em diante, não
@@ -27,16 +40,20 @@ public sealed class RecurrenceOccurrenceLoader(IRecurrenceStore store, ICardPurc
         var entries = await store.ListEntryOccurrencesAsync(recurrenceId, cancellationToken);
         var cardPurchases = await store.ListPurchaseOccurrencesAsync(recurrenceId, cancellationToken);
         var invoices = await purchases.GetInvoicesAsync(cardPurchases.Select(p => p.InvoiceId).Distinct().ToList(), cancellationToken);
+        var transfers = await store.ListTransferOccurrencesAsync(recurrenceId, cancellationToken);
 
         var today = clock.Today;
         bool EntryEligible(Entry e) => e.RecurrenceMonth >= from && !e.RecurrenceModified && e.Status == EntryStatus.Planned;
         bool PurchaseEligible(CardPurchase p) => p.RecurrenceMonth >= from && !p.RecurrenceModified && invoices[p.InvoiceId].ClosingDate > today;
+        bool TransferEligible(Transfer t) => t.RecurrenceMonth >= from && !t.RecurrenceModified && t.Status == EntryStatus.Planned;
 
         return new RecurrenceOccurrenceSet(
             entries.Where(EntryEligible).ToList(),
             entries.Where(e => !EntryEligible(e)).ToList(),
             cardPurchases.Where(PurchaseEligible).ToList(),
             cardPurchases.Where(p => !PurchaseEligible(p)).ToList(),
-            invoices);
+            invoices,
+            transfers.Where(TransferEligible).ToList(),
+            transfers.Where(t => !TransferEligible(t)).ToList());
     }
 }
