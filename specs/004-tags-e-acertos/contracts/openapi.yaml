@@ -189,7 +189,7 @@ paths:
 
   /settlements/tags/{tagId}/settled-items:
     post:
-      summary: '"Já acertado": gastos pagos por fora saem dos pendentes e do A cobrar, A receber e Saldo acumulado (continuam no Gasto)'
+      summary: '"Já acertado": gastos pagos por fora saem dos pendentes, sem mudar nenhum número'
       parameters:
         - { name: tagId, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
